@@ -1,0 +1,13 @@
+assets/index-BfIyBlEu.js: OK
+assets/index-CRxAVt7v.css: OK
+document-rescue.css: OK
+document-rescue.js: OK
+guided-record.css: OK
+guided-record.js: OK
+homepage-refresh.css: OK
+homepage-refresh.js: OK
+index.html: OK
+india-network.css: OK
+india-network.js: OK
+persistence.js: OK
+sahayak-widget.css: OK

@@ -4,7 +4,7 @@ Owner decisions are in **bold**; technical conclusions are mine and are open to 
 ## D-1 Authentication — **managed Supabase Auth, new project, new accounts only**
 No custom auth engine, no Argon2. Existing project/accounts stay untouched as a backup.
 **Same-origin session integration (evaluated):** the browser never holds Supabase tokens. Fastify exposes `/api/auth/{signup,login,logout,recover,callback}`; it calls Supabase Auth server-side, stores access+refresh tokens in `HttpOnly; Secure; SameSite=Lax` cookies, refreshes before expiry and revokes on logout. Email verification and recovery links return to `/api/auth/callback` (token-hash exchange). This is one auth system (Supabase) with a thin server-side session bridge, not a second one. Rejected alternative: supabase-js in the browser with tokens in localStorage (faster by ≈1.5 days, but tokens readable by any injected script). CSRF: SameSite=Lax + Origin check + per-session CSRF header on mutating routes.
-Abuse protection: Supabase Auth rate limits + our per-IP/per-account limiter in front of signup/login/recover; leaked-password protection and min length 10 set on the new project. **Known limit:** Supabase's built-in email sender is rate-limited (exact free-plan figure not confirmed) — demo accounts are pre-created by an admin script; custom SMTP is a later decision.
+Abuse protection: Supabase Auth rate limits + our per-IP/per-account limiter in front of signup/login/recover; min password length 10 is enforced by our API (and must be set in Supabase). **Correction 2026-11-29:** the Supabase security advisor reports *leaked-password protection DISABLED* on the new project (WARN); it is a plan-gated Supabase feature, so this is an open item (GS-003), not done. **Known limit:** Supabase's built-in email sender is rate-limited (exact free-plan figure not confirmed) — demo accounts are pre-created by an admin script; custom SMTP is a later decision.
 
 ## D-2 Database access — **keep native RLS policies** (answer to the open question)
 Evaluated: (a) supabase-js user clients over PostgREST; (b) direct `pg` with a transaction-scoped user identity.
@@ -32,3 +32,7 @@ Local first on the Mac; synthetic data only; no purchases without approval. Free
 
 ## D-8 Scope and priority (MoSCoW)
 MUST = secure vertical slice by 6 Dec. SHOULD = remaining existing functionality, by 12 Dec as time allows. POST-HACKATHON = hardening and nice-to-haves. **Fallback:** the existing live site stays the submission vehicle unless the new journey passes its gate on 5 Dec. See `docs/DEVELOPMENT_ROADMAP.md`.
+
+
+## D-9 Email delivery (GS-236)
+Verification and recovery mail is sent through a **custom SMTP provider (Brevo)** configured by MK in the Supabase dashboard (no code change, no secret in the repo); Supabase email templates use the `token_hash` callback `/api/auth/callback`. Evidence: Supabase auth logs of 2026-11-28 show `user_confirmation_requested` followed by a successful `/verify` for signups made from the staging origin. Demo accounts are created pre-verified by the admin API script (GS-230). Limits of the Brevo free tier are not recorded here and must be checked before any real-user launch.
