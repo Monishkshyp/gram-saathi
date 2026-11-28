@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { generateKeyPair, exportJWK, SignJWT, type JSONWebKeySet, type CryptoKey } from 'jose';
+import { generateKeyPair, exportJWK, SignJWT, decodeJwt, type JSONWebKeySet, type CryptoKey } from 'jose';
 import { loadConfig, type Config } from '../src/config.ts';
 import { buildApp } from '../src/app.ts';
 import { openPgliteDatabase, type PgliteDatabase } from '../src/db/pglite.ts';
@@ -22,21 +22,27 @@ export async function mint(key: CryptoKey, sub: string, o: { iss?: string; aud?:
 }
 
 /** In-memory stand-in for Supabase Auth: users live in auth.users so the profile trigger fires, tokens are signed with a test key. */
-export function fakeProvider(db: PgliteDatabase, key: CryptoKey): AuthProvider & { users: Map<string, { id: string; pw: string }> } {
+export function fakeProvider(db: PgliteDatabase, key: CryptoKey): AuthProvider & { users: Map<string, { id: string; pw: string }>; tokens: Map<string, { email: string; type: string }> } {
   const users = new Map<string, { id: string; pw: string }>();
+  /** one-time email links: token_hash -> who/what (like the token_hash in Supabase's email templates) */
+  const tokens = new Map<string, { email: string; type: string }>();
+  const link = (email: string, type: string) => { const t = 'th' + crypto.randomBytes(12).toString('hex'); tokens.set(t, { email, type }); return t; };
   const issue = async (id: string, email: string): Promise<AuthSession> => ({ accessToken: await mint(key, id, { email }), refreshToken: 'rt-' + id, expiresAt: Math.floor(Date.now() / 1000) + 3600 });
   return {
-    users,
+    users, tokens,
     async signUp(email, pw) {
       if (users.has(email)) return { session: null };
       const id = crypto.randomUUID(); users.set(email, { id, pw });
       await db.lite.query('insert into auth.users(id, email) values ($1,$2)', [id, email]);
+      link(email, 'signup');
       return { session: null };
     },
     async signIn(email, pw) { const u = users.get(email); if (!u || u.pw !== pw) throw new Error('bad'); return issue(u.id, email); },
     async refresh(rt) { const id = rt.replace('rt-', ''); const e = [...users].find(([, v]) => v.id === id); if (!e) throw new Error('bad'); return issue(id, e[0]); },
-    async signOut() {}, async recover() {},
-    async exchange() { throw new Error('unused'); }, async updatePassword() {},
+    async signOut() {},
+    async recover(email) { if (users.has(email)) link(email, 'recovery'); },
+    async exchange(tokenHash, type) { const t = tokens.get(tokenHash); if (!t || t.type !== type) throw new Error('bad'); tokens.delete(tokenHash); return issue(users.get(t.email)!.id, t.email); }, // single use
+    async updatePassword(accessToken, pw) { const sub = decodeJwt(accessToken).sub; const e = [...users].find(([, v]) => v.id === sub); if (!e) throw new Error('bad'); e[1].pw = pw; },
   };
 }
 

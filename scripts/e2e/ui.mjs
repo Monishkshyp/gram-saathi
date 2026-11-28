@@ -101,6 +101,38 @@ await page.getByRole('button', { name: /close/i }).first().click().catch(() => {
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
 const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 3 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 3 scans (original, Rescue, PDF) and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+
+// --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
+{
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p2 = await c2.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'flow@example.test';
+  await p2.goto(base + '/login'); await p2.getByRole('button', { name: /create an account/i }).click();
+  await p2.getByLabel(/your name/i).fill('Flow Person'); await p2.getByLabel(/^email/i).fill(email); await p2.getByLabel(/password/i).fill('first password 123');
+  await p2.getByRole('button', { name: /create account/i }).click(); await p2.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p2.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`);
+  await p2.waitForSelector('[data-testid=auth-verified]'); ok(/Email verified/i.test(await p2.locator('h1').innerText()), 'verification link shows an explicit "Email verified" screen (not the homepage)');
+  await p2.getByRole('button', { name: /continue to my case/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'verification screen has a next action that opens the workspace');
+  await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await p2.goto(base + '/login'); await p2.getByRole('button', { name: /forgot password/i }).click();
+  await p2.getByLabel(/^email/i).fill(email); await p2.getByRole('button', { name: /send reset link/i }).click(); await p2.waitForSelector('[role=status]');
+  const rec = (await links()).find(l => l.email === email && l.type === 'recovery');
+  await p2.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`);
+  await p2.waitForSelector('[data-testid=auth-reset-form]'); ok(p2.url().endsWith('/auth/reset'), 'recovery link shows the reset-password form', p2.url());
+  await p2.getByLabel(/^new password/i).fill('short'); await p2.getByLabel(/repeat/i).fill('short'); await p2.getByRole('button', { name: /save new password/i }).click();
+  ok(/at least 10/i.test(await p2.locator('[role=alert]').innerText()), 'reset form rejects a short password');
+  await p2.getByLabel(/^new password/i).fill('second password 456'); await p2.getByLabel(/repeat/i).fill('different one 789'); await p2.getByRole('button', { name: /save new password/i }).click();
+  ok(/do not match/i.test(await p2.locator('[role=alert]').innerText()), 'reset form rejects mismatched passwords');
+  await p2.getByLabel(/repeat/i).fill('second password 456'); await p2.getByRole('button', { name: /save new password/i }).click();
+  await p2.waitForSelector('[data-testid=auth-reset-done]'); ok(true, 'password updated confirmation shown');
+  await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await p2.goto(base + '/login'); await p2.getByLabel(/^email/i).fill(email); await p2.getByLabel(/password/i).fill('first password 123'); await p2.getByRole('button', { name: /^sign in/i }).click();
+  await p2.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await p2.locator('[role=alert]').innerText()), 'old password no longer works after reset');
+  await p2.getByLabel(/password/i).fill('second password 456'); await p2.getByRole('button', { name: /^sign in/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'login works with the NEW password');
+  const p3 = await c2.newPage(); await p3.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`); await p3.waitForSelector('[data-testid=auth-invalid]'); ok(p3.url().endsWith('/auth/invalid'), 'reused/expired link shows a clear "did not work" screen');
+  await c2.close();
+}
 await browser.close();
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors'); if (csp.length) { failed++; console.log('CSP violations:\n' + csp.join('\n')); }
 process.exit(failed ? 1 : 0);

@@ -17,6 +17,8 @@ const provider: AiProvider & { name: string; model: string } = {
 } as any;
 
 const port = Number(process.env.PORT ?? 3100);
-const ctx = await makeApp({ publicOrigin: `http://localhost:${port}`, aiProvider: provider, uploadMaxBytes: 10 * 1024 * 1024, extend: (a: any) => a.get('/__calls', async () => calls) } as any);
+(globalThis as any).__prov = null;
+const ctx = await makeApp({ publicOrigin: `http://localhost:${port}`, aiProvider: provider, uploadMaxBytes: 10 * 1024 * 1024, extend: (a: any) => { a.get('/__calls', async () => calls); a.get('/__links', async () => [...(globalThis as any).__prov.tokens].map(([hash, v]: any) => ({ hash, ...v }))); } } as any);
+(globalThis as any).__prov = ctx.provider;
 await ctx.app.listen({ port, host: '127.0.0.1' });
 console.log('ready', port, ORIGIN);

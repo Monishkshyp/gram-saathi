@@ -15,6 +15,7 @@ import { CaseProvider } from "@/lib/case/store";
 import { MODULES } from "@/lib/case/progress";
 import type { Tab } from "@/components/nav";
 import { Home } from "@/components/home/Home";
+import { AuthResult } from "@/components/auth/AuthResult";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { Workspace } from "@/components/app/Workspace";
 import { AskSaathi } from "@/components/site/AskSaathi";
@@ -75,7 +76,15 @@ function LoginScreenPage() {
   return <LoginScreen startAsGuest={guest === 1} />;
 }
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute]);
+const authRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/auth/$kind",
+  component: function AuthPage() {
+    return <AuthResult kind={authRoute.useParams().kind} />;
+  },
+});
+
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute]);
 const router = createRouter({
   routeTree,
   history: createBrowserHistory(),
