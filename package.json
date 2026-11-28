@@ -11,6 +11,7 @@
     "typecheck": "npm run typecheck -w apps/api",
     "build": "npm run typecheck -w apps/api",
     "start": "npm start -w apps/api",
+    "smoke": "node scripts/smoke-real.mjs",
     "check:repo": "node scripts/check-repository.mjs"
   },
   "engines": { "node": ">=22.12 <25", "npm": ">=10" }

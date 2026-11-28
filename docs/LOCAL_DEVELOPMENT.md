@@ -28,3 +28,18 @@ Local auth: the API talks to Supabase Auth over HTTPS, so for a real login set `
 | `PORT`, `HOST`, `DB_POOL_MAX`, `UPLOAD_MAX_BYTES` | optional | no | defaults in `.env.example` |
 
 Secrets are typed into the Render dashboard or your local `.env`; they are never pasted into chat, issues or commits.
+
+## Real-Supabase smoke test (needs the dev server running)
+
+Use a throwaway test account you created yourself (Supabase dashboard → Authentication → Users → *Add user* → tick *Auto Confirm User*).
+Set the credentials in the **shell** (not in `.env`, not in chat), then run:
+
+```bash
+export TEST_EMAIL='you+gs1@example.com' TEST_PASSWORD='...'
+# optional second account for the cross-user check:
+export TEST2_EMAIL='you+gs2@example.com' TEST2_PASSWORD='...'
+npm run smoke
+```
+
+Real login only works end to end when `DATABASE_URL` points at the new Supabase database (role `gs_api`), because the embedded
+local database does not contain Supabase users.
