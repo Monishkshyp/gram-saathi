@@ -1,0 +1,45 @@
+# Gram Saathi v2 — STAGING blueprint. Deploys from the `staging` branch only.
+# This is a NEW service; it never touches the existing production service or its branch.
+# Secrets are marked sync:false: they are typed by the owner in the Render dashboard, never committed.
+services:
+  - type: web
+    name: gram-saathi-staging
+    runtime: node
+    plan: free
+    region: singapore
+    branch: staging
+    autoDeploy: true
+    healthCheckPath: /api/health
+    buildCommand: npm ci --include=dev && npm run build -w apps/web
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AI_PROVIDER
+        value: openai
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: AI_CHAT_DAILY_LIMIT
+        value: "60"
+      - key: AI_SCAN_DAILY_LIMIT
+        value: "15"
+      - key: STORAGE_BUCKET
+        value: case-documents
+      - key: SUPABASE_URL
+        value: https://ijulntuscdgmtgvwtbwi.supabase.co
+      - key: APP_SECRET
+        generateValue: true
+      - key: PUBLIC_ORIGIN        # https://<service>.onrender.com — set after the service URL is known
+        sync: false
+      - key: DATABASE_URL         # restricted gs_api role connection string (Supabase pooler)
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
