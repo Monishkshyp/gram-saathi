@@ -42,6 +42,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const session = createSession({ config, provider, jwks: deps.jwks });
   const limiter = new RateLimiter(db);
 
+  // Diagnostic for choosing TRUST_PROXY_HOPS behind a platform proxy. Off by default; logs IP addresses only (no cookies/headers with secrets).
+  if (process.env.LOG_FORWARDED === '1') app.addHook('onRequest', async (req) => { if (req.url.startsWith('/api/auth/')) req.log.warn({ xff: req.headers['x-forwarded-for'], trueClient: req.headers['true-client-ip'], cf: req.headers['cf-connecting-ip'], socket: req.socket.remoteAddress, ip: req.ip }, 'forwarded-diagnostic'); });
   await app.register(healthRoutes(db));
   await app.register(authRoutes({ config, db, provider, session, limiter }), { prefix: '/api/auth' });
   await app.register(async (s) => {
