@@ -73,7 +73,7 @@ await page.waitForSelector('text=/Check what the AI read/i'); ok(true, '"Scan th
 const rdocs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(rdocs.length === 2, 'enhanced photo stored as a second document', String(rdocs.length));
 // --- PDF preview: uploaded PDF is shown through a blob: object; CSP must not block it
 const cspBefore = csp.length;
-await page.setInputFiles('input[type=file]:not([capture])', 'test-fixtures/synthetic/01_jamabandi_clean.pdf');
+await page.setInputFiles('input[type=file]:not([capture])', { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsynthetic test document\n%%EOF') });
 await page.waitForSelector('object[type="application/pdf"]'); await page.waitForTimeout(800);
 ok(csp.length === cspBefore, 'PDF preview (blob: object) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
 ok((await page.locator('object[type="application/pdf"]').getAttribute('data')).startsWith('blob:'), 'PDF preview uses a local blob URL, not a public link');
