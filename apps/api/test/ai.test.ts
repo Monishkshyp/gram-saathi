@@ -252,7 +252,7 @@ test('global AI cap: shared by all users, atomic under concurrency, survives an 
   const blocked = rs.find(r => r.statusCode === 429)!; const body = blocked.json() as any;
   assert.equal(body.error ?? body.code, 'ai_budget_reached'); assert.match(body.message, /usage limit for today/i); assert.ok(blocked.headers['retry-after']);
   // "restart": the counter lives in Postgres, not process memory. A brand-new limiter (what a restarted process would build) sees the same count.
-  const stored: any = (await s.ctx.db.asService((q: any) => q.query<any>("select hits from public.rate_limits where bucket='ai_chat_global_day' and key='all'"))).rows[0];
+  const stored = ((await s.ctx.db.asService((q: any) => q.query("select hits from public.rate_limits where bucket='ai_chat_global_day' and key='all'")) as any).rows[0]) as { hits: number } | undefined;
   assert.ok(stored && stored.hits >= 10, 'global counter is persisted in the database');
   const { RateLimiter } = await import('../src/plugins/rate-limit.ts');
   assert.equal((await new RateLimiter(s.ctx.db).hit({ bucket: 'ai_chat_global_day', max: 3, windowSec: 86400 }, 'all')).allowed, false);
