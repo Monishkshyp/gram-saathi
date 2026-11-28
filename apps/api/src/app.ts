@@ -1,0 +1,52 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import { TypeBoxValidatorCompiler, type TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import addFormats from 'ajv-formats';
+import type { Config } from './config.ts';
+import type { Database } from './db/types.ts';
+import { SupabaseAuthProvider, type AuthProvider } from './plugins/auth-provider.ts';
+import { createSession } from './plugins/session.ts';
+import { RateLimiter } from './plugins/rate-limit.ts';
+import { security } from './plugins/security.ts';
+import { authRoutes } from './modules/auth/routes.ts';
+import { caseRoutes } from './modules/cases/routes.ts';
+import { healthRoutes } from './modules/health/routes.ts';
+import type { JSONWebKeySet } from 'jose';
+
+export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hook: register extra routes before the app starts */ extend?: (app: FastifyInstance) => void }
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config, db } = deps;
+  const app = Fastify({
+    logger: deps.logger === false ? false : { level: config.env === 'production' ? 'info' : 'warn', redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'] },
+    trustProxy: ((_addr: string, hop: number) => hop < config.trustProxyHops), bodyLimit: 1024 * 1024, genReqId: () => crypto.randomUUID(),
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false, allErrors: false }, plugins: [addFormats as any] },
+  }).withTypeProvider<TypeBoxTypeProvider>();
+  app.setValidatorCompiler(TypeBoxValidatorCompiler);
+
+  await security(app, config);
+  await app.register(cookie);
+  const provider = deps.provider ?? (config.supabaseUrl && config.supabasePublishableKey ? new SupabaseAuthProvider(config.supabaseUrl, config.supabasePublishableKey) : undefined);
+  if (!provider) throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required (or inject a provider in tests)');
+  const session = createSession({ config, provider, jwks: deps.jwks });
+  const limiter = new RateLimiter(db);
+
+  await app.register(healthRoutes(db));
+  await app.register(authRoutes({ config, db, provider, session, limiter }), { prefix: '/api/auth' });
+  await app.register(async (s) => {
+    s.get('/me', { preHandler: session.needAuth }, async (req) => {
+      const p = await db.asUser({ sub: req.user!.id }, async q => (await q.query('select id, full_name, preferred_language from public.profiles where id = $1', [req.user!.id])).rows[0]);
+      return { id: req.user!.id, email: req.user!.email, profile: p ?? null };
+    });
+    await s.register(caseRoutes(db, session), { prefix: '/cases' });
+  }, { prefix: '/api' });
+
+  deps.extend?.(app);
+
+  if (config.webDist) {
+    await app.register(fastifyStatic, { root: config.webDist, wildcard: false, index: ['index.html'] });
+    app.setNotFoundHandler((req, reply) => req.url.startsWith('/api/') ? reply.code(404).send({ error: 'not_found', message: 'Not found', requestId: req.id }) : reply.sendFile('index.html'));
+  }
+  return app;
+}

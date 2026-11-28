@@ -1,0 +1,80 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+export interface Config {
+  env: 'development' | 'production' | 'test';
+  port: number;
+  host: string;
+  /** Request-time role (must be the restricted gs_api role in production). Unset => embedded PGlite. */
+  databaseUrl?: string;
+  /** Owner role used ONLY by the migration CLI. Never used by request handlers. */
+  migrationDatabaseUrl?: string;
+  dbPoolMax: number;
+  dataDir: string;
+  supabaseUrl?: string;
+  supabasePublishableKey?: string;
+  /** Public origin of the app, e.g. https://gram-saathi-staging.onrender.com. Used for CSRF/Origin checks and mail links. */
+  publicOrigin: string;
+  /** Number of reverse-proxy hops to trust for client IP (0 = none). */
+  trustProxyHops: number;
+  secret: string;
+  cookieSecure: boolean;
+  webDist?: string;
+  uploadMaxBytes: number;
+  allowPrivilegedDbRole: boolean;
+}
+
+function int(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${name} must be an integer between ${min} and ${max}`);
+  return n;
+}
+
+export function loadConfig(over: Partial<Config> = {}): Config {
+  const env = (process.env.NODE_ENV ?? 'development') as Config['env'];
+  if (!['development', 'production', 'test'].includes(env)) throw new Error('NODE_ENV must be development, production or test');
+  const prod = env === 'production';
+  const dataDir = over.dataDir ?? process.env.DATA_DIR ?? path.join(ROOT, '.local');
+  const missing: string[] = [];
+  const need = (name: string) => { const v = process.env[name]; if (!v) missing.push(name); return v; };
+
+  let secret = over.secret ?? process.env.APP_SECRET;
+  if (prod && !secret) need('APP_SECRET');
+  if (!secret && !prod) {
+    fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const f = path.join(dataDir, 'dev-secret');
+    if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    secret = fs.readFileSync(f, 'utf8').trim();
+  }
+  if (secret && secret.length < 32) throw new Error('APP_SECRET must be at least 32 characters (openssl rand -hex 32)');
+
+  const port = int('PORT', 3000, 1, 65535);
+  const publicOrigin = over.publicOrigin ?? process.env.PUBLIC_ORIGIN ?? (prod ? (need('PUBLIC_ORIGIN') ?? '') : `http://localhost:${port}`);
+  const databaseUrl = over.databaseUrl ?? (process.env.DATABASE_URL || undefined);
+  if (prod && !databaseUrl) need('DATABASE_URL');
+  const supabaseUrl = over.supabaseUrl ?? (process.env.SUPABASE_URL || undefined);
+  const supabasePublishableKey = over.supabasePublishableKey ?? (process.env.SUPABASE_PUBLISHABLE_KEY || undefined);
+  if (prod) { if (!supabaseUrl) need('SUPABASE_URL'); if (!supabasePublishableKey) need('SUPABASE_PUBLISHABLE_KEY'); }
+  if (missing.length) throw new Error(`Missing required environment variables: ${[...new Set(missing)].join(', ')}`);
+  if (prod && !publicOrigin.startsWith('https://')) throw new Error('PUBLIC_ORIGIN must be https:// in production');
+  if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) && prod) throw new Error('SUPABASE_URL must look like https://<ref>.supabase.co');
+
+  const webDist = path.join(ROOT, 'apps/web/dist');
+  return {
+    env, port, host: process.env.HOST ?? '0.0.0.0', databaseUrl,
+    migrationDatabaseUrl: process.env.MIGRATION_DATABASE_URL || undefined,
+    dbPoolMax: int('DB_POOL_MAX', 10, 1, 50), dataDir, supabaseUrl, supabasePublishableKey,
+    publicOrigin: publicOrigin.replace(/\/$/, ''),
+    trustProxyHops: int('TRUST_PROXY_HOPS', prod ? 1 : 0, 0, 5),
+    secret: secret!, cookieSecure: prod, webDist: fs.existsSync(webDist) ? webDist : undefined,
+    uploadMaxBytes: int('UPLOAD_MAX_BYTES', 10 * 1024 * 1024, 1024, 25 * 1024 * 1024),
+    allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
+    ...over,
+  };
+}

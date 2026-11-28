@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SignJWT, generateKeyPair } from 'jose';
+import { makeApp, client, signup, mint, SUPA, ORIGIN } from './helpers.ts';
+
+const cookieFlags = (res: any, name: string) => String([].concat(res.headers['set-cookie'])).split(/,(?=\s*gs_)/).find(c => c.trim().startsWith(name + '='))!;
+
+test('login sets HttpOnly cookies, tokens never appear in the body', async () => {
+  const ctx = await makeApp({ cookieSecure: true }); const email = 'a@example.test';
+  await ctx.provider.signUp(email, 'correct-horse-9', undefined, '');
+  const c = client(ctx.app); const r = await c.post('/api/auth/login', { email, password: 'correct-horse-9' });
+  assert.equal(r.statusCode, 200);
+  assert.doesNotMatch(r.body, /eyJ|rt-/);
+  assert.match(cookieFlags(r, 'gs_at'), /HttpOnly/i); assert.match(cookieFlags(r, 'gs_at'), /Secure/i); assert.match(cookieFlags(r, 'gs_at'), /SameSite=Lax/i);
+  assert.match(cookieFlags(r, 'gs_rt'), /Path=\/api\/auth/); assert.match(cookieFlags(r, 'gs_rt'), /HttpOnly/i);
+  assert.doesNotMatch(cookieFlags(r, 'gs_csrf'), /HttpOnly/i);
+  assert.equal(r.headers['cache-control'], 'no-store');
+  assert.equal((await c.get('/api/me')).statusCode, 200);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('wrong password and unknown user give identical generic errors', async () => {
+  const ctx = await makeApp(); await ctx.provider.signUp('a@example.test', 'correct-horse-9', undefined, '');
+  const c = client(ctx.app);
+  const a = await c.post('/api/auth/login', { email: 'a@example.test', password: 'wrong-password-1' });
+  const b = await c.post('/api/auth/login', { email: 'nobody@example.test', password: 'wrong-password-1' });
+  assert.equal(a.statusCode, 401); assert.equal(b.statusCode, 401);
+  assert.deepEqual({ ...(a.json() as object), requestId: 0 }, { ...(b.json() as object), requestId: 0 });
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('signup response is identical for new and existing addresses', async () => {
+  const ctx = await makeApp(); const c = client(ctx.app);
+  const body = { email: 'dup@example.test', password: 'correct-horse-9' };
+  const r1 = await c.post('/api/auth/signup', body), r2 = await c.post('/api/auth/signup', body);
+  assert.equal(r1.statusCode, 202); assert.equal(r2.statusCode, 202); assert.equal(r1.body, r2.body);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('unauthenticated, tampered, expired, wrong-issuer, wrong-audience, wrong-role and alg=none tokens are all 401', async () => {
+  const ctx = await makeApp(); const sub = crypto.randomUUID();
+  const other = await generateKeyPair('ES256');
+  const bad: Record<string, string> = {
+    none: '',
+    garbage: 'not.a.jwt',
+    expired: await mint(ctx.key, sub, { exp: '-1m' }),
+    wrongIssuer: await mint(ctx.key, sub, { iss: 'https://evil.example/auth/v1' }),
+    wrongAud: await mint(ctx.key, sub, { aud: 'anon' }),
+    wrongRole: await mint(ctx.key, sub, { role: 'service_role' }),
+    foreignKey: await new SignJWT({ role: 'authenticated' }).setProtectedHeader({ alg: 'ES256', kid: 'k1' }).setSubject(sub).setIssuer(`${SUPA}/auth/v1`).setAudience('authenticated').setExpirationTime('1h').sign(other.privateKey),
+    algNone: Buffer.from('{"alg":"none"}').toString('base64url') + '.' + Buffer.from(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', iss: `${SUPA}/auth/v1`, exp: 9999999999 })).toString('base64url') + '.',
+    badSub: await mint(ctx.key, "x'; drop table cases;--"),
+  };
+  const good = await mint(ctx.key, sub); bad.tampered = good.slice(0, -4) + (good.endsWith('AAAA') ? 'BBBB' : 'AAAA');
+  for (const [name, t] of Object.entries(bad)) {
+    const r = await ctx.app.inject({ method: 'GET', url: '/api/me', headers: t ? { cookie: `gs_at=${t}` } : {} });
+    assert.equal(r.statusCode, 401, name);
+  }
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('state-changing requests need Origin and CSRF token', async () => {
+  const ctx = await makeApp(); const c = await signup(ctx, 'a@example.test');
+  const body = { name: 'My case', jurisdictionState: 'HR' };
+  assert.equal((await c.post('/api/cases', body, { noCsrf: true })).statusCode, 403);
+  assert.equal((await c.post('/api/cases', body, { headers: { 'x-csrf-token': 'forged.value' } })).statusCode, 403);
+  assert.equal((await c.post('/api/cases', body, { noOrigin: true })).statusCode, 403);
+  assert.equal((await c.post('/api/cases', body, { headers: { origin: 'https://evil.example' } })).statusCode, 403);
+  // a valid CSRF token minted for another user must not work
+  const c2 = await signup(ctx, 'b@example.test');
+  assert.equal((await c.post('/api/cases', body, { headers: { 'x-csrf-token': c2.jar.get('gs_csrf')! } })).statusCode, 403);
+  assert.equal((await c.post('/api/cases', body)).statusCode, 201);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('logout clears cookies; refresh works from refresh cookie only', async () => {
+  const ctx = await makeApp(); const c = await signup(ctx, 'a@example.test');
+  assert.equal((await c.post('/api/auth/refresh')).statusCode, 200);
+  assert.equal((await c.post('/api/auth/logout')).statusCode, 200);
+  assert.equal(c.jar.has('gs_at'), false);
+  assert.equal((await c.get('/api/me')).statusCode, 401);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('auth endpoints are rate limited (429 + Retry-After)', async () => {
+  const ctx = await makeApp(); const c = client(ctx.app); let last = 0;
+  for (let i = 0; i < 12; i++) last = (await c.post('/api/auth/login', { email: 'a@example.test', password: 'x' + i })).statusCode;
+  assert.equal(last, 429);
+  const r = await c.post('/api/auth/login', { email: 'a@example.test', password: 'x' });
+  assert.ok(r.headers['retry-after']);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('X-Forwarded-For is ignored with 0 trusted hops and honoured (one hop only) with 1', async () => {
+  for (const [hops, xff, want] of [[0, '6.6.6.6', '10.0.0.5'], [1, '6.6.6.6', '6.6.6.6'], [1, '1.1.1.1, 6.6.6.6', '6.6.6.6']] as const) {
+    const ctx = await makeApp({ trustProxyHops: hops, extend: (a: any) => a.get('/__ip', async (r: any) => ({ ip: r.ip })) });
+    const r = await ctx.app.inject({ method: 'GET', url: '/__ip', headers: { 'x-forwarded-for': xff }, remoteAddress: '10.0.0.5' });
+    assert.equal(r.json().ip, want, `hops=${hops} xff=${xff}`);
+    await ctx.app.close(); await ctx.db.close();
+  }
+});
+
+test('validation: unknown fields, wrong types and oversize bodies are rejected without leaking internals', async () => {
+  const ctx = await makeApp(); const c = await signup(ctx, 'a@example.test');
+  for (const b of [{ name: 'x', jurisdictionState: 'HR', isAdmin: true }, { name: '', jurisdictionState: 'HR' }, { name: 'x', jurisdictionState: 'hr' }, { name: 5, jurisdictionState: 'HR' }]) {
+    const r = await c.post('/api/cases', b); assert.equal(r.statusCode, 400); assert.doesNotMatch(r.body, /schema|ajv|must have/i);
+  }
+  const big = await c.post('/api/cases', { name: 'x'.repeat(2_000_000), jurisdictionState: 'HR' }); assert.equal(big.statusCode, 413);
+  assert.equal((await c.get('/api/cases/not-a-uuid')).statusCode, 400);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('security headers present; unknown API route is JSON 404', async () => {
+  const ctx = await makeApp(); const r = await ctx.app.inject({ method: 'GET', url: '/api/health' });
+  assert.match(String(r.headers['content-security-policy']), /default-src 'self'/); assert.equal(r.headers['x-content-type-options'], 'nosniff');
+  assert.equal(r.headers['x-powered-by'], undefined);
+  const n = await ctx.app.inject({ method: 'GET', url: '/api/nope' }); assert.equal(n.statusCode, 404); assert.equal(n.json().error, 'not_found');
+  void ORIGIN; await ctx.app.close(); await ctx.db.close();
+});
