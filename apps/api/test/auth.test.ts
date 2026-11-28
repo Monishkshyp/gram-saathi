@@ -142,3 +142,28 @@ test('with a web build present the server boots (single not-found handler), serv
   assert.match(String(home.headers['content-security-policy']), /object-src blob:/); assert.match(String(home.headers['content-security-policy']), /frame-src 'self' blob:/);
   await ctx.app.close(); await ctx.db.close(); fs.rmSync(dir, { recursive: true });
 });
+
+test('recovery journey: email link -> /auth/reset with a session -> new password works, old does not, link is single use', async () => {
+  const ctx = await makeApp(); const email = 'rec@example.test';
+  await ctx.provider.signUp(email, 'old-password-123', undefined, '');
+  const c = client(ctx.app);
+  assert.equal((await c.post('/api/auth/recover', { email })).statusCode, 202);
+  const [th] = [...ctx.provider.tokens].find(([, v]) => v.type === 'recovery')!;
+  const cb = await c.get(`/api/auth/callback?token_hash=${th}&type=recovery`);
+  assert.equal(cb.statusCode, 303); assert.equal(cb.headers.location, '/auth/reset');
+  assert.equal((await c.post('/api/auth/password', { password: 'brand-new-pass-1' })).statusCode, 200);
+  assert.equal((await client(ctx.app).post('/api/auth/login', { email, password: 'old-password-123' })).statusCode, 401);
+  assert.equal((await client(ctx.app).post('/api/auth/login', { email, password: 'brand-new-pass-1' })).statusCode, 200);
+  const again = await client(ctx.app).get(`/api/auth/callback?token_hash=${th}&type=recovery`);
+  assert.equal(again.headers.location, '/auth/invalid');
+});
+
+test('verification link lands on /auth/verified; bad link on /auth/invalid; unknown email recover is still 202', async () => {
+  const ctx = await makeApp(); const email = 'ver@example.test';
+  await ctx.provider.signUp(email, 'some-password-12', undefined, '');
+  const [th] = [...ctx.provider.tokens].find(([, v]) => v.type === 'signup')!;
+  const c = client(ctx.app);
+  assert.equal((await c.get(`/api/auth/callback?token_hash=${th}&type=signup`)).headers.location, '/auth/verified');
+  assert.equal((await client(ctx.app).get('/api/auth/callback?token_hash=doesnotexist1&type=signup')).headers.location, '/auth/invalid');
+  assert.equal((await client(ctx.app).post('/api/auth/recover', { email: 'nobody@example.test' })).statusCode, 202);
+});

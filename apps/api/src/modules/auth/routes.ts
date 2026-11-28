@@ -66,10 +66,10 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     preHandler: [ipLimit] }, async (req, reply) => {
     const s = await d.provider.exchange(req.query.token_hash, req.query.type).catch(() => null);
     const u = s ? await d.session.verify(s.accessToken) : null;
-    if (!s || !u) return reply.redirect('/?auth=link_invalid', 303);
+    if (!s || !u) return reply.redirect('/auth/invalid', 303);
     d.session.setSession(reply, s, u.id);
     await audit(d.db, { actor: u.id }, `auth.callback.${req.query.type}`);
-    return reply.redirect(req.query.type === 'recovery' ? '/?auth=reset' : '/?auth=verified', 303); // fixed targets: no open redirect
+    return reply.redirect(req.query.type === 'recovery' ? '/auth/reset' : '/auth/verified', 303); // fixed targets (client routes with their own screens): no open redirect
   });
 
   app.post('/password', { schema: { body: Type.Object({ password: Password }, { additionalProperties: false }) },

@@ -7,6 +7,7 @@ const png = path.join(os.tmpdir(), 'synthetic-jamabandi.png');
 fs.writeFileSync(png, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('synthetic jamabandi')]));
 const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
 const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errors.push(m.text()); });
+if (process.env.DEBUG_CONSOLE) { page.on('console', m => console.log('C:', m.text().slice(0, 300))); page.on('response', r => { if (/assets\/pdf/.test(r.url())) console.log('R', r.status(), r.headers()['content-type'], r.url()); }); }
 const csp = []; page.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 160)); });
 await page.goto(base); await page.getByRole('link', { name: /login/i }).first().click();
 await page.getByRole('button', { name: /create an account/i }).click();
@@ -71,12 +72,17 @@ await page.getByRole('button', { name: /photo check/i }).click(); await page.set
 await page.getByRole('button', { name: /scan this version/i }).click();
 await page.waitForSelector('text=/Check what the AI read/i'); ok(true, '"Scan this version" sends the enhanced image through the normal upload + extraction');
 const rdocs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(rdocs.length === 2, 'enhanced photo stored as a second document', String(rdocs.length));
-// --- PDF preview: uploaded PDF is shown through a blob: object; CSP must not block it
+// --- PDF preview: pages are DRAWN to <canvas> by pdf.js. "No CSP violation" is not evidence of rendering, so we count visible (non-white) pixels.
+const makePdf = () => { const content = '0 0 0 rg 40 600 300 80 re f BT /F1 36 Tf 40 500 Td (SYNTHETIC JAMABANDI) Tj ET'; const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 700] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', `<< /Length ${content.length} >>\nstream\n${content}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']; let out = '%PDF-1.4\n'; const off = []; objs.forEach((o, n) => { off.push(out.length); out += `${n + 1} 0 obj\n${o}\nendobj\n`; }); const x = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`; return Buffer.from(out, 'latin1'); };
 const cspBefore = csp.length;
-await page.setInputFiles('input[type=file]:not([capture])', { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsynthetic test document\n%%EOF') });
-await page.waitForSelector('object[type="application/pdf"]'); await page.waitForTimeout(800);
-ok(csp.length === cspBefore, 'PDF preview (blob: object) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
-ok((await page.locator('object[type="application/pdf"]').getAttribute('data')).startsWith('blob:'), 'PDF preview uses a local blob URL, not a public link');
+await page.setInputFiles('input[type=file]:not([capture])', { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: makePdf() });
+await page.waitForSelector('[data-testid=pdf-preview][data-status=ready] canvas', { timeout: 20000 });
+const px = await page.evaluate(() => { const c = document.querySelector('[data-testid=pdf-preview] canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100 && d[i + 1] < 100 && d[i + 2] < 100 && d[i + 3] > 200) dark++; return { w: c.width, h: c.height, dark, total: d.length / 4 }; });
+ok(px.dark > 500 && px.dark < px.total * 0.9, 'PDF preview canvas contains visible drawn content (not blank white)', JSON.stringify(px));
+ok(csp.length === cspBefore, 'PDF preview (pdf.js + same-origin worker) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
+await page.screenshot({ path: process.env.SHOT_DIR ? path.join(process.env.SHOT_DIR, 'pdf-preview.png') : path.join(os.tmpdir(), 'pdf-preview.png') });
+await page.setInputFiles('input[type=file]:not([capture])', { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nnot really a pdf\n%%EOF') });
+await page.waitForSelector('[data-testid=pdf-preview][data-status=error]', { timeout: 20000 }); await page.waitForTimeout(1500); ok(await page.getByRole('link', { name: /open it in a new tab/i }).isVisible(), 'unreadable PDF shows an error and an open-in-new-tab link (never a silent blank)');
 const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
 // --- Multi-case switching: separate records per case; deleting removes only the chosen one
 await page.getByRole('link', { name: /^overview/i }).first().click();
@@ -101,6 +107,38 @@ await page.getByRole('button', { name: /close/i }).first().click().catch(() => {
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
 const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 3 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 3 scans (original, Rescue, PDF) and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+
+// --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
+{
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p2 = await c2.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'flow@example.test';
+  await p2.goto(base + '/login'); await p2.getByRole('button', { name: /create an account/i }).click();
+  await p2.getByLabel(/your name/i).fill('Flow Person'); await p2.getByLabel(/^email/i).fill(email); await p2.getByLabel(/password/i).fill('first password 123');
+  await p2.getByRole('button', { name: /create account/i }).click(); await p2.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p2.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`);
+  await p2.waitForSelector('[data-testid=auth-verified]'); ok(/Email verified/i.test(await p2.locator('h1').innerText()), 'verification link shows an explicit "Email verified" screen (not the homepage)');
+  await p2.getByRole('button', { name: /continue to my case/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'verification screen has a next action that opens the workspace');
+  await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await p2.goto(base + '/login'); await p2.getByRole('button', { name: /forgot password/i }).click();
+  await p2.getByLabel(/^email/i).fill(email); await p2.getByRole('button', { name: /send reset link/i }).click(); await p2.waitForSelector('[role=status]');
+  const rec = (await links()).find(l => l.email === email && l.type === 'recovery');
+  await p2.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`);
+  await p2.waitForSelector('[data-testid=auth-reset-form]'); ok(p2.url().endsWith('/auth/reset'), 'recovery link shows the reset-password form', p2.url());
+  await p2.getByLabel(/^new password/i).fill('short'); await p2.getByLabel(/repeat/i).fill('short'); await p2.getByRole('button', { name: /save new password/i }).click();
+  ok(/at least 10/i.test(await p2.locator('[role=alert]').innerText()), 'reset form rejects a short password');
+  await p2.getByLabel(/^new password/i).fill('second password 456'); await p2.getByLabel(/repeat/i).fill('different one 789'); await p2.getByRole('button', { name: /save new password/i }).click();
+  ok(/do not match/i.test(await p2.locator('[role=alert]').innerText()), 'reset form rejects mismatched passwords');
+  await p2.getByLabel(/repeat/i).fill('second password 456'); await p2.getByRole('button', { name: /save new password/i }).click();
+  await p2.waitForSelector('[data-testid=auth-reset-done]'); ok(true, 'password updated confirmation shown');
+  await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await p2.goto(base + '/login'); await p2.getByLabel(/^email/i).fill(email); await p2.getByLabel(/password/i).fill('first password 123'); await p2.getByRole('button', { name: /^sign in/i }).click();
+  await p2.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await p2.locator('[role=alert]').innerText()), 'old password no longer works after reset');
+  await p2.getByLabel(/password/i).fill('second password 456'); await p2.getByRole('button', { name: /^sign in/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'login works with the NEW password');
+  const p3 = await c2.newPage(); await p3.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`); await p3.waitForSelector('[data-testid=auth-invalid]'); ok(p3.url().endsWith('/auth/invalid'), 'reused/expired link shows a clear "did not work" screen');
+  await c2.close();
+}
 await browser.close();
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors'); if (csp.length) { failed++; console.log('CSP violations:\n' + csp.join('\n')); }
 process.exit(failed ? 1 : 0);

@@ -5,7 +5,7 @@ Status: **12 of 13 files saved here and re-verified byte-for-byte against the re
 
 | Path (served) | Bytes | SHA-256 |
 |---|---:|---|
-| index.html | 2239 | 71d47da81b6a96cbd7d91d509105360cb1ceed9a3bfa950f4ec3a5265bae2036 |
+| index.html | 2243 | 71d47da81b6a96cbd7d91d509105360cb1ceed9a3bfa950f4ec3a5265bae2036 |
 | assets/index-CRxAVt7v.css | 102479 | 2485aa2e5c0cccbaa46c17f81abb599c3ec4a4e43194caa18433571708af0d4e |
 | sahayak-widget.css (?v=20261121-1) | 4157 | 731875d3d4a9050e6c3cdcd5e1ef905f47dc5173c3e5f8cd64f3a8a51b466ab3 |
 | document-rescue.css (?v=20261121-1) | 10202 | daca7ea809e9775ef475172c6179609b7c5264cf2a4c614dd8f929e320285b83 |
