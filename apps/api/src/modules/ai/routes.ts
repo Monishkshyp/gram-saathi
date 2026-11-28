@@ -102,7 +102,7 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
 };
 
 async function fetchExtraction(q: Queryable, id: string) {
-  const e = (await q.query('select id, document_id, status, summary, readable, quality_note, detected_kind, language, created_at from public.document_extractions where id=$1', [id])).rows[0];
+  const e = (await q.query('select x.id, x.document_id, x.status, x.summary, x.readable, x.quality_note, x.detected_kind, x.language, x.created_at, d.synthetic from public.document_extractions x join public.documents d on d.id = x.document_id where x.id=$1', [id])).rows[0];
   const f = (await q.query('select kind, key, value, confidence, state from public.extraction_fields where extraction_id=$1 order by kind, key', [id])).rows;
   return { ...e, fields: f };
 }

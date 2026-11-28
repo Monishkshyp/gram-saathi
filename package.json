@@ -2,17 +2,26 @@
   "name": "gram-saathi",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w apps/api",
     "db:migrate": "npm run migrate -w apps/api",
     "db:seed": "npm run seed -w apps/api",
-    "test": "npm test -w apps/api",
-    "typecheck": "npm run typecheck -w apps/api",
-    "build": "npm run typecheck -w apps/api",
+    "test": "npm test -w apps/api && npm test -w apps/web --if-present",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "build": "npm run build -w apps/web && npm run typecheck -w apps/api",
     "start": "npm start -w apps/api",
     "smoke": "node scripts/smoke-real.mjs",
-    "check:repo": "node scripts/check-repository.mjs"
+    "check:repo": "node scripts/check-repository.mjs",
+    "dev:web": "npm run dev -w apps/web",
+    "smoke:ai": "node --env-file-if-exists=.env scripts/smoke-ai.mjs",
+    "e2e:ui": "node scripts/e2e/ui.mjs"
   },
-  "engines": { "node": ">=22.12 <25", "npm": ">=10" }
+  "engines": {
+    "node": ">=22.12 <25",
+    "npm": ">=10"
+  }
 }

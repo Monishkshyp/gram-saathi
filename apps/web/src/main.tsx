@@ -1,0 +1,102 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createBrowserHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { Toaster } from "sonner";
+
+import { CaseProvider } from "@/lib/case/store";
+import { MODULES } from "@/lib/case/progress";
+import type { Tab } from "@/components/nav";
+import { Home } from "@/components/home/Home";
+import { LoginScreen } from "@/components/auth/LoginScreen";
+import { Workspace } from "@/components/app/Workspace";
+import { AskSaathi } from "@/components/site/AskSaathi";
+import "@/styles.css";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false },
+  },
+});
+
+function AppShell() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <CaseProvider>
+        <Outlet />
+        <AskSaathi />
+        <Toaster position="bottom-right" richColors />
+      </CaseProvider>
+    </QueryClientProvider>
+  );
+}
+
+const rootRoute = createRootRoute({ component: AppShell });
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: Home,
+});
+
+const validTabs = ["overview", ...MODULES] as Tab[];
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/app",
+  validateSearch: (search: Record<string, unknown>) => ({
+    tab: validTabs.includes(search.tab as Tab) ? (search.tab as Tab) : "overview",
+  }),
+  component: AppScreen,
+});
+
+function AppScreen() {
+  const { tab } = appRoute.useSearch();
+  return <Workspace tab={tab} />;
+}
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/login",
+  validateSearch: (search: Record<string, unknown>) => ({
+    guest: search.guest === 1 || search.guest === "1" ? 1 : undefined,
+  }),
+  component: LoginScreenPage,
+});
+
+function LoginScreenPage() {
+  const { guest } = loginRoute.useSearch();
+  return <LoginScreen startAsGuest={guest === 1} />;
+}
+
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute]);
+const router = createRouter({
+  routeTree,
+  history: createBrowserHistory(),
+  scrollRestoration: true,
+  defaultPreloadStaleTime: 0,
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+function App() {
+  return <RouterProvider router={router} />;
+}
+
+const root = document.getElementById("root");
+if (!root) throw new Error("Gram Saathi root element is missing.");
+createRoot(root).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

@@ -19,7 +19,7 @@ test('cross-user matrix: user B can neither see nor modify nor delete user A\'s 
   const probes: [string, string, unknown?][] = [
     ['GET', `/api/cases/${id}`], ['PATCH', `/api/cases/${id}`, { version: 1, name: 'pwned' }], ['DELETE', `/api/cases/${id}`],
     ['GET', `/api/cases/${id}/land`], ['PUT', `/api/cases/${id}/land/village`, { value: 'pwned', source: 'self' }],
-    ['GET', `/api/cases/${id}/family`], ['POST', `/api/cases/${id}/family`, { name: 'Evil', relation: 'x' }], ['DELETE', `/api/cases/${id}/family/${fam.id}`],
+    ['GET', `/api/cases/${id}/family`], ['POST', `/api/cases/${id}/family`, { name: 'Evil', relation: 'x' }], ['DELETE', `/api/cases/${id}/family/${fam.id}`], ['PUT', `/api/cases/${id}/family/${fam.id}`, { name: 'Hacked', relation: 'x' }],
     ['PUT', `/api/cases/${id}/inputs/housing`, { version: 1, data: { budget: 1 } }],
   ];
   for (const [m, u, body] of probes) {
@@ -62,5 +62,19 @@ test('deleting own case removes children (cascade) and only the owner can delete
   assert.equal((await a.del(`/api/cases/${c.id}`)).statusCode, 204);
   const left = await ctx.db.lite.query<{ n: number }>('select (select count(*) from public.family_members)::int + (select count(*) from public.land_records)::int as n');
   assert.equal(left.rows[0]!.n, 0);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('family: client-chosen id, update (PUT) works for the owner only, jurisdiction can be changed with the version check', async () => {
+  const ctx = await makeApp(); const a = await signup(ctx, 'fa@example.test'); const b = await signup(ctx, 'fb@example.test');
+  const c = (await a.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any;
+  const fid = '33333333-3333-4333-8333-333333333333';
+  const m = await a.post(`/api/cases/${c.id}/family`, { id: fid, name: 'Synthetic Heir', relation: 'Son', claimant: true }); assert.equal(m.statusCode, 201); assert.equal((m.json() as any).id, fid);
+  assert.equal((await a.post(`/api/cases/${c.id}/family`, { id: fid, name: 'dup', relation: 'Son' })).statusCode >= 400, true);
+  const u = await a.put(`/api/cases/${c.id}/family/${fid}`, { name: 'Renamed', relation: 'Daughter', alive: false, docStatus: 'have' }); assert.equal(u.statusCode, 200); assert.equal((u.json() as any).name, 'Renamed'); assert.equal((u.json() as any).alive, false);
+  assert.equal((await b.put(`/api/cases/${c.id}/family/${fid}`, { name: 'Evil', relation: 'x' })).statusCode, 404);
+  assert.equal(((await a.get(`/api/cases/${c.id}/family`)).json() as any).members[0].name, 'Renamed');
+  const p = await a.patch(`/api/cases/${c.id}`, { version: c.version, jurisdictionState: 'UP' }); assert.equal(p.statusCode, 200); assert.equal((p.json() as any).jurisdiction_state, 'UP');
+  assert.equal((await a.patch(`/api/cases/${c.id}`, { version: c.version, jurisdictionState: 'XX1' })).statusCode, 400);
   await ctx.app.close(); await ctx.db.close();
 });

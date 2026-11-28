@@ -131,3 +131,14 @@ test('regression: forged/tampered/missing CSRF header is refused even though a v
   assert.equal((await c.post('/api/cases', body)).statusCode, 201);
   await ctx.app.close(); await ctx.db.close();
 });
+
+test('with a web build present the server boots (single not-found handler), serves the SPA for page paths and JSON 404 for /api', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-web-')); fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>spa</title>');
+  const ctx = await makeApp({ webDist: dir } as any);
+  const home = await ctx.app.inject({ method: 'GET', url: '/' }); assert.equal(home.statusCode, 200); assert.match(home.body, /spa/);
+  const deep = await ctx.app.inject({ method: 'GET', url: '/some/page' }); assert.equal(deep.statusCode, 200); assert.match(deep.body, /spa/);
+  const api = await ctx.app.inject({ method: 'GET', url: '/api/nope' }); assert.equal(api.statusCode, 404); assert.equal(api.json().error, 'not_found');
+  assert.match(String(home.headers['content-security-policy']), /object-src blob:/);
+  await ctx.app.close(); await ctx.db.close(); fs.rmSync(dir, { recursive: true });
+});

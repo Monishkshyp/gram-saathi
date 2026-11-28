@@ -17,3 +17,4 @@ uploads/
 *.pdf
 *.zip
 *.tar.gz
+apps/web/dist

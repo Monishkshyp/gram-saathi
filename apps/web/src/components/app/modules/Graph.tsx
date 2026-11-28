@@ -1,0 +1,166 @@
+import { useState, type ReactNode } from "react";
+import { GitBranch } from "lucide-react";
+import { fmt, illustrateShares } from "@/lib/case/shares";
+import { useCase } from "@/lib/case/store";
+import type { Heir } from "@/lib/case/types";
+import { cn } from "@/lib/utils";
+import { AppLink } from "@/components/nav";
+import { Disclaimer, Panel, Pill, Toggle, useL } from "../ui";
+
+type NodeData = { id: string; name: string; relation: string; alive: boolean; away?: boolean; owner?: boolean };
+
+export function GraphModule() {
+  const { c, update } = useCase();
+  const L = useL();
+  const [sel, setSel] = useState<string | null>(null);
+  const [showShares, setShowShares] = useState(true);
+  const shares = illustrateShares(c);
+  const shareOf = (id: string) => shares?.lines.find((l) => l.heirId === id);
+  const rel = (h: Heir, ...r: string[]) => r.includes(h.relation.toLowerCase());
+
+  const parents = c.heirs.filter((h) => rel(h, "mother", "father"));
+  const spouses = c.heirs.filter((h) => rel(h, "spouse", "wife", "husband"));
+  const siblings = c.heirs.filter((h) => rel(h, "brother", "sister"));
+  const kids = c.heirs.filter((h) => rel(h, "son", "daughter"));
+  const grand = c.heirs.filter((h) => rel(h, "grandson", "granddaughter"));
+  const other = c.heirs.filter((h) => !parents.includes(h) && !spouses.includes(h) && !siblings.includes(h) && !kids.includes(h) && !grand.includes(h));
+  const orphanGrand = grand.filter((g) => !kids.some((k) => k.id === g.parentId));
+
+  const owner: NodeData = { id: "owner", name: c.deceasedName || c.record.owner.value.split(/[—;]/)[0]?.trim() || L("Land owner", "ज़मीन मालिक"), relation: L("Recorded owner", "दर्ज मालिक"), alive: !c.ownerDeceased, owner: true };
+  const selected = c.heirs.find((h) => h.id === sel);
+
+  const Node = ({ n }: { n: NodeData }) => {
+    const s = shareOf(n.id);
+    return (
+      <button
+        onClick={() => setSel(n.owner ? null : n.id)}
+        className={cn(
+          "relative w-40 rounded-2xl border-2 px-3 py-3 text-left transition-all hover:-translate-y-0.5",
+          n.alive ? "border-primary bg-card shadow-soft" : "border-dashed border-muted-foreground/50 bg-muted text-muted-foreground",
+          sel === n.id && "ring-4 ring-leaf",
+          n.owner && "w-48 border-forest bg-forest text-forest-foreground",
+        )}
+      >
+        <span className="block truncate font-display font-semibold">{n.name || "—"}</span>
+        <span className={cn("block text-xs", n.owner ? "text-forest-foreground/75" : "text-muted-foreground")}>{n.relation}</span>
+        <span className="mt-1.5 flex flex-wrap gap-1">
+          <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase", n.alive ? "bg-ok/20 text-primary" : "bg-foreground/10")}>{n.alive ? L("living", "जीवित") : L("deceased", "दिवंगत")}</span>
+          {n.away && <span className="rounded-full bg-warn/25 px-1.5 py-0.5 font-mono text-[9px] uppercase text-foreground">{L("away", "बाहर")}</span>}
+        </span>
+        {showShares && s && <span className="absolute -right-2 -top-2 rounded-full bg-leaf px-2 py-0.5 font-mono text-[11px] font-semibold text-leaf-foreground">+{fmt(s.fromDeceased)}</span>}
+      </button>
+    );
+  };
+  const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div className="relative">
+      <p className="mb-2 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap items-start justify-center gap-4">{children}</div>
+    </div>
+  );
+  const Line = () => <div className="mx-auto h-8 w-0.5 bg-border" />;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+        <Panel title={L("Family tree", "वंश वृक्ष")} icon={<GitBranch className="h-4 w-4" />} action={shares && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showShares} onChange={(e) => setShowShares(e.target.checked)} className="accent-primary" /> {L("Show shares", "हिस्से दिखाएँ")}</label>}>
+          {c.heirs.length === 0 && !c.deceasedName ? (
+            <p className="text-sm text-muted-foreground">
+              {L("Add family members first.", "पहले परिवार के सदस्य जोड़ें।")} <AppLink dest={{ to: "/app", tab: "family" }} className="font-semibold text-primary underline">{L("Open Family", "परिवार खोलें")}</AppLink>
+            </p>
+          ) : (
+            <div className="overflow-x-auto pb-2">
+              <div className="min-w-[560px] py-2">
+                {parents.length > 0 && (
+                  <>
+                    <Row label={L("Parents", "माता-पिता")}>{parents.map((h) => <Node key={h.id} n={h} />)}</Row>
+                    <Line />
+                  </>
+                )}
+                <Row label={L("Owner & spouse", "मालिक और जीवनसाथी")}>
+                  {siblings.map((h) => <Node key={h.id} n={h} />)}
+                  <div className="flex items-center gap-2">
+                    <Node n={owner} />
+                    {spouses.map((h) => (
+                      <div key={h.id} className="flex items-center gap-2">
+                        <span className="h-0.5 w-6 bg-primary" />
+                        <Node n={h} />
+                      </div>
+                    ))}
+                  </div>
+                </Row>
+                {kids.length > 0 && (
+                  <>
+                    <Line />
+                    <div className="mx-auto h-0.5 bg-border" style={{ width: `${Math.max(0, kids.length - 1) * 176}px` }} />
+                    <div className="flex flex-wrap items-start justify-center gap-4">
+                      {kids.map((k) => {
+                        const gk = grand.filter((g) => g.parentId === k.id);
+                        return (
+                          <div key={k.id} className="flex flex-col items-center">
+                            <div className="h-4 w-0.5 bg-border" />
+                            <Node n={k} />
+                            {gk.length > 0 && (
+                              <>
+                                <div className="h-6 w-0.5 bg-border" />
+                                <div className="flex gap-2">{gk.map((g) => <Node key={g.id} n={g} />)}</div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{L("Children", "संतान")}</p>
+                  </>
+                )}
+                {(other.length > 0 || orphanGrand.length > 0) && (
+                  <div className="mt-8">
+                    <Row label={L("Other relatives", "अन्य रिश्तेदार")}>{[...other, ...orphanGrand].map((h) => <Node key={h.id} n={h} />)}</Row>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded border-2 border-primary" /> {L("living", "जीवित")}</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded border-2 border-dashed border-muted-foreground/60" /> {L("deceased", "दिवंगत")}</span>
+            {shares && <span className="flex items-center gap-1.5"><span className="rounded-full bg-leaf px-1.5 font-mono text-[10px] text-leaf-foreground">+1/6</span> {L("illustrative share of the whole parcel", "पूरे खेत में अनुमानित हिस्सा")}</span>}
+          </div>
+        </Panel>
+
+        <div className="space-y-5">
+          <Panel title={selected ? selected.name || "—" : L("Tap a person", "किसी व्यक्ति पर टैप करें")}>
+            {selected ? (
+              <div className="space-y-3 text-sm">
+                <p className="text-muted-foreground">{selected.relation}</p>
+                <Toggle label={L("Living", "जीवित")} checked={selected.alive} onChange={(v) => update((d) => ({ ...d, heirs: d.heirs.map((h) => (h.id === selected.id ? { ...h, alive: v } : h)) }))} />
+                <Toggle label={L("Has given consent", "सहमति दी")} checked={!!c.consents[selected.id]} onChange={(v) => update((d) => ({ ...d, consents: { ...d.consents, [selected.id]: v } }))} />
+                <p>{L("Papers:", "काग़ज़:")} <Pill tone={selected.docStatus === "verified" ? "good" : selected.docStatus === "have" ? "low" : "medium"}>{selected.docStatus ?? "missing"}</Pill></p>
+                {shareOf(selected.id) && (
+                  <p className="rounded-xl bg-secondary px-3 py-2">
+                    {L("Illustration:", "उदाहरण:")} <b>{fmt(shareOf(selected.id)!.fromDeceased)}</b> {L("from the deceased", "दिवंगत से")} · <b>{fmt(shareOf(selected.id)!.total)}</b> {L("of the parcel in total", "पूरे खेत का")}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{L("See status, papers and consent for each person.", "हर व्यक्ति की स्थिति, काग़ज़ और सहमति देखें।")}</p>
+            )}
+          </Panel>
+          {shares && (
+            <Panel title={L("Illustrative shares", "अनुमानित हिस्से")}>
+              <p className="text-xs text-muted-foreground">{shares.basis}. {L("Deceased's share on record:", "रिकॉर्ड में दिवंगत का हिस्सा:")} <b className="text-foreground">{fmt(shares.deceasedShare)}</b></p>
+              <ul className="mt-3 divide-y divide-border text-sm">
+                {shares.lines.map((l) => (
+                  <li key={l.heirId} className="flex justify-between gap-2 py-2">
+                    <span className="truncate">{l.name}</span>
+                    <span className="font-mono">+{fmt(l.fromDeceased)} → {fmt(l.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+      </div>
+      <Disclaimer>{shares?.caveat ?? L("Shares appear when the recorded owner has passed away.", "रिकॉर्ड वाले मालिक के निधन पर हिस्से दिखेंगे।")}</Disclaimer>
+    </div>
+  );
+}

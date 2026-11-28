@@ -23,7 +23,13 @@ export const documentRoutes = (o: { db: Database; session: SessionApi; storage: 
 
   app.get('/', { schema: { params: Id } }, async (req) => as(req, async q => {
     if (!(await q.query('select 1 from public.cases where id=$1', [req.params.id])).rows[0]) throw notFound();
-    return { documents: (await q.query(`select ${COLS} from public.documents where case_id=$1 order by created_at desc`, [req.params.id])).rows };
+    return { documents: (await q.query(
+      `select d.id, d.case_id, d.title, d.kind, d.mime_type, d.byte_size, d.sha256, d.status, d.synthetic, d.created_at,
+              e.id as extraction_id, e.summary, e.detected_kind,
+              coalesce((select jsonb_object_agg(f.key, f.value) from public.extraction_fields f where f.extraction_id = e.id and f.kind = 'fact'), '{}'::jsonb) as facts
+         from public.documents d
+         left join lateral (select id, summary, detected_kind from public.document_extractions x where x.document_id = d.id and x.status = 'completed' order by x.created_at desc limit 1) e on true
+        where d.case_id = $1 order by d.created_at desc`, [req.params.id])).rows };
   }));
 
   app.post('/', { schema: { params: Id }, preHandler: [limitBy(o.limiter, { bucket: 'upload_user', max: 30, windowSec: 3600 }, r => r.user?.id)] }, async (req, reply) => {

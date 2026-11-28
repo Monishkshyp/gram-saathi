@@ -1,0 +1,22 @@
+// Test-only server: real app + real UI bundle, with a FAKE auth provider (in-memory) and a FAKE AI provider. No network, no secrets.
+// Used by scripts/e2e/ui.mjs to prove the browser UI talks to the API correctly. Run: node --import tsx scripts/e2e/fake-server.mts
+import { makeApp, ORIGIN } from '../../apps/api/test/helpers.ts';
+import { ProviderError, type AiProvider } from '../../apps/api/src/ai/provider.ts';
+
+const calls: any[] = [];
+const provider: AiProvider & { name: string; model: string } = {
+  name: 'openai', model: 'fake-model',
+  async chat(i) { calls.push({ kind: 'chat', history: i.history.length }); return 'ok'; },
+  async *chatStream(i) { calls.push({ kind: 'stream', history: i.history.length, user: i.user.slice(0, 40) }); for (const w of ['Namaste. ', `I remember ${i.history.length} earlier turns. `, 'Mutation updates the land record.']) { await new Promise(r => setTimeout(r, 60)); yield w; } },
+  async scan(i) {
+    calls.push({ kind: 'scan', mime: i.mime, bytes: i.bytes.length });
+    if (i.bytes.includes(Buffer.from('UNREADABLE'))) throw new ProviderError('blocked');
+    return JSON.stringify({ kind: 'record_of_rights', language: 'English', summary: 'Synthetic jamabandi for Demo Nagar', synthetic: true, quality: { readable: true, note: '' },
+      fields: { village: { value: 'Demo Nagar', confidence: 0.97 }, khasra: { value: '112//5/2', confidence: 0.9 }, owner: { value: 'Aarav Kumar', confidence: 0.55 } }, facts: { owners: 'Aarav Kumar' } });
+  },
+} as any;
+
+const port = Number(process.env.PORT ?? 3100);
+const ctx = await makeApp({ publicOrigin: `http://localhost:${port}`, aiProvider: provider, uploadMaxBytes: 10 * 1024 * 1024, extend: (a: any) => a.get('/__calls', async () => calls) } as any);
+await ctx.app.listen({ port, host: '127.0.0.1' });
+console.log('ready', port, ORIGIN);

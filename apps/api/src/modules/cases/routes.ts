@@ -38,11 +38,11 @@ export const caseRoutes = (db: Database, session: SessionApi): FastifyPluginAsyn
   });
 
   app.patch('/:id', { schema: { params: Id, body: Type.Object({
-    version: Type.Integer({ minimum: 1 }), name: Type.Optional(Str(200, 1)), status: Type.Optional(lit(['draft', 'active', 'paused', 'closed', 'archived'])),
+    version: Type.Integer({ minimum: 1 }), name: Type.Optional(Str(200, 1)), jurisdictionState: Type.Optional(Type.String({ pattern: '^[A-Z]{2}$' })), status: Type.Optional(lit(['draft', 'active', 'paused', 'closed', 'archived'])),
     applicantName: Type.Optional(Str(200)), applicantIdName: Type.Optional(Str(200)), applicantRelation: Type.Optional(Str(100)), applicantPhone: Type.Optional(Str(30)),
     ownerDeceased: Type.Optional(Type.Boolean()), deceasedName: Type.Optional(Str(200)), deathDate: Type.Optional(Type.Union([Type.String({ format: 'date' }), Type.Null()])) }, { additionalProperties: false }) } }, async (req) => {
     const b = req.body as any;
-    const map: Record<string, string> = { name: 'name', status: 'status', applicantName: 'applicant_name', applicantIdName: 'applicant_id_name', applicantRelation: 'applicant_relation', applicantPhone: 'applicant_phone', ownerDeceased: 'owner_deceased', deceasedName: 'deceased_name', deathDate: 'death_date' };
+    const map: Record<string, string> = { name: 'name', jurisdictionState: 'jurisdiction_state', status: 'status', applicantName: 'applicant_name', applicantIdName: 'applicant_id_name', applicantRelation: 'applicant_relation', applicantPhone: 'applicant_phone', ownerDeceased: 'owner_deceased', deceasedName: 'deceased_name', deathDate: 'death_date' };
     const sets: string[] = [], vals: unknown[] = [req.params.id, b.version];
     for (const [k, col] of Object.entries(map)) if (b[k] !== undefined) { vals.push(b[k]); sets.push(`${col} = $${vals.length}`); }
     return as<any>(req, async q => {
@@ -82,14 +82,21 @@ export const caseRoutes = (db: Database, session: SessionApi): FastifyPluginAsyn
   // ---- family tree ----
   const FamBody = { name: Str(200, 1), relation: Str(100), alive: Type.Optional(Type.Boolean()), away: Type.Optional(Type.Boolean()), docStatus: Type.Optional(lit(['missing', 'have', 'verified'])), claimant: Type.Optional(Type.Boolean()), phone: Type.Optional(Str(30)), parentId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])) };
   app.get('/:id/family', { schema: { params: Id } }, async (req) => as<any>(req, async q => ({ members: (await q.query(`select ${FAM_COLS} from public.family_members where case_id = $1 order by created_at`, [req.params.id])).rows })));
-  app.post('/:id/family', { schema: { params: Id, body: Type.Object(FamBody, { additionalProperties: false }) } }, async (req, reply) => {
+  app.post('/:id/family', { schema: { params: Id, body: Type.Object({ ...FamBody, id: Type.Optional(Type.String({ format: 'uuid' })) }, { additionalProperties: false }) } }, async (req, reply) => {
     const b = req.body;
     const row = await as<any>(req, async q => {
       if (!(await q.query('select 1 from public.cases where id = $1', [req.params.id])).rows[0]) throw notFound();
-      return (await q.query(`insert into public.family_members(case_id, name, relation, alive, away, doc_status, claimant, phone, parent_id) values ($1,$2,$3,coalesce($4,true),coalesce($5,false),coalesce($6,'missing'),coalesce($7,false),coalesce($8,''),$9) returning ${FAM_COLS}`,
-        [req.params.id, b.name, b.relation, b.alive ?? null, b.away ?? null, b.docStatus ?? null, b.claimant ?? null, b.phone ?? null, b.parentId ?? null])).rows[0];
+      return (await q.query(`insert into public.family_members(id, case_id, name, relation, alive, away, doc_status, claimant, phone, parent_id) values (coalesce($10::uuid, gen_random_uuid()),$1,$2,$3,coalesce($4,true),coalesce($5,false),coalesce($6,'missing'),coalesce($7,false),coalesce($8,''),$9) returning ${FAM_COLS}`,
+        [req.params.id, b.name, b.relation, b.alive ?? null, b.away ?? null, b.docStatus ?? null, b.claimant ?? null, b.phone ?? null, b.parentId ?? null, (b as any).id ?? null])).rows[0];
     });
     return reply.code(201).send(row);
+  });
+  app.put('/:id/family/:fid', { schema: { params: Type.Object({ id: Type.String({ format: 'uuid' }), fid: Type.String({ format: 'uuid' }) }), body: Type.Object(FamBody, { additionalProperties: false }) } }, async (req) => {
+    const b = req.body;
+    const row = await as<any>(req, async q => (await q.query(`update public.family_members set name=$3, relation=$4, alive=coalesce($5,alive), away=coalesce($6,away), doc_status=coalesce($7,doc_status), claimant=coalesce($8,claimant), phone=coalesce($9,phone), parent_id=$10, updated_at=now() where id=$1 and case_id=$2 returning ${FAM_COLS}`,
+      [req.params.fid, req.params.id, b.name, b.relation, b.alive ?? null, b.away ?? null, b.docStatus ?? null, b.claimant ?? null, b.phone ?? null, b.parentId ?? null])).rows[0]);
+    if (!row) throw notFound();
+    return row;
   });
   app.delete('/:id/family/:fid', { schema: { params: Type.Object({ id: Type.String({ format: 'uuid' }), fid: Type.String({ format: 'uuid' }) }) } }, async (req, reply) => {
     const n = await as<number>(req, async q => (await q.query('delete from public.family_members where id = $1 and case_id = $2', [req.params.fid, req.params.id])).rowCount ?? 0);

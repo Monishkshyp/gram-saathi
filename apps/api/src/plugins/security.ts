@@ -8,7 +8,7 @@ export async function security(app: FastifyInstance, config: Config) {
     contentSecurityPolicy: { directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"],
-      objectSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"],
+      objectSrc: ['blob:'], frameAncestors: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"],
     } },
     hsts: config.env === 'production' ? { maxAge: 15552000, includeSubDomains: true } : false,
     referrerPolicy: { policy: 'no-referrer' },
@@ -32,5 +32,9 @@ export async function security(app: FastifyInstance, config: Config) {
     req.log.error({ err }, 'unhandled error'); // details stay in logs, never in the response
     return reply.code(500).send({ error: 'internal', message: 'Something went wrong.', requestId: req.id });
   });
-  app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found', requestId: req.id }));
+  // One not-found handler for the whole app: API paths get a JSON 404; other GETs fall back to the single-page app when a web build is present.
+  app.setNotFoundHandler((req, reply) => {
+    const spa = config.webDist && req.method === 'GET' && !req.url.startsWith('/api/') && typeof (reply as any).sendFile === 'function';
+    return spa ? (reply as any).sendFile('index.html') : reply.code(404).send({ error: 'not_found', message: 'Not found', requestId: req.id });
+  });
 }

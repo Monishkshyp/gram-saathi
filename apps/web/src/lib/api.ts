@@ -1,0 +1,106 @@
+/** Same-origin API client. Auth lives in HttpOnly cookies the page cannot read; the only thing JS sends is the double-submit CSRF token. */
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string, public retryAfter?: number) {
+    super(message);
+  }
+}
+
+function csrfToken(): string {
+  const m = document.cookie.split("; ").find((c) => c.startsWith("gs_csrf="));
+  return m ? decodeURIComponent(m.slice("gs_csrf=".length)) : "";
+}
+
+function headersFor(method: string, json: boolean): Record<string, string> {
+  const h: Record<string, string> = {};
+  if (json) h["content-type"] = "application/json";
+  if (method !== "GET") h["x-csrf-token"] = csrfToken();
+  return h;
+}
+
+async function toError(res: Response): Promise<ApiError> {
+  let data: { error?: string; message?: string } = {};
+  try {
+    data = await res.json();
+  } catch {
+    /* non-JSON error */
+  }
+  const ra = Number(res.headers.get("retry-after"));
+  return new ApiError(res.status, data.error ?? "error", data.message ?? "Something went wrong. Please try again.", Number.isFinite(ra) && ra > 0 ? ra : undefined);
+}
+
+let refreshing: Promise<boolean> | null = null;
+async function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST", headers: headersFor("POST", false) })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+type Opts = { signal?: AbortSignal; form?: FormData };
+
+async function send(method: string, path: string, body: unknown, opts: Opts, retry: boolean): Promise<Response> {
+  const res = await fetch(path, {
+    method,
+    headers: headersFor(method, body !== undefined && !opts.form),
+    body: opts.form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+    signal: opts.signal ?? null,
+  });
+  if (res.status === 401 && retry && !path.startsWith("/api/auth/")) {
+    if (await refreshSession()) return send(method, path, body, opts, false);
+    window.dispatchEvent(new Event("gs:signed-out"));
+  }
+  return res;
+}
+
+export async function api<T = unknown>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, opts: Opts = {}): Promise<T> {
+  const res = await send(method, path, body, opts, true);
+  if (!res.ok) throw await toError(res);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export type StreamHandlers = {
+  onMeta?: (m: { conversationId: string; language: string }) => void;
+  onDelta: (text: string) => void;
+  onDone?: (d: { messageId: string; degraded: boolean }) => void;
+};
+
+/** Genuine streaming: reads the server-sent events as they arrive (fetch + ReadableStream so the CSRF header can be sent). */
+export async function streamChat(caseId: string, body: { message: string; language?: string; conversationId?: string }, h: StreamHandlers, signal?: AbortSignal): Promise<void> {
+  const res = await send("POST", `/api/cases/${caseId}/chat/stream`, body, { signal }, true);
+  if (!res.ok || !res.body) throw await toError(res);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const frame = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      let ev = "message";
+      let data = "";
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event:")) ev = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue;
+      let j: any;
+      try {
+        j = JSON.parse(data);
+      } catch {
+        continue;
+      }
+      if (ev === "meta") h.onMeta?.(j);
+      else if (ev === "delta") h.onDelta(String(j.text ?? ""));
+      else if (ev === "done") h.onDone?.(j);
+      else if (ev === "error") throw new ApiError(500, String(j.code ?? "stream_error"), "The reply could not be saved. Please try again.");
+    }
+  }
+}

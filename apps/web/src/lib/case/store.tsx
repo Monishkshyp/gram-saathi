@@ -1,0 +1,356 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api, ApiError } from "@/lib/api";
+import { emptyCase } from "./defaults";
+import { isLang, translate, type DictKey, type Lang } from "./i18n";
+import { sampleCase } from "./sample";
+import { RECORD_KEYS, type CaseState, type DocKind, type Heir, type Provenance, type ScannedDoc } from "./types";
+
+export type User = { name: string; contact: string; method: "email" | "guest" };
+export type Mode = "loading" | "anon" | "account" | "guest";
+export type SaveState = "idle" | "saving" | "saved" | "error";
+type AiConsent = { granted: boolean | null; noticeVersion: string; provider: string };
+
+type Store = {
+  ready: boolean;
+  mode: Mode;
+  user: User | null;
+  caseId: string | null;
+  c: CaseState;
+  update: (fn: (draft: CaseState) => CaseState) => void;
+  saveState: SaveState;
+  retrySave: () => void;
+  /** Guest only: an in-memory sample family case. Nothing is sent to the server. */
+  startGuest: () => void;
+  login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string, fullName: string) => Promise<{ verified: boolean }>;
+  signOut: () => Promise<void>;
+  refreshDocs: () => Promise<void>;
+  reloadLand: () => Promise<void>;
+  ai: AiConsent;
+  setAiConsent: (granted: boolean) => Promise<void>;
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: DictKey) => string;
+};
+
+const LANG_KEY = "gram-saathi-lang"; // a UI preference only; no case data ever touches browser storage
+const Ctx = createContext<Store | null>(null);
+
+// ---------- server <-> UI mapping ----------
+type CaseRow = { id: string; name: string; version: number; jurisdiction_state: string; applicant_name: string; applicant_id_name: string; applicant_relation: string; applicant_phone: string; owner_deceased: boolean; deceased_name: string; death_date: string | null };
+type FamRow = { id: string; parent_id: string | null; name: string; relation: string; alive: boolean; away: boolean; doc_status: "missing" | "have" | "verified"; claimant: boolean; phone: string };
+type DocRow = { id: string; title: string; kind: DocKind; detected_kind: DocKind | null; created_at: string; summary: string | null; facts: Record<string, string> | null; synthetic: boolean };
+type LandRow = { key: string; value: string; source: Provenance; confidence: number | null };
+
+const INPUT_MODULES = ["housing", "pmay", "money", "value", "consents", "checks"] as const;
+type InputModule = (typeof INPUT_MODULES)[number];
+
+const toHeir = (m: FamRow): Heir => ({ id: m.id, name: m.name, relation: m.relation, alive: m.alive, away: m.away, docStatus: m.doc_status, claimant: m.claimant, ...(m.parent_id ? { parentId: m.parent_id } : {}), ...(m.phone ? { phone: m.phone } : {}) });
+const toDoc = (d: DocRow): ScannedDoc => ({ id: d.id, name: d.title, kind: d.kind !== "other" ? d.kind : (d.detected_kind ?? "other"), addedAt: d.created_at, summary: d.summary ?? "", facts: d.facts ?? {}, synthetic: d.synthetic });
+
+function applyLand(c: CaseState, rows: LandRow[]) {
+  for (const r of rows) {
+    if (!(RECORD_KEYS as readonly string[]).includes(r.key)) continue;
+    const k = r.key as (typeof RECORD_KEYS)[number];
+    c.record[k] = r.value ? { value: r.value, source: r.source, ...(r.confidence != null ? { confidence: Number(r.confidence) } : {}) } : { value: "", source: "empty" };
+  }
+}
+
+type Loaded = { c: CaseState; version: number; inputVersions: Partial<Record<InputModule, number>> };
+
+async function loadCase(id: string): Promise<Loaded> {
+  const [row, land, fam, docs, ...inputs] = await Promise.all([
+    api<CaseRow>("GET", `/api/cases/${id}`),
+    api<{ fields: LandRow[] }>("GET", `/api/cases/${id}/land`),
+    api<{ members: FamRow[] }>("GET", `/api/cases/${id}/family`),
+    api<{ documents: DocRow[] }>("GET", `/api/cases/${id}/documents`),
+    ...INPUT_MODULES.map((m) => api<{ data: Record<string, unknown>; version: number }>("GET", `/api/cases/${id}/inputs/${m}`)),
+  ]);
+  const c = emptyCase();
+  c.jurisdiction = row.jurisdiction_state as CaseState["jurisdiction"];
+  c.applicant = { name: row.applicant_name, idName: row.applicant_id_name, relation: row.applicant_relation, phone: row.applicant_phone };
+  c.ownerDeceased = row.owner_deceased;
+  c.deceasedName = row.deceased_name;
+  c.deathDate = row.death_date ? String(row.death_date).slice(0, 10) : "";
+  applyLand(c, land.fields);
+  c.heirs = fam.members.map(toHeir);
+  c.docs = docs.documents.map(toDoc);
+  const versions: Partial<Record<InputModule, number>> = {};
+  INPUT_MODULES.forEach((m, i) => {
+    const r = inputs[i]!;
+    versions[m] = r.version;
+    if (r.version > 0) (c as any)[m] = { ...(c as any)[m], ...r.data };
+  });
+  return { c, version: row.version, inputVersions: versions };
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function CaseProvider({ children }: { children: ReactNode }) {
+  const [mode, setMode] = useState<Mode>("loading");
+  const [user, setUser] = useState<User | null>(null);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  const [c, setC] = useState<CaseState>(emptyCase);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
+  const [lang, setLangState] = useState<Lang>("en");
+
+  const latest = useRef(c); // what the screen shows
+  const saved = useRef<CaseState>(c); // what the server is known to hold
+  const caseVersion = useRef(0);
+  const inputVersions = useRef<Partial<Record<InputModule, number>>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const modeRef = useRef<Mode>("loading");
+  const caseRef = useRef<string | null>(null);
+  modeRef.current = mode;
+  caseRef.current = caseId;
+
+  useEffect(() => {
+    try {
+      const l = localStorage.getItem(LANG_KEY);
+      if (isLang(l)) setLangState(l);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }, []);
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* ignore */
+    }
+  };
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const adopt = useCallback((l: Loaded, id: string) => {
+    latest.current = l.c;
+    saved.current = structuredClone(l.c);
+    caseVersion.current = l.version;
+    inputVersions.current = l.inputVersions;
+    setCaseId(id);
+    setC(l.c);
+  }, []);
+
+  const loadAi = useCallback(async () => {
+    try {
+      const r = await api<{ granted: boolean; noticeVersion: string; provider: string }>("GET", "/api/consents/ai");
+      setAi({ granted: r.granted, noticeVersion: r.noticeVersion, provider: r.provider });
+    } catch {
+      setAi({ granted: false, noticeVersion: "", provider: "" });
+    }
+  }, []);
+
+  const enterAccount = useCallback(
+    async (me: { email: string; profile: { full_name: string | null } | null }) => {
+      let { cases } = await api<{ cases: { id: string }[] }>("GET", "/api/cases");
+      let id = cases[0]?.id;
+      if (!id) id = (await api<{ id: string }>("POST", "/api/cases", { name: "My case", jurisdictionState: "HR" })).id;
+      adopt(await loadCase(id), id);
+      setUser({ name: me.profile?.full_name || me.email.split("@")[0] || "Friend", contact: me.email, method: "email" });
+      setMode("account");
+      void loadAi();
+    },
+    [adopt, loadAi],
+  );
+
+  const reset = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    latest.current = emptyCase();
+    saved.current = emptyCase();
+    setC(latest.current);
+    setCaseId(null);
+    setUser(null);
+    setAi({ granted: null, noticeVersion: "", provider: "" });
+    setSaveState("idle");
+    setMode("anon");
+  }, []);
+
+  // first load: is there a session?
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
+        if (alive) await enterAccount(me);
+      } catch {
+        if (alive) setMode("anon");
+      }
+    })();
+    const out = () => {
+      if (modeRef.current === "account") reset();
+    };
+    window.addEventListener("gs:signed-out", out);
+    return () => {
+      alive = false;
+      window.removeEventListener("gs:signed-out", out);
+    };
+  }, [enterAccount, reset]);
+
+  // ---------- saving ----------
+  const persist = useCallback(async () => {
+    const id = caseRef.current;
+    if (!id || modeRef.current !== "account") return;
+    const next = structuredClone(latest.current);
+    const prev = saved.current;
+    try {
+      // 1) case core
+      const core = (x: CaseState) => ({ jurisdictionState: x.jurisdiction, applicantName: x.applicant.name, applicantIdName: x.applicant.idName, applicantRelation: x.applicant.relation, applicantPhone: x.applicant.phone, ownerDeceased: x.ownerDeceased, deceasedName: x.deceasedName, deathDate: x.deathDate || null });
+      const a = core(prev), b = core(next);
+      const changed = Object.fromEntries(Object.entries(b).filter(([k, v]) => !same((a as any)[k], v)));
+      if (Object.keys(changed).length) {
+        const r = await api<CaseRow>("PATCH", `/api/cases/${id}`, { version: caseVersion.current, ...changed });
+        caseVersion.current = r.version;
+        prev.jurisdiction = next.jurisdiction; prev.applicant = next.applicant; prev.ownerDeceased = next.ownerDeceased; prev.deceasedName = next.deceasedName; prev.deathDate = next.deathDate;
+      }
+      // 2) land record fields (provenance travels with every value)
+      for (const k of RECORD_KEYS) {
+        const p = prev.record[k], n = next.record[k];
+        if (p.value === n.value && p.source === n.source && p.confidence === n.confidence) continue;
+        if (!p.value && !n.value) { prev.record[k] = n; continue; }
+        await api("PUT", `/api/cases/${id}/land/${k}`, { value: n.value, source: n.source === "empty" ? "self" : n.source, ...(n.confidence != null ? { confidence: n.confidence } : {}) });
+        prev.record[k] = n;
+      }
+      // 3) family: only people with a name exist on the server; parents are created before children
+      const named = (hs: Heir[]) => hs.filter((h) => h.name.trim());
+      const nextHeirs = named(next.heirs);
+      const nextIds = new Set(nextHeirs.map((h) => h.id));
+      for (const h of prev.heirs) if (!nextIds.has(h.id) && !next.heirs.some((x) => x.id === h.id && !x.name.trim())) {
+        await api("DELETE", `/api/cases/${id}/family/${h.id}`).catch((e) => { if (!(e instanceof ApiError && e.status === 404)) throw e; });
+        prev.heirs = prev.heirs.filter((x) => x.id !== h.id);
+      }
+      const body = (h: Heir) => ({ name: h.name.trim(), relation: h.relation, alive: h.alive, away: h.away, docStatus: h.docStatus ?? "missing", claimant: !!h.claimant, phone: h.phone ?? "", parentId: h.parentId && nextIds.has(h.parentId) ? h.parentId : null });
+      const known = new Set(prev.heirs.map((h) => h.id));
+      let pending = nextHeirs.filter((h) => !known.has(h.id));
+      while (pending.length) {
+        const ready = pending.filter((h) => !h.parentId || known.has(h.parentId) || !nextIds.has(h.parentId));
+        if (!ready.length) break;
+        for (const h of ready) { await api("POST", `/api/cases/${id}/family`, { id: h.id, ...body(h) }); known.add(h.id); prev.heirs.push(structuredClone(h)); }
+        pending = pending.filter((h) => !known.has(h.id));
+      }
+      for (const h of nextHeirs) {
+        const old = prev.heirs.find((x) => x.id === h.id);
+        if (old && !same(body(old), body(h))) { await api("PUT", `/api/cases/${id}/family/${h.id}`, body(h)); prev.heirs = prev.heirs.map((x) => (x.id === h.id ? structuredClone(h) : x)); }
+      }
+      // 4) documents removed from the list
+      for (const d of prev.docs) if (!next.docs.some((x) => x.id === d.id)) {
+        await api("DELETE", `/api/cases/${id}/documents/${d.id}`).catch((e) => { if (!(e instanceof ApiError && e.status === 404)) throw e; });
+        prev.docs = prev.docs.filter((x) => x.id !== d.id);
+      }
+      // 5) module inputs (optimistic-concurrency versions)
+      for (const m of INPUT_MODULES) {
+        if (same((prev as any)[m], (next as any)[m])) continue;
+        const r = await api<{ version: number }>("PUT", `/api/cases/${id}/inputs/${m}`, { version: inputVersions.current[m] ?? 0, data: (next as any)[m] });
+        inputVersions.current[m] = r.version;
+        (prev as any)[m] = structuredClone((next as any)[m]);
+      }
+      if (!timer.current) setSaveState("saved");
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "version_conflict") {
+        try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "This case was changed in another window, so it was reloaded." })); return; } catch { /* fall through */ }
+      }
+      setSaveState("error");
+    }
+  }, [adopt]);
+
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setSaveState("saving");
+    chain.current = chain.current.then(persist); // one save at a time; edits made meanwhile schedule the next pass
+  }, [persist]);
+
+  const update = useCallback(
+    (fn: (d: CaseState) => CaseState) => {
+      const next = fn(structuredClone(latest.current));
+      latest.current = next;
+      setC(next);
+      if (modeRef.current !== "account") return;
+      setSaveState("saving");
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 700);
+    },
+    [flush],
+  );
+
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden" && timer.current) flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [flush]);
+
+  // ---------- auth & misc ----------
+  const login = useCallback(async (email: string, password: string) => {
+    await api("POST", "/api/auth/login", { email, password });
+    const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
+    await enterAccount(me);
+  }, [enterAccount]);
+
+  const signup = useCallback(async (email: string, password: string, fullName: string) => {
+    const r = await api<{ verified?: boolean }>("POST", "/api/auth/signup", { email, password, ...(fullName.trim() ? { fullName: fullName.trim() } : {}) });
+    if (r.verified) {
+      const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
+      await enterAccount(me);
+    }
+    return { verified: !!r.verified };
+  }, [enterAccount]);
+
+  const signOut = useCallback(async () => {
+    if (modeRef.current === "account") {
+      if (timer.current) { await new Promise<void>((res) => { flush(); chain.current.then(() => res()); }); }
+      await api("POST", "/api/auth/logout").catch(() => {});
+    }
+    reset();
+  }, [flush, reset]);
+
+  const startGuest = useCallback(() => {
+    const s = sampleCase();
+    latest.current = s;
+    saved.current = structuredClone(s);
+    setC(s);
+    setCaseId(null);
+    setUser({ name: "Guest (sample data)", contact: "", method: "guest" });
+    setMode("guest");
+  }, []);
+
+  const refreshDocs = useCallback(async () => {
+    const id = caseRef.current;
+    if (!id) return;
+    const { documents } = await api<{ documents: DocRow[] }>("GET", `/api/cases/${id}/documents`);
+    const docs = documents.map(toDoc);
+    latest.current = { ...latest.current, docs };
+    saved.current = { ...saved.current, docs: structuredClone(docs) };
+    setC((x) => ({ ...x, docs }));
+  }, []);
+
+  const reloadLand = useCallback(async () => {
+    const id = caseRef.current;
+    if (!id) return;
+    const { fields } = await api<{ fields: LandRow[] }>("GET", `/api/cases/${id}/land`);
+    const n = structuredClone(latest.current);
+    applyLand(n, fields);
+    latest.current = n;
+    saved.current = { ...saved.current, record: structuredClone(n.record) };
+    setC(n);
+  }, []);
+
+  const setAiConsent = useCallback(async (granted: boolean) => {
+    await api("PUT", "/api/consents/ai", { granted, noticeVersion: ai.noticeVersion });
+    setAi((a) => ({ ...a, granted }));
+  }, [ai.noticeVersion]);
+
+  const value = useMemo<Store>(
+    () => ({ ready: mode !== "loading", mode, user, caseId, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
+    [mode, user, caseId, c, update, saveState, flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useCase(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("useCase must be used inside CaseProvider");
+  return s;
+}

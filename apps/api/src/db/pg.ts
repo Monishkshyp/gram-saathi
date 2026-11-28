@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { type Claims, type Database, type Queryable, claimsSql } from './types.ts';
+pg.types.setTypeParser(1082, (v: string) => v); // DATE stays 'YYYY-MM-DD' (no timezone shifting of calendar dates)
 
 export function openPgDatabase(url: string, max: number): Database & { pool: pg.Pool } {
   const pool = new pg.Pool({ connectionString: url, max, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 });
