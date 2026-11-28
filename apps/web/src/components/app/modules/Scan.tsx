@@ -1,3 +1,4 @@
+import { PdfPreview } from "./PdfPreview";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, FileText, Loader2, ScanLine, Trash2, Upload, AlertTriangle } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
@@ -24,7 +25,7 @@ export const KIND_LABEL: Record<DocKind, string> = {
   other: "Other",
 };
 
-type Pending = { name: string; mime: string; url: string; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading" };
+type Pending = { name: string; mime: string; url: string; blob: Blob; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading" };
 
 function isRecordKind(k: string) {
   return k === "record_of_rights";
@@ -64,14 +65,14 @@ export function ScanModule() {
     const mime = ready.type === "image/jpg" ? "image/jpeg" : ready.type;
     const url = URL.createObjectURL(ready);
     if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime)) {
-      setP({ name, mime, url, result: null, error: L("Please choose a JPG, PNG, WEBP photo or a PDF.", "कृपया JPG, PNG, WEBP फ़ोटो या PDF चुनें।"), busy: false });
+      setP({ name, mime, url, blob: ready, result: null, error: L("Please choose a JPG, PNG, WEBP photo or a PDF.", "कृपया JPG, PNG, WEBP फ़ोटो या PDF चुनें।"), busy: false });
       return;
     }
     if (ready.size > MAX_UPLOAD_BYTES) {
-      setP({ name, mime, url, result: null, error: L("This file is over 10 MB. Try a smaller photo or fewer pages.", "फ़ाइल 10 MB से बड़ी है। छोटी फ़ोटो आज़माएँ।"), busy: false });
+      setP({ name, mime, url, blob: ready, result: null, error: L("This file is over 10 MB. Try a smaller photo or fewer pages.", "फ़ाइल 10 MB से बड़ी है। छोटी फ़ोटो आज़माएँ।"), busy: false });
       return;
     }
-    setP({ name, mime, url, result: null, error: null, busy: true, stage: "uploading" });
+    setP({ name, mime, url, blob: ready, result: null, error: null, busy: true, stage: "uploading" });
     try {
       // 1) store privately (ownership is checked on the server before anything is written)
       const form = new FormData();
@@ -179,9 +180,7 @@ export function ScanModule() {
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-border bg-muted">
               {p.mime === "application/pdf" ? (
-                <object data={p.url} type="application/pdf" className="h-[560px] w-full">
-                  <p className="p-6 text-sm text-muted-foreground">{L("PDF preview not supported on this device.", "इस डिवाइस पर PDF नहीं दिखता।")}</p>
-                </object>
+                <PdfPreview blob={p.blob} name={p.name} labels={{ loading: L("Loading preview…", "प्रीव्यू लोड हो रहा है…"), failed: L("Could not draw this PDF here.", "यह PDF यहाँ नहीं दिखाया जा सका।"), open: L("Open it in a new tab", "नए टैब में खोलें"), page: (n, t) => L(`Page ${n} of ${t}`, `पृष्ठ ${n} / ${t}`) }} />
               ) : (
                 <img src={p.url} alt={p.name} className="max-h-[560px] w-full object-contain" />
               )}

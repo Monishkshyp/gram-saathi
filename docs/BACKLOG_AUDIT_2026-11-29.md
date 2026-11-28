@@ -2,20 +2,24 @@
 
 Scope: all 71 issues open at 04:49 IST, checked against the code at `main` (CI green on 0d6bcaf), the live staging service, Supabase advisors/logs, Render deploy lists and the official PIB/PMIndia pages for PMAY-G. Effort is engineering effort (days), not calendar time. Priorities: P0 = hackathon release blocker, P1 = important before submission, P2 = desirable, P3 = post-hackathon/production expansion. *Estimates are mine and unvalidated; items marked MK need a human at a dashboard or phone.*
 
+## Update 2026-11-29 05:20 IST — MK's manual staging findings
+
+Three defects found by hand on staging are folded in below: **#27 reclassified to Partially implemented (P0)** (recovery link led to the homepage), plus new issues **#83** (blank PDF preview, P1) and **#84** (no verification confirmation, P1). Fixes are coded and tested, but none is marked resolved until MK verifies it on staging. Safari remains unverified (no WebKit available to me).
+
 ## Summary
 
 | Class | Issues |
 |---|---:|
 | Implemented and verified | 18 |
-| Implemented, verification pending | 9 |
-| Partially implemented | 20 |
+| Implemented, verification pending | 10 |
+| Partially implemented | 21 |
 | Not implemented | 12 |
 | Deferred / not applicable | 12 |
 
 | Priority (unresolved) | Issues | Effort (days) |
 |---|---:|---:|
 | P0 | 10 | 5.75 |
-| P1 | 22 | 9.75 |
+| P1 | 24 | 10.50 |
 | P2 | 9 | 4.45 |
 | P3 | 12 | 12.60 |
 
@@ -63,9 +67,10 @@ Evidence: Does not exist.
 Remaining: 3-5 min script, recorded passing run, fallback to old site, two rehearsals (MK).
 
 **#27 GS-224 — Supabase Auth same-origin session bridge (signup, login, logout, recovery, verification)**  
-Status: Implemented, verification pending · Priority: P0 · Effort: 0.25 d  
-Evidence: Tests: tampered/expired/wrong-iss/aud/alg=none JWT 401, CSRF 403, cookie flags, generic errors, rate limits (CI). Staging: signup then /verify succeeded (Supabase logs); MK logged in; recover endpoint returns the generic 202.  
-Remaining: Click-through of a real recovery email on staging; iOS Safari login+reload. Needs MK.
+Status: Partially implemented (reclassified 2026-11-29 after MK's manual staging test) · Priority: P0 · Effort: 0.25 d  
+Evidence: API side tested (tampered/expired/wrong-iss/aud/alg=none JWT 401, CSRF 403, cookie flags, generic errors, rate limits). **Gap found by MK on staging:** the recovery email is delivered but the link landed on the homepage with no reset form; the callback redirected to `/?auth=reset`, which the UI never read, so the journey was incomplete.  
+Fix in code (awaiting MK's staging verification): callback redirects to `/auth/reset`; reset form (min 10 chars, confirm, EN/HI) calls `POST /api/auth/password`; links are single-use; bad link goes to `/auth/invalid`. Tests: API journey test and a browser e2e (reset, old password rejected, new password logs in, reused link rejected).  
+Acceptance criteria: (1) MK: real recovery email on staging shows the form, saves, and login works with the new password; (2) old password rejected; (3) reused link shows the invalid screen; (4) iOS Safari login+reload. **Stays open until MK verifies.**
 
 **#38 GS-016 — PMAY-G instalment schedule: verify or label unverified**  
 Status: Partially implemented · Priority: P0 · Effort: 0.5 d  
@@ -88,6 +93,16 @@ Evidence: Sahayak's system prompt says 'never invent schemes/eligibility' but th
 Remaining: Verified PMAY-G knowledge pack (URL + retrieval date) injected into chat context; answers cite or decline; UI shows sources; 20-question evaluation with 0 uncited rule claims. Depends on #38/#39.
 
 ### P1
+
+**#83 GS-240 — PDF preview renders blank on staging**  
+Status: Implemented, verification pending (found by MK, manual) · Priority: P1 · Effort: 0.5 d  
+Evidence: MK saw a blank white preview although extraction succeeded. My earlier check (no CSP violations) was not evidence of rendering. Fix: replaced the browser `<object>` viewer with pdf.js canvas rendering (lazy-loaded, same-origin worker, no eval; `npm audit` clean); failures show an error plus an open-in-new-tab link. Writing the e2e also exposed that `fetch(blobUrl)` is blocked by `connect-src 'self'`, so bytes are read from the Blob directly. The e2e now counts non-white canvas pixels on a synthetic PDF in Chromium (27,352 dark pixels).  
+Acceptance criteria: (1) MK: visible PDF content on staging in desktop Chrome; (2) MK: in Safari macOS and iOS Safari; (3) corrupt PDF shows an error (tested). **WebKit could not be installed in my sandbox, so Safari is UNVERIFIED.** Stays open until MK verifies.
+
+**#84 GS-241 — Email verification gives no confirmation**  
+Status: Implemented, verification pending (found by MK, manual) · Priority: P1 · Effort: 0.25 d  
+Evidence: Verification worked but users landed on the homepage with no feedback (same root cause as #27: unhandled redirect). Fix: callback redirects to `/auth/verified`, which shows an "Email verified" screen (EN/HI) with a "Continue to my case" button.  
+Acceptance criteria: (1) MK: real verification email on staging shows the screen and the button opens the workspace; (2) invalid/used link shows a clear message (tested). **Stays open until MK verifies.**
 
 **#3 GS-003 — Auth hardening on the NEW Supabase project**  
 Status: Partially implemented · Priority: P1 · Effort: 0.1 d  
