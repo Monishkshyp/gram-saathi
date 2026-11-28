@@ -26,8 +26,8 @@ export interface Config {
   webDist?: string;
   uploadMaxBytes: number;
   allowPrivilegedDbRole: boolean;
-  /** 'none' (default) or 'gemini'. With 'none', chat degrades to a local fallback and scans are unavailable. */
-  aiProvider: 'none' | 'gemini';
+  /** 'openai' (primary), 'gemini' (optional alternative) or 'none'. With 'none', chat degrades to a local fallback and scans are unavailable. */
+  aiProvider: 'none' | 'openai' | 'gemini';
   aiModel: string;
   aiApiKey?: string;
   aiChatDailyLimit: number;
@@ -72,9 +72,14 @@ export function loadConfig(over: Partial<Config> = {}): Config {
   if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) && prod) throw new Error('SUPABASE_URL must look like https://<ref>.supabase.co');
 
   const aiProvider = (over.aiProvider ?? process.env.AI_PROVIDER ?? 'none') as Config['aiProvider'];
-  if (!['none', 'gemini'].includes(aiProvider)) throw new Error('AI_PROVIDER must be none or gemini');
-  const aiApiKey = over.aiApiKey ?? (process.env.GEMINI_API_KEY || undefined);
-  if (aiProvider === 'gemini' && !aiApiKey) throw new Error('GEMINI_API_KEY is required when AI_PROVIDER=gemini');
+  if (!['none', 'openai', 'gemini'].includes(aiProvider)) throw new Error('AI_PROVIDER must be none, openai or gemini');
+  const aiKeyName = aiProvider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+  const aiModelName = aiProvider === 'openai' ? 'OPENAI_MODEL' : 'GEMINI_MODEL';
+  const aiApiKey = over.aiApiKey ?? (aiProvider === 'none' ? undefined : process.env[aiKeyName] || undefined);
+  const aiModel = over.aiModel ?? (aiProvider === 'none' ? 'none' : process.env[aiModelName] || (aiProvider === 'gemini' ? 'gemini-2.5-flash' : ''));
+  // No default model is invented for OpenAI: it must be set explicitly to a model that supports image + PDF input and streaming.
+  if (aiProvider !== 'none' && !aiApiKey) throw new Error(`${aiKeyName} is required when AI_PROVIDER=${aiProvider}`);
+  if (aiProvider === 'openai' && !aiModel) throw new Error('OPENAI_MODEL is required when AI_PROVIDER=openai');
 
   const webDist = path.join(ROOT, 'apps/web/dist');
   return {
@@ -85,7 +90,7 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     trustProxyHops: int('TRUST_PROXY_HOPS', prod ? 1 : 0, 0, 5),
     secret: secret!, cookieSecure: prod, webDist: fs.existsSync(webDist) ? webDist : undefined,
     uploadMaxBytes: int('UPLOAD_MAX_BYTES', 10 * 1024 * 1024, 1024, 25 * 1024 * 1024),
-    aiProvider, aiModel: process.env.AI_MODEL || 'gemini-2.5-flash', aiApiKey,
+    aiProvider, aiModel, aiApiKey,
     aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200),
     allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
     ...over,

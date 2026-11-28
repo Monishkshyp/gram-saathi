@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeApp, signup, type Client } from './helpers.ts';
-import { GeminiProvider, ProviderError, type AiProvider } from '../src/ai/provider.ts';
+import { GeminiProvider, OpenAIProvider, ProviderError, type AiProvider } from '../src/ai/provider.ts';
 import { normalizeDocumentScan } from '../src/ai/prompts.ts';
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('synthetic')]);
@@ -118,10 +118,124 @@ test('chat: sends only this case\'s data as JSON data, stores both messages, deg
 test('GeminiProvider: key is sent in a header (never the URL); upstream bodies and keys never surface in errors', async () => {
   const seen: any[] = [];
   const ok = new GeminiProvider('KEY-123', 'gemini-test', (async (url: any, init: any) => { seen.push({ url: String(url), init }); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'hello' }] } }] })); }) as any);
-  assert.equal(await ok.chat({ system: 's', user: 'u' }), 'hello'); assert.doesNotMatch(seen[0].url, /KEY-123|key=/); assert.equal(seen[0].init.headers['x-goog-api-key'], 'KEY-123');
+  assert.equal(await ok.chat({ system: 's', history: [], user: 'u' }), 'hello'); assert.doesNotMatch(seen[0].url, /KEY-123|key=/); assert.equal(seen[0].init.headers['x-goog-api-key'], 'KEY-123');
   await ok.scan({ prompt: 'p', mime: 'image/png', bytes: PNG }); assert.ok(JSON.parse(seen[1].init.body).contents[0].parts[1].inlineData.data);
   const bad = new GeminiProvider('KEY-123', 'm', (async () => new Response('{"error":"leak KEY-123 and user document text"}', { status: 500 })) as any);
-  await assert.rejects(bad.chat({ system: 's', user: 'u' }), (e: any) => e instanceof ProviderError && e.code === 'unavailable' && !/KEY|leak|document/.test(String(e.message)));
+  await assert.rejects(bad.chat({ system: 's', history: [], user: 'u' }), (e: any) => e instanceof ProviderError && e.code === 'unavailable' && !/KEY|leak|document/.test(String(e.message)));
   const empty = new GeminiProvider('K', 'm', (async () => new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }))) as any);
   await assert.rejects(empty.scan({ prompt: 'p', mime: 'image/png', bytes: PNG }), (e: any) => e.code === 'blocked');
+});
+
+// ---------- OpenAI (primary provider) ----------
+const sse = (events: any[], o: { split?: boolean; endEarly?: boolean } = {}) => {
+  const text = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const enc = new TextEncoder(); const bytes = enc.encode(text);
+  const parts = o.split ? [bytes.slice(0, 17), bytes.slice(17, 61), bytes.slice(61)] : [bytes];
+  return new Response(new ReadableStream({ start(c) { for (const p of parts) c.enqueue(p); c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+};
+const D = (t: string) => ({ type: 'response.output_text.delta', delta: t });
+const collect = async (it: AsyncIterable<string>) => { let o = ''; for await (const c of it) o += c; return o; };
+
+test('OpenAIProvider: request shape (fixed host, Bearer header only, store:false, history, instructions), key never in URL/body/errors', async () => {
+  const seen: any[] = [];
+  const p = new OpenAIProvider('sk-KEY-999', 'model-x', (async (url: any, init: any) => { seen.push({ url: String(url), init, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ output_text: ' hi there ' })); }) as any);
+  assert.equal(await p.chat({ system: 'SYS', history: [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }], user: 'q2' }), 'hi there');
+  assert.equal(seen[0].url, 'https://api.openai.com/v1/responses'); assert.equal(seen[0].init.headers.authorization, 'Bearer sk-KEY-999'); assert.doesNotMatch(seen[0].url + seen[0].init.body, /sk-KEY/);
+  assert.equal(seen[0].body.model, 'model-x'); assert.equal(seen[0].body.store, false); assert.equal(seen[0].body.instructions, 'SYS');
+  assert.deepEqual(seen[0].body.input, [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }, { role: 'user', content: 'q2' }]);
+  // multimodal: image and PDF use the right content parts
+  await p.scan({ prompt: 'P', mime: 'image/png', bytes: PNG }); await p.scan({ prompt: 'P', mime: 'application/pdf', bytes: Buffer.from('%PDF-1.4 x'), filename: 'r.pdf' });
+  const [img, pdf] = [seen[1].body.input[0].content, seen[2].body.input[0].content];
+  assert.equal(img[0].type, 'input_text'); assert.equal(img[1].type, 'input_image'); assert.match(img[1].image_url, /^data:image\/png;base64,/);
+  assert.equal(pdf[1].type, 'input_file'); assert.equal(pdf[1].filename, 'r.pdf'); assert.match(pdf[1].file_data, /^data:application\/pdf;base64,/);
+  // alternative response shape (no output_text convenience field)
+  const alt = new OpenAIProvider('k', 'm', (async () => new Response(JSON.stringify({ output: [{ content: [{ type: 'output_text', text: 'A' }, { type: 'output_text', text: 'B' }] }] }))) as any);
+  assert.equal(await alt.chat({ system: 's', history: [], user: 'u' }), 'AB');
+  for (const [res, code] of [[new Response('{"error":"leak sk-KEY-999 and document text"}', { status: 401 }), 'unavailable'], [new Response('{}', { status: 200 }), 'empty'], [new Response(JSON.stringify({ status: 'incomplete' })), 'incomplete']] as const) {
+    const bad = new OpenAIProvider('sk-KEY-999', 'm', (async () => res) as any);
+    await assert.rejects(bad.chat({ system: 's', history: [], user: 'u' }), (e: any) => e instanceof ProviderError && e.code === code && !/KEY|leak|document/.test(String(e.message)));
+  }
+  const dead = new OpenAIProvider('k', 'm', (async () => { throw new Error('connect ECONNREFUSED with sk-KEY-999'); }) as any);
+  await assert.rejects(dead.chat({ system: 's', history: [], user: 'u' }), (e: any) => e.code === 'unavailable' && !/KEY/.test(e.message));
+});
+
+test('OpenAIProvider streaming: real incremental deltas even when SSE frames are split mid-event; incomplete/failed streams are errors, not successes', async () => {
+  const body = (c: any) => c.body;
+  const ok = new OpenAIProvider('k', 'm', (async (_u: any, init: any) => { assert.equal(JSON.parse(init.body).stream, true); return sse([{ type: 'response.created' }, D('Hel'), D('lo '), D('wörld'), { type: 'response.completed' }], { split: true }); }) as any);
+  const got: string[] = []; for await (const c of ok.chatStream!({ system: 's', history: [], user: 'u' })) got.push(c);
+  assert.deepEqual(got, ['Hel', 'lo ', 'wörld']); void body;
+  const trunc = new OpenAIProvider('k', 'm', (async () => sse([D('par'), D('tial')])) as any); // no response.completed
+  const seen: string[] = []; await assert.rejects((async () => { for await (const c of trunc.chatStream!({ system: 's', history: [], user: 'u' })) seen.push(c); })(), (e: any) => e.code === 'incomplete');
+  assert.deepEqual(seen, ['par', 'tial']);
+  for (const ev of [{ type: 'error', message: 'secret detail sk-KEY' }, { type: 'response.failed' }]) await assert.rejects(collect(new OpenAIProvider('k', 'm', (async () => sse([D('x'), ev])) as any).chatStream!({ system: 's', history: [], user: 'u' })), (e: any) => e.code === 'unavailable' && !/secret|KEY/.test(e.message));
+  await assert.rejects(collect(new OpenAIProvider('k', 'm', (async () => sse([])) as any).chatStream!({ system: 's', history: [], user: 'u' })), (e: any) => e.code === 'empty');
+  // caller abort propagates
+  const ac = new AbortController(); const hang = new OpenAIProvider('k', 'm', ((_u: any, init: any) => new Promise((_r, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))))) as any);
+  const pr = collect(hang.chatStream!({ system: 's', history: [], user: 'u', signal: ac.signal })); ac.abort(); await assert.rejects(pr, (e: any) => e instanceof ProviderError);
+});
+
+test('config: OpenAI needs an explicit model and key; no invented default; unknown provider rejected', async () => {
+  const { loadConfig } = await import('../src/config.ts'); const base = { env: 'test' as const, secret: 'x'.repeat(40) };
+  assert.throws(() => loadConfig({ ...base, aiProvider: 'openai' as const }), /OPENAI_API_KEY/);
+  assert.throws(() => loadConfig({ ...base, aiProvider: 'openai' as const, aiApiKey: 'k' }), /OPENAI_MODEL/);
+  assert.equal(loadConfig({ ...base, aiProvider: 'openai' as const, aiApiKey: 'k', aiModel: 'some-model' }).aiModel, 'some-model');
+  assert.throws(() => loadConfig({ ...base, aiProvider: 'llama' as any }), /AI_PROVIDER/);
+});
+
+test('chat memory: earlier turns of the conversation are sent to the provider, in order, capped; a different conversation sees none', async () => {
+  const { p, calls } = fake(); const s = await setup(p); await consent(s.a);
+  const first = (await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'My father was Ram.' })).json() as any;
+  await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'Who did I say?', conversationId: first.conversationId });
+  assert.deepEqual(calls.chat[0].history, []);
+  assert.deepEqual(calls.chat[1].history.map((h: any) => [h.role, h.content.slice(0, 20)]), [['user', 'My father was Ram.'], ['assistant', 'Verify with the tehs']]);
+  await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'fresh start' }); assert.deepEqual(calls.chat[2].history, []);
+  for (let i = 0; i < 8; i++) { const r = await s.a.post(`/api/cases/${s.caseId}/chat`, { message: `m${i}`, conversationId: first.conversationId }); if (r.statusCode === 429) break; }
+  const last = calls.chat.at(-1).history; assert.ok(last.length <= 12, `history capped, got ${last.length}`);
+  await done(s);
+});
+
+const parseSse = (body: string) => body.trim().split(/\n\n/).map(b => ({ event: /event: (.*)/.exec(b)![1], data: JSON.parse(/data: (.*)/.exec(b)![1]!) }));
+
+test('streaming endpoint: security checks happen before any byte is streamed; deltas arrive incrementally; both messages are stored', { timeout: 20000 }, async () => {
+  const gate: { release?: () => void } = {}; const waiting = new Promise<void>(r => (gate.release = r)); const order: string[] = [];
+  const prov: AiProvider = { name: 'fake', model: 'f', chat: async () => 'x', scan: async () => '{}',
+    async *chatStream() { yield 'Hello '; order.push('first-yielded'); await waiting; yield 'world'; } };
+  const s = await setup(prov);
+  // before consent: ordinary JSON error, provider untouched, no stream
+  const pre = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'hi' }); assert.equal(pre.statusCode, 403); assert.match(String(pre.headers['content-type']), /json/); assert.equal(order.length, 0);
+  await consent(s.a);
+  assert.equal((await s.b.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'hi' })).statusCode, 404);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'hi' }, { noCsrf: true })).statusCode, 403);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: '' })).statusCode, 400);
+  // real network stream: the first delta must reach the client BEFORE the provider finishes
+  await s.ctx.app.listen({ port: 0, host: '127.0.0.1' }); const port = (s.ctx.app.server.address() as any).port;
+  const cookie = [...s.a.jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  const res = await fetch(`http://127.0.0.1:${port}/api/cases/${s.caseId}/chat/stream`, { method: 'POST', headers: { cookie, origin: 'http://localhost:3000', 'x-csrf-token': s.a.jar.get('gs_csrf')!, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'stream please' }) });
+  assert.equal(res.status, 200); assert.match(res.headers.get('content-type')!, /text\/event-stream/); assert.ok(res.headers.get('content-security-policy'), 'security headers survive hijack'); assert.equal(res.headers.get('cache-control'), 'no-store');
+  const reader = res.body!.getReader(); const dec = new TextDecoder(); let text = '';
+  while (!/Hello/.test(text)) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
+  assert.match(text, /event: delta/); assert.doesNotMatch(text, /event: done/, 'first chunk must arrive while the provider is still running');
+  gate.release!(); for (;;) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
+  const ev = parseSse(text); assert.deepEqual(ev.map(e => e.event), ['meta', 'delta', 'delta', 'done']); assert.equal(ev.filter(e => e.event === 'delta').map(e => e.data.text).join(''), 'Hello world'); assert.equal(ev.at(-1)!.data.degraded, false);
+  const msgs = ((await s.a.get(`/api/cases/${s.caseId}/conversations/${ev[0]!.data.conversationId}/messages`)).json() as any).messages; assert.deepEqual(msgs.map((m: any) => [m.role, m.content]), [['user', 'stream please'], ['assistant', 'Hello world']]);
+  await done(s);
+});
+
+test('streaming failures: nothing streamed -> honest local fallback; partial then failure -> partial kept and flagged degraded; no provider details leak', async () => {
+  const mk = (gen: () => AsyncGenerator<string>) => ({ name: 'fake', model: 'f', chat: async () => 'x', scan: async () => '{}', chatStream: gen }) as AiProvider;
+  const run = async (prov: AiProvider, message: string) => { const s = await setup(prov); await consent(s.a); const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message }); const out = { status: r.statusCode, ev: parseSse(r.body), body: r.body }; await done(s); return out; };
+  const a = await run(mk(async function* () { throw new Error('upstream sk-SECRET'); }), 'pmay scheme?');
+  assert.deepEqual(a.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(a.ev[2]!.data.degraded, true); assert.match(a.ev[1]!.data.text, /scheme screening/); assert.doesNotMatch(a.body, /SECRET|upstream/);
+  const b = await run(mk(async function* () { yield 'Partial answer'; throw new Error('boom sk-SECRET'); }), 'hello');
+  assert.deepEqual(b.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(b.ev[2]!.data.degraded, true); assert.equal(b.ev[1]!.data.text, 'Partial answer'); assert.doesNotMatch(b.body, /SECRET|boom/);
+  const c = await run(mk(async function* () { for (let i = 0; i < 20; i++) yield 'x'.repeat(1000); }), 'long');
+  assert.equal(c.ev.filter(e => e.event === 'delta').map(e => e.data.text).join('').length, 6000); assert.equal(c.ev.at(-1)!.data.degraded, true);
+});
+
+test('streaming respects the daily quota and the per-user limits exactly like the plain endpoint', async () => {
+  const { p } = fake(); const s = await setup(p, { aiChatDailyLimit: 1 }); await consent(s.a);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'one' })).statusCode, 200);
+  const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'two' }); assert.equal(r.statusCode, 429); assert.ok(r.headers['retry-after']);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'three' })).statusCode, 429, 'plain and streaming endpoints share one quota');
+  await done(s);
 });

@@ -12,13 +12,19 @@ import { security } from './plugins/security.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { caseRoutes } from './modules/cases/routes.ts';
 import { documentRoutes } from './modules/documents/routes.ts';
-import { GeminiProvider, NullProvider, type AiProvider } from './ai/provider.ts';
+import { GeminiProvider, NullProvider, OpenAIProvider, type AiProvider } from './ai/provider.ts';
 import { chatRoutes, confirmRoutes, consentRoutes, extractionRoutes } from './modules/ai/routes.ts';
 import { LocalStorage, type BlobStorage } from './storage/storage.ts';
 import { healthRoutes } from './modules/health/routes.ts';
 import type { JSONWebKeySet } from 'jose';
 
 export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; extend?: (app: FastifyInstance) => void }
+
+function makeProvider(c: Config): AiProvider {
+  if (c.aiProvider === 'openai') return new OpenAIProvider(c.aiApiKey!, c.aiModel);
+  if (c.aiProvider === 'gemini') return new GeminiProvider(c.aiApiKey!, c.aiModel);
+  return new NullProvider();
+}
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
@@ -45,7 +51,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     });
     await s.register(caseRoutes(db, session), { prefix: '/cases' });
     const storage = deps.storage ?? new LocalStorage(`${config.dataDir}/blobs`);
-    const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? (config.aiProvider === 'gemini' ? new GeminiProvider(config.aiApiKey!, config.aiModel) : new NullProvider()) };
+    const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? makeProvider(config) };
     await s.register(consentRoutes(ai), { prefix: '/consents' });
     await s.register(extractionRoutes(ai), { prefix: '/cases/:id/documents' });
     await s.register(confirmRoutes(ai), { prefix: '/cases/:id/extractions' });

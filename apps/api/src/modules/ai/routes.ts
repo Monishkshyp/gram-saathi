@@ -5,7 +5,7 @@ import type { Database, Queryable } from '../../db/types.ts';
 import type { SessionApi } from '../../plugins/session.ts';
 import { limitBy, type RateLimiter } from '../../plugins/rate-limit.ts';
 import type { BlobStorage } from '../../storage/storage.ts';
-import { ProviderError, type AiProvider } from '../../ai/provider.ts';
+import { ProviderError, streamOf, type AiProvider, type ChatInput, type ChatTurn } from '../../ai/provider.ts';
 import { SCAN_RECORD_KEYS, ScanParseError, buildDocumentScanPrompt, buildSystemPrompt, detectLanguage, localFallback, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
 import { AppError, conflict, forbidden, notFound, tooMany } from '../../errors.ts';
 import { audit } from '../../audit.ts';
@@ -142,14 +142,17 @@ export const confirmRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (ap
   }));
 };
 
+const HISTORY_TURNS = 12, HISTORY_CHARS = 2000, MAX_ANSWER = 6000;
+const ChatBody = Type.Object({ message: Type.String({ minLength: 1, maxLength: 4000 }), language: Type.Optional(lit(['auto', 'hi', 'en', 'hinglish'] as const)), conversationId: Type.Optional(Type.String({ format: 'uuid' })) }, { additionalProperties: false });
+
 export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) => {
   app.addHook('preHandler', d.session.needAuth);
-  app.post('/chat', { schema: { params: Id, body: Type.Object({
-    message: Type.String({ minLength: 1, maxLength: 4000 }), language: Type.Optional(lit(['auto', 'hi', 'en', 'hinglish'])), conversationId: Type.Optional(Type.String({ format: 'uuid' })) }, { additionalProperties: false }) },
-    preHandler: [limitBy(d.limiter, { bucket: 'ai_chat_min', max: 10, windowSec: 60 }, r => r.user?.id)] }, async (req) => {
-    const uid = req.user!.id, message = req.body.message.trim(), lang = req.body.language ?? 'auto';
+  const minuteLimit = limitBy(d.limiter, { bucket: 'ai_chat_min', max: 10, windowSec: 60 }, r => r.user?.id);
+
+  /** Shared by the plain and streaming endpoints: authorisation, consent, context, memory, quota. Nothing is sent to the provider before it passes. */
+  async function prepare(req: any) {
+    const uid = req.user.id as string, message = (req.body.message as string).trim(), lang = (req.body.language ?? 'auto') as string;
     if (!message) throw new AppError(400, 'bad_request', 'Please type a question.');
-    // 1) authorise, check consent, load context from rows this user may see, store the question
     const ctx = await d.db.asUser({ sub: uid }, async q => {
       const c = (await q.query('select id, name, jurisdiction_state, owner_deceased from public.cases where id=$1', [req.params.id])).rows[0];
       if (!c) throw notFound();
@@ -157,24 +160,59 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
       const fields = (await q.query('select f.key, f.value, f.source from public.land_record_fields f join public.land_records r on r.id=f.land_record_id where r.case_id=$1', [req.params.id])).rows;
       const family = (await q.query('select name, relation, alive from public.family_members where case_id=$1 limit 20', [req.params.id])).rows;
       const docs = (await q.query('select title, kind, status from public.documents where case_id=$1 order by created_at desc limit 8', [req.params.id])).rows;
-      let convId = req.body.conversationId;
-      if (convId) { if (!(await q.query('select 1 from public.conversations where id=$1 and case_id=$2', [convId, req.params.id])).rows[0]) throw notFound(); }
-      else convId = (await q.query('insert into public.conversations(case_id, user_id, title) values ($1,$2,$3) returning id', [req.params.id, uid, message.slice(0, 80)])).rows[0]!.id as string;
+      let convId = req.body.conversationId as string | undefined; let history: ChatTurn[] = [];
+      if (convId) {
+        if (!(await q.query('select 1 from public.conversations where id=$1 and case_id=$2', [convId, req.params.id])).rows[0]) throw notFound();
+        // contextual memory: the most recent turns of THIS conversation (RLS limits it to the caller's own messages)
+        history = (await q.query('select role, content from public.messages where conversation_id=$1 order by created_at desc, id desc limit $2', [convId, HISTORY_TURNS])).rows
+          .reverse().map((m: any) => ({ role: m.role as 'user' | 'assistant', content: String(m.content).slice(0, HISTORY_CHARS) }));
+      } else convId = (await q.query('insert into public.conversations(case_id, user_id, title) values ($1,$2,$3) returning id', [req.params.id, uid, message.slice(0, 80)])).rows[0]!.id as string;
       await q.query("insert into public.messages(conversation_id, role, content) values ($1,'user',$2)", [convId, message]);
-      return { c, fields, family, docs, convId: convId! };
+      return { c, fields, family, docs, convId: convId!, history };
     });
     await dailyQuota(d, uid, 'chat');
-    // 2) call the provider outside any transaction; fall back honestly if it is unavailable
-    const t0 = Date.now(); let answer: string; let degraded = false;
-    const payload = JSON.stringify({ message, language: lang, case: { name: ctx.c.name, state: ctx.c.jurisdiction_state, ownerDeceased: ctx.c.owner_deceased },
+    const user = JSON.stringify({ message, language: lang, case: { name: ctx.c.name, state: ctx.c.jurisdiction_state, ownerDeceased: ctx.c.owner_deceased },
       recordedLandFields: ctx.fields.map((f: any) => ({ key: f.key, value: String(f.value).slice(0, 160), source: f.source })), familyMembers: ctx.family.map((m: any) => ({ name: String(m.name).slice(0, 80), relation: m.relation, alive: m.alive })),
       documents: ctx.docs.map((x: any) => `${String(x.title).slice(0, 80)} (${x.kind}, ${x.status})`) });
-    try { answer = (await d.provider.chat({ system: buildSystemPrompt(), user: payload })).slice(0, 6000); }
-    catch { answer = localFallback(message, lang); degraded = true; }
-    // 3) store the answer
-    const mid = await d.db.asUser({ sub: uid }, async q => (await q.query("insert into public.messages(conversation_id, role, content, degraded, provider, model) values ($1,'assistant',$2,$3,$4,$5) returning id", [ctx.convId, answer, degraded, degraded ? 'local' : d.provider.name, degraded ? null : d.provider.model])).rows[0]!.id as string);
-    await usage(d, { userId: uid, caseId: req.params.id, kind: 'chat', status: degraded ? 'degraded' : 'ok', ms: Date.now() - t0 });
-    return { conversationId: ctx.convId, messageId: mid, answer, degraded, language: lang === 'auto' ? detectLanguage(message) : lang };
+    return { uid, message, lang, convId: ctx.convId, input: { system: buildSystemPrompt(), history: ctx.history, user } as ChatInput };
+  }
+  async function finish(req: any, p: { uid: string; convId: string; message: string; lang: string }, answer: string, degraded: boolean, fellBack: boolean, t0: number) {
+    const mid = await d.db.asUser({ sub: p.uid }, async q => (await q.query("insert into public.messages(conversation_id, role, content, degraded, provider, model) values ($1,'assistant',$2,$3,$4,$5) returning id",
+      [p.convId, answer, degraded, fellBack ? 'local' : d.provider.name, fellBack ? null : d.provider.model])).rows[0]!.id as string);
+    await usage(d, { userId: p.uid, caseId: req.params.id, kind: 'chat', status: degraded ? 'degraded' : 'ok', ms: Date.now() - t0 });
+    return mid;
+  }
+
+  app.post('/chat', { schema: { params: Id, body: ChatBody }, preHandler: [minuteLimit] }, async (req) => {
+    const p = await prepare(req); const t0 = Date.now(); let answer: string; let degraded = false;
+    try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch { answer = localFallback(p.message, p.lang); degraded = true; }
+    const messageId = await finish(req, p, answer, degraded, degraded, t0);
+    return { conversationId: p.convId, messageId, answer, degraded, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang };
+  });
+
+  // Server-sent events over POST (consumed with fetch + ReadableStream so the CSRF header can be sent). Errors before the stream starts are ordinary JSON.
+  app.post('/chat/stream', { schema: { params: Id, body: ChatBody }, preHandler: [minuteLimit] }, async (req, reply) => {
+    const p = await prepare(req); const t0 = Date.now();
+    reply.hijack();
+    const raw = reply.raw;
+    raw.writeHead(200, { ...(reply.getHeaders() as Record<string, string>), 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+    const send = (event: string, data: unknown) => { if (!raw.writableEnded) raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    const ac = new AbortController(); raw.on('close', () => { if (!raw.writableEnded) ac.abort(); });
+    send('meta', { conversationId: p.convId, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang });
+    let acc = ''; let degraded = false; let fellBack = false;
+    try {
+      for await (const chunk of streamOf(d.provider, { ...p.input, signal: ac.signal })) {
+        const room = MAX_ANSWER - acc.length; if (room <= 0) { ac.abort(); degraded = true; break; }
+        const piece = chunk.slice(0, room); acc += piece; send('delta', { text: piece });
+      }
+    } catch {
+      degraded = true;
+      if (!acc && !ac.signal.aborted) { acc = localFallback(p.message, p.lang); fellBack = true; send('delta', { text: acc }); } // nothing was streamed: answer honestly with the local fallback
+    }
+    if (!acc) { raw.end(); return reply; } // client left before any text arrived: nothing to store
+    try { const messageId = await finish(req, p, acc, degraded, fellBack, t0); send('done', { messageId, degraded }); }
+    catch { send('error', { code: 'store_failed' }); }
+    raw.end();
   });
 
   app.get('/conversations', { schema: { params: Id } }, async (req) => d.db.asUser({ sub: req.user!.id }, async q => ({ conversations: (await q.query('select id, title, created_at from public.conversations where case_id=$1 order by created_at desc limit 50', [req.params.id])).rows })));
