@@ -36,3 +36,15 @@ jobs:
       - run: npm test
         env:
           TEST_DATABASE_URL: postgres://postgres:ci-only-throwaway@127.0.0.1:5432/postgres
+      # Real-browser journey (signup/login, consent, upload, extraction review, Rescue, PDF preview CSP, multi-case, chat) against a fake auth + fake AI provider. No secrets.
+      - name: Browser journey (Playwright, headless Chromium)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:ci-only-throwaway@127.0.0.1:5432/postgres
+          PORT: '3100'
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node --import tsx scripts/e2e/fake-server.mts > fake-server.log 2>&1 &
+          for i in $(seq 1 30); do grep -q '^ready' fake-server.log && break; sleep 1; done
+          cat fake-server.log
+          node scripts/e2e/ui.mjs

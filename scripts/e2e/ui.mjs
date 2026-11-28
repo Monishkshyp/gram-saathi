@@ -54,11 +54,53 @@ await page.goto(base + '/app?tab=overview'); await page.waitForSelector('text=/^
 await page.waitForSelector('text=/And who files it\\?/', { timeout: 10000 }); ok(true, 'conversation survives a reload (loaded from the server)');
 const afterReloadLand = await page.evaluate(() => document.body.innerText.includes('Overview')); ok(afterReloadLand, 'case reloads from the server after refresh');
 ok(!(await page.evaluate(() => JSON.stringify(Object.entries(localStorage)))).match(/Rohan|Demo Nagar|mutation/i), 'no case or chat data in browser storage');
+await page.getByRole('button', { name: 'Close' }).first().click(); await page.waitForTimeout(300); // close the Sahayak panel
+// --- Document Rescue: runs on-device, then hands the improved photo to the normal scan pipeline
+const realPng = fs.readFileSync('test-fixtures/synthetic/02_jamabandi_photo.png');
+await page.getByRole('link', { name: /^scan/i }).first().click();
+await page.getByRole('button', { name: /photo check/i }).click(); await page.waitForSelector('[role=dialog][aria-label="Document Rescue"]'); ok(true, 'Document Rescue opens from the Scan screen');
+const netBefore = []; page.on('request', r => { if (/\/api\//.test(r.url())) netBefore.push(r.url()); });
+await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng });
+await page.waitForSelector('[role=dialog] canvas'); await page.waitForSelector('text=/\\/100/'); ok(true, 'quality score and enhanced preview shown');
+ok(netBefore.length === 0, 'nothing is sent to the server while only checking/enhancing a photo', netBefore.join(','));
+const lum = () => page.evaluate(() => { const c = document.querySelector('[role=dialog] canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / (d.length / 4) / 3; });
+const before = await lum(); await page.locator('[role=dialog] input[type=range]').first().fill('40'); await page.waitForTimeout(300); const after = await lum(); ok(after > before + 5, 'brightness slider really changes the preview pixels', `${before.toFixed(1)} -> ${after.toFixed(1)}`);
+await page.getByRole('button', { name: /auto-improve/i }).click(); await page.getByRole('button', { name: /^reset$/i }).click();
+await page.locator('[role=dialog][aria-label="Document Rescue"]').getByRole('button', { name: 'Close' }).click(); await page.waitForFunction(() => !document.querySelector('[role=dialog][aria-label="Document Rescue"]')); ok(true, 'closing Rescue discards the photo without uploading');
+await page.getByRole('button', { name: /photo check/i }).click(); await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng }); await page.waitForSelector('[role=dialog] canvas');
+await page.getByRole('button', { name: /scan this version/i }).click();
+await page.waitForSelector('text=/Check what the AI read/i'); ok(true, '"Scan this version" sends the enhanced image through the normal upload + extraction');
+const rdocs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(rdocs.length === 2, 'enhanced photo stored as a second document', String(rdocs.length));
+// --- PDF preview: uploaded PDF is shown through a blob: object; CSP must not block it
+const cspBefore = csp.length;
+await page.setInputFiles('input[type=file]:not([capture])', { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsynthetic test document\n%%EOF') });
+await page.waitForSelector('object[type="application/pdf"]'); await page.waitForTimeout(800);
+ok(csp.length === cspBefore, 'PDF preview (blob: object) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
+ok((await page.locator('object[type="application/pdf"]').getAttribute('data')).startsWith('blob:'), 'PDF preview uses a local blob URL, not a public link');
+const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
+// --- Multi-case switching: separate records per case; deleting removes only the chosen one
+await page.getByRole('link', { name: /^overview/i }).first().click();
+await page.getByRole('button', { name: /new case/i }).click(); await page.getByLabel('Case name').fill('Second plot'); await page.getByLabel('State', { exact: true }).selectOption('UP'); await page.getByRole('button', { name: /^create$/i }).click();
+await page.waitForFunction(() => document.querySelector('#case-select')?.selectedOptions[0]?.textContent === 'Second plot'); ok(true, 'new case is created and becomes the active case');
+const list2 = (await api('GET', '/api/cases')).data.cases; ok(list2.length === 2, 'server now has two cases', String(list2.length));
+const cid2 = list2.find(c => c.name === 'Second plot').id;
+ok(((await api('GET', `/api/cases/${cid2}/documents`)).data.documents).length === 0 && ((await api('GET', `/api/cases/${cid2}/land`)).data.fields).length === 0, 'second case starts empty (no bleed from the first case)');
+await page.getByRole('link', { name: /^family/i }).first().click(); await page.waitForTimeout(500);
+const famVals = () => page.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).join('|') + document.body.innerText);
+ok(!(await famVals()).includes('Rohan Test'), "first case's family members are not shown under the second case");
+await page.locator('#case-select').selectOption(cid); await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i => i.value === 'Rohan Test')); ok(true, 'switching back restores the first case and its family');
+await page.getByRole('link', { name: /^scan/i }).first().click(); await page.waitForTimeout(500);
+ok(((await api('GET', `/api/cases/${cid}/land`)).data.fields).some(f => f.key === 'village'), 'first case keeps its confirmed land record');
+await page.locator('#case-select').selectOption(cid2); await page.waitForTimeout(300);
+await page.getByRole('button', { name: /^delete this case$/i }).click(); await page.getByRole('button', { name: /delete permanently/i }).click();
+await page.waitForFunction(() => document.querySelector('#case-select')?.selectedOptions[0]?.textContent !== 'Second plot'); ok(true, 'deleting the active case switches to the remaining one');
+const list3 = (await api('GET', '/api/cases')).data.cases; ok(list3.length === 1 && list3[0].id === cid, 'only the chosen case was deleted', String(list3.length));
+ok((await api('GET', `/api/cases/${cid2}`)).status === 404, 'deleted case is gone on the server');
 // --- sign out clears the screen state
 await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
-const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 1 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 1 scan and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 3 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 3 scans (original, Rescue, PDF) and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 await browser.close();
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors'); if (csp.length) { failed++; console.log('CSP violations:\n' + csp.join('\n')); }
 process.exit(failed ? 1 : 0);
