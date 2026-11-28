@@ -3,6 +3,7 @@ import { generateKeyPair, exportJWK, SignJWT, type JSONWebKeySet, type CryptoKey
 import { loadConfig, type Config } from '../src/config.ts';
 import { buildApp } from '../src/app.ts';
 import { openPgliteDatabase, type PgliteDatabase } from '../src/db/pglite.ts';
+import { MemoryStorage } from '../src/storage/storage.ts';
 import { migrate } from '../src/db/migrate.ts';
 import type { AuthProvider, AuthSession } from '../src/plugins/auth-provider.ts';
 
@@ -46,7 +47,7 @@ export async function makeApp(over: Partial<Config> & { extend?: (app: any) => v
   await migrate({ exec: s => db.lite.exec(s).then(() => {}), query: (s, p) => db.lite.query(s, p as any[]) }, { localShim: true });
   const { privateKey, jwks } = await testKeys();
   const provider = fakeProvider(db, privateKey);
-  const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any });
+  const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any, storage: new MemoryStorage() });
   await app.ready();
   return { app, db, provider, key: privateKey, config };
 }
