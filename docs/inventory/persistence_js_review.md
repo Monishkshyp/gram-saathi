@@ -1,0 +1,13 @@
+# persistence.js raw review (live version ?v=20261115-9, 26,924 B) — findings
+Read in full from the live site. Facts = what the code does; runtime behaviour not yet tested.
+
+1. **Cross-account data bleed on a shared device (GS-218, P0).** Case state lives in `localStorage` (`gram-saathi-case-v1`, `gram-saathi-chat-v1`). Sign-out only calls `supabase.auth.signOut()`; local case/chat are not cleared. On the next sign-in, if that account has no cloud case and the local state is "meaningful", the code **uploads the previous person's case into the new account**. Shared phones/kiosks are normal in rural India. Needs a runtime test on staging before fixing.
+2. **Last-write-wins sync (GS-010).** Cloud state overwrites local on load; the whole case blob is PATCHed 700 ms after every storage write and on `pagehide`. Two devices or tabs silently clobber each other. No versioning/ETag.
+3. **Monkey patching confirmed (GS-010).** Patches `Storage.prototype.setItem/removeItem`, `window.fetch`, `history.pushState/replaceState`; UI state detected by regex on `document.body.innerText`; a 250 ms `setInterval` polls for the legacy demo-login screen; sign-out detected by button text.
+4. **Provider label hidden by DOM regex (GS-006/GS-222).** Elements matching "powered by gemini", "cloudflare backup", etc. are hidden — masks, not fixes, the label problem; "Ask Saathi" is renamed "Sahayak" in the DOM.
+5. **Main bundle loaded via dynamic `import('/assets/index-BfIyBlEu.js')` after auth (verified).** Anything that breaks persistence.js prevents the whole app from loading.
+6. **Document archive runs in the browser (GS-008).** A fetch hook spots calls to `/api/public/scan-record`, then uploads the file to the private bucket with a signed URL and registers a `documents` row (`document_type: 'other'`, status stays `pending`). Nothing reads it back.
+7. **Third-party script without integrity (GS-221).** supabase-js 2.105.0 from jsDelivr, version-pinned, no SRI hash.
+8. **Auth UI is hand-built HTML** with client-side `minlength=6` (GS-003) and no password reset/forgot link in this file (Unknown whether elsewhere).
+9. Positive: tokens are not logged; API calls use the user's Bearer token; signed-URL uploads; path format `caseId/uuid-name`.
+10. Server side (render-gemini-saathi, read): case routes build a **per-user Supabase client from the caller's Bearer token**, so RLS applies; the service-role client is used only for specific writes (e.g. assistant messages). `pick()` whitelists columns; `documents.storage_path` must start with `<caseId>/`. `metadata` is free-form JSON (only the 8 MB body cap limits it).

@@ -1,0 +1,19 @@
+# secrets and local state — never commit
+.env
+.env.*
+!.env.example
+.local/
+*.pem
+*.key
+*.p12
+*.dump
+*.sql.gz
+node_modules/
+dist/
+coverage/
+.DS_Store
+# real documents / data
+uploads/
+*.pdf
+*.zip
+*.tar.gz
