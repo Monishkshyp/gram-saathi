@@ -17,8 +17,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      - key: TRUST_PROXY_HOPS
-        value: "1"
+      - key: TRUST_PROXY_HOPS   # measured on Render: socket -> Render router -> Cloudflare edge -> client = 3 trusted hops
+        value: "3"
       - key: AI_PROVIDER
         value: openai
       - key: OPENAI_MODEL
