@@ -60,3 +60,11 @@ test('privileges: authenticated/gs_api have no TRUNCATE/TRIGGER/REFERENCES; gs_a
   assert.deepEqual(noRls, [], 'every public table must have RLS enabled');
   await db.close();
 });
+
+test('default privileges: a table created after migrations is NOT auto-granted to anon/authenticated (Supabase default must be neutralised)', async () => {
+  const { db } = await fresh();
+  await db.lite.exec('create table public.created_later (id int)');
+  const g = (await db.lite.query<any>("select grantee, privilege_type from information_schema.role_table_grants where table_name='created_later' and grantee in ('anon','authenticated','gs_api','public')")).rows;
+  assert.deepEqual(g, []);
+  await db.close();
+});

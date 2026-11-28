@@ -25,3 +25,7 @@ create or replace function auth.role() returns text language sql stable as $$
 $$;
 grant usage on schema auth to authenticated, anon, service_role;
 grant execute on function auth.uid(), auth.jwt(), auth.role() to authenticated, anon, service_role;
+-- Mimic Supabase: new objects in public are granted to the API roles by default (migrations must not rely on defaults).
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;

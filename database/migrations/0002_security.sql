@@ -95,4 +95,5 @@ create policy audit_log_api_insert on public.audit_log for insert to gs_api with
 create policy ai_usage_api_insert on public.ai_usage for insert to gs_api with check (true);
 
 -- migration bookkeeping table must not be reachable through the API roles
+create table if not exists public.schema_migrations (name text primary key, checksum text not null, applied_at timestamptz not null default now());
 alter table public.schema_migrations enable row level security;
