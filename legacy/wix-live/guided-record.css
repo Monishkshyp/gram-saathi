@@ -1,0 +1,332 @@
+
+/* Guided record review: preserve field controls and make one step visible at a time. */
+.gs-record-guide {
+  margin: 0 0 18px;
+  padding: 22px 23px 18px;
+  border: 1px solid #dce7d9;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 96% 2%, rgba(210,235,165,.23), transparent 30%),
+    linear-gradient(135deg,#f8faf2,#eff5ea);
+  box-shadow: 0 10px 28px rgba(27,59,41,.045);
+}
+.gs-record-guide-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.gs-record-guide-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #5f805f;
+  font: 600 9px "IBM Plex Mono",monospace;
+  letter-spacing: .16em;
+}
+.gs-record-guide-intro h3 {
+  margin: 0;
+  color: #193d2d;
+  font: 700 clamp(22px,2.2vw,29px)/1.05 "Bricolage Grotesque",sans-serif;
+  letter-spacing: -.045em;
+}
+.gs-record-guide-intro p {
+  max-width: 670px;
+  margin: 8px 0 0;
+  color: #6d7b70;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.gs-record-guide-progress-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 75px;
+  padding: 9px 11px;
+  border: 1px solid #d7e4d1;
+  border-radius: 13px;
+  background: rgba(255,255,255,.7);
+}
+.gs-record-guide-progress-number {
+  color: #1b583b;
+  font: 800 17px "Bricolage Grotesque",sans-serif;
+}
+.gs-record-guide-progress-card > span {
+  color: #8a9889;
+  font: 600 8px "IBM Plex Mono",monospace;
+  letter-spacing: .12em;
+}
+.gs-record-guide-track {
+  height: 5px;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfe8db;
+}
+.gs-record-guide-track > span {
+  display: block;
+  width: 25%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#78a85a,#245c3e);
+  transition: width .28s ease;
+}
+.gs-record-guide-tabs {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.gs-record-guide-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 43px;
+  padding: 7px 10px;
+  border: 1px solid #dfe7dc;
+  border-radius: 12px;
+  background: rgba(255,255,255,.58);
+  color: #65756a;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  transition: border-color .18s ease,background .18s ease,color .18s ease,transform .18s ease;
+  cursor: pointer;
+}
+.gs-record-guide-tab:hover { border-color: #8bab7b; transform: translateY(-1px); }
+.gs-record-guide-tab-number {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 50%;
+  background: #e9eee5;
+  color: #647667;
+  font: 700 10px "IBM Plex Mono",monospace;
+}
+.gs-record-guide-tab.is-current {
+  border-color: #245b40;
+  background: #1b5137;
+  color: #fffef5;
+  box-shadow: 0 6px 15px rgba(22,75,48,.13);
+}
+.gs-record-guide-tab.is-current .gs-record-guide-tab-number,
+.gs-record-guide-tab.is-past .gs-record-guide-tab-number {
+  background: #d7ed9a;
+  color: #1b4932;
+}
+.gs-record-guide-tab.is-past {
+  border-color: #c7d9bf;
+  background: #f3f7ee;
+  color: #346448;
+}
+.gs-record-guide-instruction {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 17px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9dd;
+  border-radius: 15px;
+  background: rgba(255,255,255,.7);
+}
+.gs-record-guide-step-icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  border-radius: 13px;
+  background: #e4f0d8;
+  color: #245b40;
+  font: 800 13px "IBM Plex Mono",monospace;
+}
+.gs-record-guide-step-kicker {
+  color: #6d8b68;
+  font: 600 8px "IBM Plex Mono",monospace;
+  letter-spacing: .13em;
+}
+.gs-record-guide-step-copy h4 {
+  margin: 3px 0 2px;
+  color: #1b3d2d;
+  font: 700 16px "Bricolage Grotesque",sans-serif;
+}
+.gs-record-guide-step-copy p {
+  margin: 0;
+  color: #748176;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.gs-record-guide-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+  color: #68776b;
+  font-size: 11px;
+}
+.gs-record-guide-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #d6a54b;
+  box-shadow: 0 0 0 4px rgba(214,165,75,.13);
+}
+.gs-record-guide-status-count {
+  margin-left: auto;
+  color: #527259;
+  font: 600 10px "IBM Plex Mono",monospace;
+}
+.gs-record-guide-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #e1e9dc;
+}
+.gs-record-guide-hint {
+  color: #89958a;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.gs-record-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.gs-record-guide-prev,
+.gs-record-guide-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease,opacity .18s ease,box-shadow .18s ease;
+}
+.gs-record-guide-prev {
+  border: 1px solid #d6e0d2;
+  background: white;
+  color: #47604c;
+}
+.gs-record-guide-next {
+  border: 1px solid #1d5639;
+  background: #1d5639;
+  color: #fffef5;
+  box-shadow: 0 7px 16px rgba(22,75,48,.14);
+}
+.gs-record-guide-prev:hover:not(:disabled),
+.gs-record-guide-next:hover { transform: translateY(-1px); }
+.gs-record-guide-prev:disabled { opacity: .38; cursor: default; }
+.gs-record-guide-grid {
+  align-items: stretch;
+  margin-top: 0;
+}
+.gs-record-guide-grid .gs-record-guide-field {
+  padding: 16px 16px 15px !important;
+  border-color: #e3e9df !important;
+  border-radius: 17px !important;
+  background: #fffefa !important;
+  box-shadow: 0 5px 16px rgba(24,54,37,.035);
+  transition: border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.gs-record-guide-grid .gs-record-guide-field:focus-within {
+  border-color: #8eae7b !important;
+  box-shadow: 0 0 0 3px rgba(142,174,123,.13),0 8px 20px rgba(24,54,37,.055);
+}
+.gs-record-guide-grid .gs-record-guide-field > div:first-child > span:first-child {
+  color: #52695a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.gs-record-guide-grid .gs-record-guide-field input:not([type="checkbox"]) {
+  min-height: 43px;
+  border-color: #dce5d8 !important;
+  border-radius: 11px !important;
+  background: #fbfcf8 !important;
+  color: #1b3d2d;
+  font-size: 14px !important;
+}
+.gs-record-guide-grid .gs-record-guide-field button {
+  min-height: 42px;
+  border-radius: 11px !important;
+}
+.gs-record-guide-grid .gs-guided-hidden { display: none !important; }
+
+/* AI-read confirmation rows receive a clearer hierarchy too. */
+#root li[class*="grid-cols-[auto_1fr_auto]"] {
+  padding: 14px !important;
+}
+#root li[class*="grid-cols-[auto_1fr_auto]"] input:not([type="checkbox"]) {
+  min-height: 42px;
+  border-radius: 11px !important;
+}
+#root li[class*="grid-cols-[auto_1fr_auto]"] > input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 13px;
+}
+
+/* Fix the homepage CTA action row: it should hug its two buttons, not become a blank panel. */
+#root > .night:has(#top) .gs-home-final-cta {
+  min-height: 0 !important;
+}
+#root > .night:has(#top) .gs-home-final-actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  width: max-content !important;
+  max-width: 100%;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin-top: 28px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#root > .night:has(#top) .gs-home-final-actions a {
+  display: inline-flex !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 54px !important;
+  height: 54px !important;
+  padding: 0 25px !important;
+  border-radius: 999px !important;
+  white-space: nowrap;
+}
+#root > .night:has(#top) .gs-home-final-actions a:first-child {
+  background: #f7f7e9 !important;
+  color: #1b5238 !important;
+  box-shadow: 0 8px 24px rgba(5,23,14,.12);
+}
+#root > .night:has(#top) .gs-home-final-actions a:last-child {
+  background: transparent !important;
+  border: 1px solid rgba(246,248,232,.55) !important;
+  color: #f8f7ea !important;
+}
+@media (max-width: 760px) {
+  .gs-record-guide { padding: 17px 15px 14px; border-radius: 18px; }
+  .gs-record-guide-heading { gap: 10px; }
+  .gs-record-guide-progress-card { min-width: 66px; padding: 8px; }
+  .gs-record-guide-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .gs-record-guide-instruction { align-items: flex-start; padding: 12px; }
+  .gs-record-guide-footer { align-items: flex-start; flex-direction: column; }
+  .gs-record-guide-actions { width: 100%; }
+  .gs-record-guide-prev,.gs-record-guide-next { flex: 1; }
+  .gs-record-guide-grid { grid-template-columns: minmax(0,1fr) !important; }
+  #root > .night:has(#top) .gs-home-final-actions { width: auto !important; }
+}

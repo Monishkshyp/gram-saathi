@@ -1,7 +1,7 @@
 # Live Wix site manifest — captured 2026-11-28 (via built-in browser, byte-exact SHA-256 of served bytes)
 
 Site: https://headless-metnbysstms-smanglabe26-140b.wix-site-host.com/  (Wix site id 25979275-f631-4a41-82ab-8d4a8a46ae0f)
-Status: **hashes recorded; file contents NOT yet saved here** (the cloud shell cannot reach the site; copying bytes needs the approach in docs). Until contents are saved, GS-001 is not closed.
+Status: **12 of 13 files saved here and re-verified byte-for-byte against the recorded SHA-256 (2026-11-29, captured by scripts/recovery/wix-bundle-console.js). NOT yet saved: `assets/index-BfIyBlEu.js` (main app bundle) — it is not referenced by a script tag in the served index.html, so it was not captured. GS-001 stays open until it is.** Query-string version stamps are not part of the saved file names.
 
 | Path (served) | Bytes | SHA-256 |
 |---|---:|---|

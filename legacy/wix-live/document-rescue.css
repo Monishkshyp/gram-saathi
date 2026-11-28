@@ -1,0 +1,87 @@
+
+.gs-rescue-entry{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:0 0 20px;padding:22px 24px;border:1px solid #d7e4d8;border-radius:22px;background:linear-gradient(115deg,#f5f8ef 0%,#fffdf8 68%,#eef5e8 100%);box-shadow:0 8px 28px rgba(28,56,37,.07);color:#183525}
+.gs-rescue-entry-copy{min-width:0}
+.gs-rescue-kicker{font:600 10px/1.4 "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#59805f}
+.gs-rescue-entry h3{margin:5px 0 4px;font:700 clamp(21px,2.2vw,28px)/1.1 "Bricolage Grotesque","Hanken Grotesk",sans-serif;letter-spacing:-.035em;color:#173523}
+.gs-rescue-entry p{margin:0;max-width:680px;color:#607267;font:400 14px/1.5 "Hanken Grotesk",sans-serif}
+.gs-rescue-entry-action{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.gs-rescue-entry-pill{border:1px solid #d5e4d1;border-radius:999px;padding:7px 11px;color:#47714d;background:#f9fcf5;font:600 11px/1 "Hanken Grotesk",sans-serif;white-space:nowrap}
+.gs-rescue-entry-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:999px;padding:13px 19px;background:#1f5637;color:#fffdf5;font:700 13px/1 "Hanken Grotesk",sans-serif;cursor:pointer;box-shadow:0 5px 14px rgba(31,86,55,.18);transition:transform .18s ease,background .18s ease}
+.gs-rescue-entry-button:hover{background:#16452b;transform:translateY(-1px)}
+.gs-rescue-overlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,20,13,.76);backdrop-filter:blur(8px)}
+.gs-rescue-overlay.gs-open{display:flex}
+.gs-rescue-dialog{width:min(1260px,100%);max-height:min(94vh,980px);overflow:auto;border:1px solid rgba(221,232,216,.24);border-radius:24px;background:#f7f5ed;color:#183525;box-shadow:0 28px 100px rgba(0,0,0,.4);font-family:"Hanken Grotesk",sans-serif}
+.gs-rescue-header{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 24px;background:#153b29;color:#f8f5e9;border-bottom:1px solid rgba(255,255,255,.1)}
+.gs-rescue-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.gs-rescue-brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:#b7ef4a;color:#1c3b28;font-size:22px;font-weight:800}
+.gs-rescue-header h2{margin:0;font:700 clamp(20px,2.4vw,27px)/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.035em}
+.gs-rescue-header p{margin:5px 0 0;color:rgba(248,245,233,.72);font-size:12px}
+.gs-rescue-close{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.gs-rescue-content{padding:20px 22px 24px}
+.gs-rescue-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:18px}
+.gs-rescue-step{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #e0e3d9;border-radius:13px;background:#fffdf8;color:#879087;font-size:12px;font-weight:700}
+.gs-rescue-step b{display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;border-radius:50%;background:#eff1e9;color:#788379;font-size:11px}
+.gs-rescue-step.active{border-color:#9ac18e;background:#edf5e8;color:#285e3c}
+.gs-rescue-step.active b{background:#285e3c;color:white}
+.gs-rescue-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(330px,.86fr);gap:16px;align-items:start}
+.gs-rescue-card{min-width:0;border:1px solid #e0e2d8;border-radius:18px;background:#fffdf8;box-shadow:0 4px 14px rgba(29,48,33,.035);overflow:hidden}
+.gs-rescue-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #ecece4}
+.gs-rescue-card-head strong{font-size:13px;color:#24432e}
+.gs-rescue-muted{color:#839087;font-size:11px}
+.gs-rescue-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.gs-rescue-preview-card{min-width:0;border:1px solid #e5e6de;border-radius:13px;background:#f3f3ed;overflow:hidden}
+.gs-rescue-preview-label{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 10px;background:#ebece4;color:#44574a;font-size:11px;font-weight:700}
+.gs-rescue-preview-label em{color:#809083;font-style:normal;font-size:10px;font-weight:500}
+.gs-rescue-canvas-wrap{position:relative;display:grid;place-items:center;min-height:210px;max-height:380px;overflow:hidden;background:repeating-conic-gradient(#e8e9e1 0% 25%,#f2f2ec 0% 50%) 50%/18px 18px}
+.gs-rescue-canvas{display:block;width:100%;height:auto;max-height:380px;object-fit:contain}
+.gs-rescue-damage-layer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none}
+.gs-rescue-damage-layer.marking{pointer-events:auto;cursor:crosshair}
+.gs-rescue-upload-empty{display:grid;place-items:center;min-height:280px;padding:30px;text-align:center}
+.gs-rescue-upload-icon{display:grid;place-items:center;width:57px;height:57px;border-radius:18px;background:#eaf2e5;color:#386747;font-size:26px}
+.gs-rescue-upload-empty h3{margin:13px 0 5px;font:700 20px "Bricolage Grotesque",sans-serif;color:#21412d}
+.gs-rescue-upload-empty p{max-width:420px;margin:0;color:#7a877d;font-size:12px;line-height:1.5}
+.gs-rescue-upload-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.gs-rescue-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d9e0d5;border-radius:999px;padding:10px 14px;background:#fff;color:#31593b;font:700 12px "Hanken Grotesk",sans-serif;cursor:pointer}
+.gs-rescue-btn.primary{border-color:#235a37;background:#235a37;color:#fffdf5}
+.gs-rescue-btn.soft{background:#edf4e8;border-color:#d9e8d3}
+.gs-rescue-btn:disabled{opacity:.45;cursor:not-allowed}
+.gs-rescue-file-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;border-top:1px solid #ecece4;background:#fbfaf5;color:#627166;font-size:11px}
+.gs-rescue-right{display:grid;gap:14px}
+.gs-rescue-quality{padding:14px 16px}
+.gs-rescue-quality-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gs-rescue-score{font:700 32px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.05em;color:#24583a}
+.gs-rescue-score small{font:500 11px "Hanken Grotesk",sans-serif;color:#8a958a;letter-spacing:0}
+.gs-rescue-quality-summary{font-size:12px;font-weight:700;color:#34523c}
+.gs-rescue-quality-note{margin:8px 0 0;color:#829087;font-size:11px;line-height:1.5}
+.gs-rescue-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px}
+.gs-rescue-metric{padding:10px;border:1px solid #e8e9e1;border-radius:12px;background:#fafaf5}
+.gs-rescue-metric b{display:block;font-size:15px;color:#294733}
+.gs-rescue-metric span{display:block;margin-top:3px;color:#89958b;font-size:10px}
+.gs-rescue-flags{display:grid;gap:7px;margin-top:12px}
+.gs-rescue-flag{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:10px;background:#f3f4ed;color:#657568;font-size:11px}
+.gs-rescue-flag.warn{background:#fff4df;color:#916521}
+.gs-rescue-flag.good{background:#edf6e9;color:#3e7548}
+.gs-rescue-flag i{display:inline-block;width:7px;height:7px;flex-shrink:0;border-radius:50%;background:#92a394}
+.gs-rescue-flag.warn i{background:#d69b36}
+.gs-rescue-flag.good i{background:#5e9a61}
+.gs-rescue-controls{padding:13px 16px 15px}
+.gs-rescue-control{margin:12px 0}
+.gs-rescue-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;color:#455b4b;font-size:11px;font-weight:700}
+.gs-rescue-control-top output{color:#2e653e;font-variant-numeric:tabular-nums}
+.gs-rescue-range{width:100%;accent-color:#2e6940;cursor:pointer}
+.gs-rescue-control-foot{display:flex;justify-content:space-between;color:#a0a99f;font-size:9px}
+.gs-rescue-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.gs-rescue-check{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e7e9e0;border-radius:11px;background:#fbfaf5;color:#526354;font-size:11px}
+.gs-rescue-check input{accent-color:#2e6940}
+.gs-rescue-damage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #ead9b3;border-radius:13px;background:#fff8e9}
+.gs-rescue-damage strong{display:block;color:#725626;font-size:12px}
+.gs-rescue-damage p{margin:3px 0 0;color:#9a875f;font-size:10px;line-height:1.4}
+.gs-rescue-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:14px 16px;border:1px solid #e0e2d8;border-radius:16px;background:#fffdf8}
+.gs-rescue-footer-note{max-width:610px;color:#7c897d;font-size:10px;line-height:1.5}
+.gs-rescue-footer-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.gs-rescue-pdf{display:none;padding:28px 18px;text-align:center;color:#617164;font-size:12px;line-height:1.6}
+.gs-rescue-pdf a{color:#28623d;font-weight:700;text-decoration:underline}
+.gs-rescue-bottombar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 22px 15px;color:#9aa398;font-size:10px}
+@media(max-width:900px){.gs-rescue-layout{grid-template-columns:1fr}.gs-rescue-right{grid-template-columns:1fr 1fr}.gs-rescue-right .gs-rescue-damage{grid-column:1/-1}}
+@media(max-width:640px){.gs-rescue-overlay{padding:0;align-items:stretch}.gs-rescue-dialog{max-height:100vh;border-radius:0;border:0}.gs-rescue-header{padding:15px}.gs-rescue-content{padding:13px}.gs-rescue-steps{gap:5px}.gs-rescue-step{justify-content:center;padding:8px 4px;font-size:9px}.gs-rescue-step b{width:21px;height:21px}.gs-rescue-preview-grid{grid-template-columns:1fr}.gs-rescue-preview-card{max-width:100%}.gs-rescue-canvas-wrap{min-height:180px}.gs-rescue-right{grid-template-columns:1fr}.gs-rescue-footer{align-items:flex-start;flex-direction:column}.gs-rescue-footer-actions{justify-content:flex-start;width:100%}.gs-rescue-entry{align-items:flex-start;flex-direction:column}.gs-rescue-entry-action{width:100%;justify-content:space-between}.gs-rescue-entry-button{flex:1}}
+@media(prefers-reduced-motion:reduce){.gs-rescue-entry-button{transition:none}}

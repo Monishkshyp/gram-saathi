@@ -1,0 +1,124 @@
+/* Sahayak floating mascot launcher */
+button.sahayak-mascot-launcher {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 20px !important;
+  z-index: 80 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 78px !important;
+  height: 78px !important;
+  min-width: 78px !important;
+  min-height: 78px !important;
+  padding: 4px !important;
+  gap: 0 !important;
+  border: 3px solid #e8efdf !important;
+  border-radius: 50% !important;
+  background: #294633 !important;
+  box-shadow: 0 10px 28px rgba(31, 55, 39, .28) !important;
+  overflow: visible !important;
+  transition: transform .2s ease, box-shadow .2s ease !important;
+}
+button.sahayak-mascot-launcher:hover {
+  transform: translateY(-3px) scale(1.035) !important;
+  box-shadow: 0 14px 32px rgba(31, 55, 39, .34) !important;
+}
+button.sahayak-mascot-launcher > .sahayak-avatar-wrap {
+  display: block !important;
+  flex: 0 0 64px !important;
+  width: 64px !important;
+  height: 64px !important;
+  overflow: hidden !important;
+  border: 2px solid rgba(255,255,255,.78) !important;
+  border-radius: 50% !important;
+  background: #f7f0df !important;
+  box-shadow: inset 0 0 0 1px rgba(30,55,38,.08) !important;
+}
+button.sahayak-mascot-launcher .sahayak-avatar {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 34% !important;
+  border-radius: 50% !important;
+  animation: sahayak-bob 3.1s ease-in-out infinite !important;
+}
+button.sahayak-mascot-launcher > span:last-child {
+  display: none !important;
+}
+button.sahayak-mascot-launcher::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: -6px !important;
+  border: 2px solid rgba(105, 151, 94, .48) !important;
+  border-radius: 50% !important;
+  pointer-events: none !important;
+  animation: sahayak-ring 2.8s ease-out infinite !important;
+}
+button.sahayak-mascot-launcher::after {
+  content: "Namaste! Main Sahayak hoon. Madad ke liye mujhe tap karein." !important;
+  position: absolute !important;
+  right: 0 !important;
+  bottom: calc(100% + 15px) !important;
+  width: min(276px, calc(100vw - 40px)) !important;
+  box-sizing: border-box !important;
+  padding: 13px 16px !important;
+  border: 1px solid rgba(47, 76, 53, .14) !important;
+  border-radius: 16px 16px 5px 16px !important;
+  background: #fffdf7 !important;
+  color: #243a2c !important;
+  box-shadow: 0 12px 32px rgba(24, 39, 28, .18) !important;
+  font: 600 13px/1.45 "Hanken Grotesk", "Mukta", sans-serif !important;
+  text-align: left !important;
+  white-space: normal !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transform-origin: bottom right !important;
+  animation: none !important;
+}
+button.sahayak-mascot-launcher:has(+ div[class*="bottom-24"])::after {
+  display: none !important;
+}
+@keyframes sahayak-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes sahayak-ring {
+  0% { transform: scale(.92); opacity: .62; }
+  78%, 100% { transform: scale(1.24); opacity: 0; }
+}
+@keyframes sahayak-welcome {
+  0%, 4% { opacity: 0; transform: translateY(9px) scale(.96); }
+  10%, 76% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(4px) scale(.98); }
+}
+@media (max-width: 520px) {
+  button.sahayak-mascot-launcher {
+    right: 14px !important;
+    bottom: 16px !important;
+    width: 70px !important;
+    height: 70px !important;
+    min-width: 70px !important;
+    min-height: 70px !important;
+  }
+  button.sahayak-mascot-launcher > .sahayak-avatar-wrap {
+    flex-basis: 58px !important;
+    width: 58px !important;
+    height: 58px !important;
+  }
+  button.sahayak-mascot-launcher::after {
+    width: min(260px, calc(100vw - 28px)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.sahayak-mascot-launcher::before,
+  button.sahayak-mascot-launcher::after,
+  button.sahayak-mascot-launcher .sahayak-avatar {
+    animation: none !important;
+  }
+  button.sahayak-mascot-launcher::after {
+    opacity: 1 !important;
+  }
+}
