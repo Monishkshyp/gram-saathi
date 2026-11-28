@@ -32,6 +32,7 @@ Local auth: the API talks to Supabase Auth over HTTPS, so for a real login set `
 | `OPENAI_API_KEY` | `.env`, Render | if `openai` | server-side only |
 | `OPENAI_MODEL` | `.env`, Render | if `openai` | no default; must accept images + PDFs and streaming |
 | `AI_CHAT_DAILY_LIMIT`, `AI_SCAN_DAILY_LIMIT` | optional | no | per-user daily quotas (60 / 15) |
+| `AI_GLOBAL_CHAT_DAILY_LIMIT`, `AI_GLOBAL_SCAN_DAILY_LIMIT` | optional | no | global daily caps across all users (500 / 100) |
 | `PORT`, `HOST`, `DB_POOL_MAX`, `UPLOAD_MAX_BYTES` | optional | no | defaults in `.env.example` |
 
 Secrets are typed into the Render dashboard or your local `.env`; they are never pasted into chat, issues or commits.

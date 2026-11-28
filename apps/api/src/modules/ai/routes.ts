@@ -7,7 +7,7 @@ import { limitBy, type RateLimiter } from '../../plugins/rate-limit.ts';
 import type { BlobStorage } from '../../storage/storage.ts';
 import { ProviderError, streamOf, type AiProvider, type ChatInput, type ChatTurn } from '../../ai/provider.ts';
 import { SCAN_RECORD_KEYS, ScanParseError, buildDocumentScanPrompt, buildSystemPrompt, detectLanguage, localFallback, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
-import { AppError, conflict, forbidden, notFound, tooMany } from '../../errors.ts';
+import { AppError, conflict, forbidden, notFound, tooMany, aiBudgetReached } from '../../errors.ts';
 import { audit } from '../../audit.ts';
 
 export const NOTICE_VERSION = '2026-11-v1';
@@ -27,6 +27,11 @@ async function dailyQuota(d: AiDeps, userId: string, kind: 'chat' | 'scan') {
   const max = kind === 'chat' ? d.config.aiChatDailyLimit : d.config.aiScanDailyLimit;
   const r = await d.limiter.hit({ bucket: `ai_${kind}_day`, max, windowSec: 86400 }, userId);
   if (!r.allowed) throw tooMany(r.retryAfterSec);
+  // Global cap AFTER the per-user check, so a user who is already blocked cannot burn the shared budget.
+  // One atomic upsert in Postgres: concurrent requests and several instances cannot overshoot, and the count survives restarts.
+  const gmax = kind === 'chat' ? d.config.aiGlobalChatDailyLimit : d.config.aiGlobalScanDailyLimit;
+  const g = await d.limiter.hit({ bucket: `ai_${kind}_global_day`, max: gmax, windowSec: 86400 }, 'all');
+  if (!g.allowed) throw aiBudgetReached(g.retryAfterSec);
 }
 
 export const consentRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) => {

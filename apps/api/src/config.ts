@@ -34,6 +34,8 @@ export interface Config {
   aiModel: string;
   aiApiKey?: string;
   aiChatDailyLimit: number;
+  aiGlobalChatDailyLimit: number;
+  aiGlobalScanDailyLimit: number;
   aiScanDailyLimit: number;
 }
 
@@ -96,6 +98,8 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     uploadMaxBytes: int('UPLOAD_MAX_BYTES', 10 * 1024 * 1024, 1024, 25 * 1024 * 1024),
     aiProvider, aiModel, aiApiKey,
     aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200),
+    // global caps across ALL users, per UTC day; protect the paid key while sign-up is open
+    aiGlobalChatDailyLimit: int('AI_GLOBAL_CHAT_DAILY_LIMIT', 500, 1, 100000), aiGlobalScanDailyLimit: int('AI_GLOBAL_SCAN_DAILY_LIMIT', 100, 1, 100000),
     allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
     ...over,
   };

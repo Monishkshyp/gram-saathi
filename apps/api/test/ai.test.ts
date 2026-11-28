@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeApp, signup, type Client } from './helpers.ts';
+import { makeApp, signup, client, type Client } from './helpers.ts';
 import { GeminiProvider, OpenAIProvider, ProviderError, type AiProvider } from '../src/ai/provider.ts';
 import { normalizeDocumentScan } from '../src/ai/prompts.ts';
 
@@ -237,5 +237,27 @@ test('streaming respects the daily quota and the per-user limits exactly like th
   assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'one' })).statusCode, 200);
   const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'two' }); assert.equal(r.statusCode, 429); assert.ok(r.headers['retry-after']);
   assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'three' })).statusCode, 429, 'plain and streaming endpoints share one quota');
+  await done(s);
+});
+
+test('global AI cap: shared by all users, atomic under concurrency, survives an app restart, clear error, provider never called past the cap', async () => {
+  const { p, calls } = fake(); const s = await setup(p, { aiGlobalChatDailyLimit: 3, aiGlobalScanDailyLimit: 100 }); await consent(s.a); await consent(s.b);
+  await s.ctx.db.asService((q: any) => q.query("delete from public.rate_limits where bucket like 'ai_%_global_day'"));
+  const bCase = ((await s.b.post('/api/cases', { name: 'B case', jurisdictionState: 'UP' })).json() as any).id;
+  // 10 concurrent requests from two different users: exactly 3 may pass, whoever they are
+  const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => i % 2 ? s.a.post(`/api/cases/${s.caseId}/chat`, { message: `q${i}` }) : s.b.post(`/api/cases/${bCase}/chat`, { message: `q${i}` })));
+  assert.equal(rs.filter(r => r.statusCode === 200).length, 3, rs.map(r => r.statusCode).join(','));
+  assert.equal(rs.filter(r => r.statusCode === 429).length, 7);
+  assert.equal(calls.chat.length, 3, 'provider (paid) was called exactly 3 times');
+  const blocked = rs.find(r => r.statusCode === 429)!; const body = blocked.json() as any;
+  assert.equal(body.error ?? body.code, 'ai_budget_reached'); assert.match(body.message, /usage limit for today/i); assert.ok(blocked.headers['retry-after']);
+  // "restart": the counter lives in Postgres, not process memory. A brand-new limiter (what a restarted process would build) sees the same count.
+  const stored = (await s.ctx.db.asService((q: any) => q.query("select hits from public.rate_limits where bucket='ai_chat_global_day' and key='all'"))).rows[0];
+  assert.ok(stored && stored.hits >= 10, 'global counter is persisted in the database');
+  const { RateLimiter } = await import('../src/plugins/rate-limit.ts');
+  assert.equal((await new RateLimiter(s.ctx.db).hit({ bucket: 'ai_chat_global_day', max: 3, windowSec: 86400 }, 'all')).allowed, false);
+  assert.equal(calls.chat.length, 3);
+  // scan has its own global budget and non-AI endpoints keep working
+  assert.equal((await s.a.get(`/api/cases/${s.caseId}`)).statusCode, 200);
   await done(s);
 });
