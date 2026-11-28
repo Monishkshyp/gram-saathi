@@ -8,6 +8,7 @@ import { RECORD_KEYS, type DocKind, type RecordKey } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
 import { prepareImage } from "../scan-client";
 import { AiConsentCard } from "../AiConsent";
+import { DocumentRescue } from "../DocumentRescue";
 import { Btn, Disclaimer, Panel, Pill, ProvBadge, useL } from "../ui";
 
 export const KIND_LABEL: Record<DocKind, string> = {
@@ -44,6 +45,7 @@ export function ScanModule() {
   const [saved, setSaved] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
+  const [rescue, setRescue] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => { if (p?.url) URL.revokeObjectURL(p.url); }, [p?.url]);
@@ -145,6 +147,7 @@ export function ScanModule() {
               <Btn disabled={!canScan} onClick={() => fileRef.current?.click()}>
                 <Upload className="h-4 w-4" /> {L("Choose file", "फ़ाइल चुनें")}
               </Btn>
+              <Btn variant="outline" onClick={() => setRescue(true)}>{L("Photo check & enhance", "फ़ोटो जाँच और सुधार")}</Btn>
               <Btn variant="outline" disabled={!canScan} onClick={() => camRef.current?.click()}>
                 <Camera className="h-4 w-4" /> {L("Take photo", "फ़ोटो लें")}
               </Btn>
@@ -170,6 +173,7 @@ export function ScanModule() {
         </Panel>
       </div>
 
+      {rescue && <DocumentRescue onClose={() => setRescue(false)} onUse={(b, n) => { if (canScan) void run(b, n); }} />}
       {p && (
         <Panel title={<>{L("Check what the AI read", "AI ने क्या पढ़ा, जाँचें")} · <span className="font-mono text-sm font-normal text-muted-foreground">{p.name}</span></>} icon={<ScanLine className="h-4 w-4" />} action={<button onClick={() => { abortRef.current?.abort(); setP(null); }} className="text-sm text-muted-foreground hover:text-foreground">{L("Cancel", "रद्द करें")}</button>}>
           <div className="grid gap-5 lg:grid-cols-2">

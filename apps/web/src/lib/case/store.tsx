@@ -15,6 +15,10 @@ type Store = {
   mode: Mode;
   user: User | null;
   caseId: string | null;
+  cases: { id: string; name: string }[];
+  switchCase: (id: string) => Promise<void>;
+  createCase: (name: string, jurisdiction: string) => Promise<void>;
+  deleteCase: (id: string) => Promise<void>;
   c: CaseState;
   update: (fn: (draft: CaseState) => CaseState) => void;
   saveState: SaveState;
@@ -90,6 +94,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
+  const [cases, setCases] = useState<{ id: string; name: string }[]>([]);
   const [c, setC] = useState<CaseState>(emptyCase);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
@@ -146,10 +151,14 @@ export function CaseProvider({ children }: { children: ReactNode }) {
 
   const enterAccount = useCallback(
     async (me: { email: string; profile: { full_name: string | null } | null }) => {
-      let { cases } = await api<{ cases: { id: string }[] }>("GET", "/api/cases");
-      let id = cases[0]?.id;
-      if (!id) id = (await api<{ id: string }>("POST", "/api/cases", { name: "My case", jurisdictionState: "HR" })).id;
+      let list = (await api<{ cases: { id: string; name: string }[] }>("GET", "/api/cases")).cases;
+      if (!list[0]) {
+        const made = await api<{ id: string; name: string }>("POST", "/api/cases", { name: "My case", jurisdictionState: "HR" });
+        list = [{ id: made.id, name: made.name }];
+      }
+      const id = list[0]!.id;
       adopt(await loadCase(id), id);
+      setCases(list.map((x) => ({ id: x.id, name: x.name })));
       setUser({ name: me.profile?.full_name || me.email.split("@")[0] || "Friend", contact: me.email, method: "email" });
       setMode("account");
       void loadAi();
@@ -163,6 +172,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     saved.current = emptyCase();
     setC(latest.current);
     setCaseId(null);
+    setCases([]);
     setUser(null);
     setAi({ granted: null, noticeVersion: "", provider: "" });
     setSaveState("idle");
@@ -342,9 +352,41 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setAi((a) => ({ ...a, granted }));
   }, [ai.noticeVersion]);
 
+  const settle = useCallback(async () => {
+    if (timer.current) flush();
+    await chain.current; // finish any pending save before leaving this case
+  }, [flush]);
+
+  const switchCase = useCallback(async (id: string) => {
+    if (modeRef.current !== "account" || id === caseRef.current) return;
+    await settle();
+    adopt(await loadCase(id), id);
+    setSaveState("idle");
+  }, [adopt, settle]);
+
+  const createCase = useCallback(async (name: string, jurisdiction: string) => {
+    await settle();
+    const made = await api<{ id: string; name: string }>("POST", "/api/cases", { name: name.trim().slice(0, 200) || "New case", jurisdictionState: jurisdiction });
+    setCases((x) => [{ id: made.id, name: made.name }, ...x]);
+    adopt(await loadCase(made.id), made.id);
+    setSaveState("idle");
+  }, [adopt, settle]);
+
+  const deleteCase = useCallback(async (id: string) => {
+    await settle();
+    await api("DELETE", `/api/cases/${id}`);
+    const rest = cases.filter((x) => x.id !== id);
+    if (!rest.length) {
+      const made = await api<{ id: string; name: string }>("POST", "/api/cases", { name: "My case", jurisdictionState: "HR" });
+      rest.push({ id: made.id, name: made.name });
+    }
+    setCases(rest);
+    if (id === caseRef.current) adopt(await loadCase(rest[0]!.id), rest[0]!.id);
+  }, [adopt, settle, cases]);
+
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", mode, user, caseId, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
-    [mode, user, caseId, c, update, saveState, flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang],
+    () => ({ ready: mode !== "loading", mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
+    [mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

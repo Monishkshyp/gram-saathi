@@ -7,6 +7,7 @@ import { useCase } from "@/lib/case/store";
 import type { StateCode } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./ui";
+import { CaseSwitcher } from "./CaseSwitcher";
 import { ScanModule } from "./modules/Scan";
 import { FamilyModule } from "./modules/Family";
 import { IssuesModule } from "./modules/Issues";
@@ -94,6 +95,7 @@ export function Workspace({ tab }: { tab: Tab }) {
           </p>
         )}
 
+        <CaseSwitcher />
         <PageHead
           kicker={`${STATES[c.jurisdiction].recordName} · ${t("progress")} ${pct}%`}
           title={tab === "overview" ? t("dashboard") : t(tab)}

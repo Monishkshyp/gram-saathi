@@ -49,8 +49,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       const p = await db.asUser({ sub: req.user!.id }, async q => (await q.query('select id, full_name, preferred_language from public.profiles where id = $1', [req.user!.id])).rows[0]);
       return { id: req.user!.id, email: req.user!.email, profile: p ?? null };
     });
-    await s.register(caseRoutes(db, session), { prefix: '/cases' });
     const storage = deps.storage ?? (config.supabaseUrl && config.supabaseSecretKey ? new SupabaseStorage(config.supabaseUrl, config.supabaseSecretKey, config.storageBucket) : new LocalStorage(`${config.dataDir}/blobs`));
+    await s.register(caseRoutes(db, session, storage), { prefix: '/cases' });
     const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? makeProvider(config) };
     await s.register(consentRoutes(ai), { prefix: '/consents' });
     await s.register(extractionRoutes(ai), { prefix: '/cases/:id/documents' });

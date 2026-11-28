@@ -18,7 +18,9 @@ Status: **12 of 13 files saved here and re-verified byte-for-byte against the re
 | india-network.js (?v=20261121-4) | 76280 | 51eccf7277eaef536d7aec7f5e8a080b79faa42e19eb3f57755348b9d539b45a |
 | guided-record.js (?v=20261121-4) | 14073 | 6adf1a89fe9476c10b51e2036c530140ba059d5a888e2126b7cb2bf3dd2d3896 |
 | sahayak-widget.js | — | 404 (not deployed; only the CSS exists) |
-| assets/index-BfIyBlEu.js (main bundle) | not yet measured | referenced earlier in the audit; not listed as a script tag by the simple regex, needs a targeted fetch |
+| assets/index-BfIyBlEu.js (main bundle) | 633257 | 749fee31a27ad4f90856d11d30ec645e38e4d7a7d9e968362e89bc1656e12225 — captured by MK from the live site 2026-11-29; size+hash verified independently here (matches the audit). Loaded at runtime by persistence.js. |
 
 External runtime dependencies in index.html: Google Fonts, `manage.wix.com/.../site-script.js`, `cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js` (version pinned, no SRI hash).
 Note: `?v=` cache-busting suffixes are the deployed version stamps; the repo has none of these files (checked all branches).
+
+Source correspondence (heuristic, 2026-11-29): of 488 human-readable string literals in the live main bundle, 317 (65%) occur in the recovered source branch `lovable-wix-static-export`; the rest are library internals and copy added by the overlays (e.g. PMAY-U guideline text). So the recovered source is the same application lineage but is NOT proven byte-for-byte reproducible; the live bundle also contains features folded in from overlay scripts (GS-242). A reproducible build of the old bundle is not required for the rebuild and is not claimed.

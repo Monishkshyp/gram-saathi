@@ -8,7 +8,8 @@ export async function security(app: FastifyInstance, config: Config) {
     contentSecurityPolicy: { directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"],
-      objectSrc: ['blob:'], frameAncestors: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"],
+      objectSrc: ['blob:'], frameSrc: ["'self'", 'blob:'], // Chrome's built-in PDF viewer renders a blob: PDF in an internal frame; without frame-src it shows 'content blocked'
+      frameAncestors: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"],
     } },
     hsts: config.env === 'production' ? { maxAge: 15552000, includeSubDomains: true } : false,
     referrerPolicy: { policy: 'no-referrer' },

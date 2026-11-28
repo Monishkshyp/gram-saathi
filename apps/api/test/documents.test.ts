@@ -96,3 +96,15 @@ test('upload: if private storage fails, the client gets a generic error, no docu
   assert.equal(((await b.get(`/api/cases/${cid}/documents`)).json() as any).documents.length, 0);
   void caseId; await ctx.app.close(); await s2.app.close(); await ctx.db.close();
 });
+
+test('deleting a case also removes its stored files (no orphaned private documents)', async () => {
+  const mem = new (await import('../src/storage/storage.ts')).MemoryStorage();
+  const ctx = await makeApp({ uploadMaxBytes: 4096, storage: mem } as any); const a = await signup(ctx, 'del@example.test');
+  const cid = ((await a.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any).id as string;
+  assert.equal((await upload(a, cid, PDF)).statusCode, 201); assert.equal((await upload(a, cid, PDF)).statusCode, 201);
+  const keys = () => [...((mem as any).m?.keys?.() ?? (mem as any).store?.keys?.() ?? [])];
+  assert.equal(keys().length, 2);
+  const other = await signup(ctx, 'del2@example.test'); assert.equal((await other.del(`/api/cases/${cid}`)).statusCode, 404); assert.equal(keys().length, 2, 'a stranger deleting must not touch files');
+  assert.equal((await a.del(`/api/cases/${cid}`)).statusCode, 204); assert.equal(keys().length, 0);
+  await ctx.app.close(); await ctx.db.close();
+});

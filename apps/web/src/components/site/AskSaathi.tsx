@@ -101,6 +101,11 @@ export function AskSaathi() {
   }, [open, ready, caseId]);
 
   useEffect(() => {
+    // a different case has its own conversations: never show one case's chat in another
+    abortRef.current?.abort(); setMsgs([]); setConvId(null); setError(null); loadedFor.current = null;
+  }, [caseId]);
+
+  useEffect(() => {
     // signing out or switching accounts must never leave another person's chat on screen
     if (!account) { abortRef.current?.abort(); setMsgs([]); setConvId(null); loadedFor.current = null; setError(null); }
   }, [account]);

@@ -139,6 +139,6 @@ test('with a web build present the server boots (single not-found handler), serv
   const home = await ctx.app.inject({ method: 'GET', url: '/' }); assert.equal(home.statusCode, 200); assert.match(home.body, /spa/);
   const deep = await ctx.app.inject({ method: 'GET', url: '/some/page' }); assert.equal(deep.statusCode, 200); assert.match(deep.body, /spa/);
   const api = await ctx.app.inject({ method: 'GET', url: '/api/nope' }); assert.equal(api.statusCode, 404); assert.equal(api.json().error, 'not_found');
-  assert.match(String(home.headers['content-security-policy']), /object-src blob:/);
+  assert.match(String(home.headers['content-security-policy']), /object-src blob:/); assert.match(String(home.headers['content-security-policy']), /frame-src 'self' blob:/);
   await ctx.app.close(); await ctx.db.close(); fs.rmSync(dir, { recursive: true });
 });

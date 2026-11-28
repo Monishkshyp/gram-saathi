@@ -1,3 +1,4 @@
+import type { BlobStorage } from '../../storage/storage.ts';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from 'typebox';
 import type { Database } from '../../db/types.ts';
@@ -13,7 +14,7 @@ const lit = <T extends readonly string[]>(xs: T) => Type.Union(xs.map(x => Type.
 const CASE_COLS = 'id, owner_id, name, status, primary_language, jurisdiction_state, applicant_name, applicant_id_name, applicant_relation, applicant_phone, owner_deceased, deceased_name, death_date, version, created_at, updated_at';
 const FAM_COLS = 'id, case_id, parent_id, name, relation, alive, away, doc_status, claimant, phone';
 
-export const caseRoutes = (db: Database, session: SessionApi): FastifyPluginAsyncTypebox => async (app) => {
+export const caseRoutes = (db: Database, session: SessionApi, storage?: BlobStorage): FastifyPluginAsyncTypebox => async (app) => {
   app.addHook('preHandler', session.needAuth);
   const as = <T>(req: any, fn: Parameters<Database['asUser']>[1]) => db.asUser({ sub: req.user.id, email: req.user.email }, fn as any) as Promise<T>;
 
@@ -55,9 +56,17 @@ export const caseRoutes = (db: Database, session: SessionApi): FastifyPluginAsyn
   });
 
   app.delete('/:id', { schema: { params: Id } }, async (req, reply) => {
-    const n = await as<number>(req, async q => (await q.query('delete from public.cases where id = $1 and owner_id = $2', [req.params.id, req.user!.id])).rowCount ?? 0);
+    // Collect the private files first (RLS: only the owner's case), delete the rows, then remove the files so no document outlives its case.
+    const { n, keys } = await as<{ n: number; keys: string[] }>(req, async q => {
+      const keys = (await q.query('select d.storage_key from public.documents d join public.cases c on c.id = d.case_id where c.id = $1 and c.owner_id = $2', [req.params.id, req.user!.id])).rows.map((r: any) => r.storage_key as string);
+      const n = (await q.query('delete from public.cases where id = $1 and owner_id = $2', [req.params.id, req.user!.id])).rowCount ?? 0;
+      return { n, keys };
+    });
     if (!n) throw notFound();
-    await audit(db, { actor: req.user!.id }, 'case.delete', { caseId: req.params.id });
+    let failed = 0;
+    if (storage) for (const k of keys) await storage.delete(k).catch(() => { failed++; });
+    await audit(db, { actor: req.user!.id }, 'case.delete', { caseId: req.params.id, files: keys.length, filesNotRemoved: failed });
+    if (failed) req.log.error({ caseId: req.params.id, failed }, 'case deleted but some stored files could not be removed');
     return reply.code(204).send();
   });
 
