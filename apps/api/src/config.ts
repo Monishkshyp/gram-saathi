@@ -17,6 +17,9 @@ export interface Config {
   dataDir: string;
   supabaseUrl?: string;
   supabasePublishableKey?: string;
+  /** Server-only. Used for private Storage; never sent to the browser, never in a URL. */
+  supabaseSecretKey?: string;
+  storageBucket: string;
   /** Public origin of the app, e.g. https://gram-saathi-staging.onrender.com. Used for CSRF/Origin checks and mail links. */
   publicOrigin: string;
   /** Number of reverse-proxy hops to trust for client IP (0 = none). */
@@ -66,7 +69,8 @@ export function loadConfig(over: Partial<Config> = {}): Config {
   if (prod && !databaseUrl) need('DATABASE_URL');
   const supabaseUrl = over.supabaseUrl ?? (process.env.SUPABASE_URL || undefined);
   const supabasePublishableKey = over.supabasePublishableKey ?? (process.env.SUPABASE_PUBLISHABLE_KEY || undefined);
-  if (prod) { if (!supabaseUrl) need('SUPABASE_URL'); if (!supabasePublishableKey) need('SUPABASE_PUBLISHABLE_KEY'); }
+  const supabaseSecretKey = over.supabaseSecretKey ?? (process.env.SUPABASE_SECRET_KEY || undefined);
+  if (prod) { if (!supabaseUrl) need('SUPABASE_URL'); if (!supabasePublishableKey) need('SUPABASE_PUBLISHABLE_KEY'); if (!supabaseSecretKey) need('SUPABASE_SECRET_KEY'); } // Render's disk is ephemeral: production must use private Supabase Storage
   if (missing.length) throw new Error(`Missing required environment variables: ${[...new Set(missing)].join(', ')}`);
   if (prod && !publicOrigin.startsWith('https://')) throw new Error('PUBLIC_ORIGIN must be https:// in production');
   if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) && prod) throw new Error('SUPABASE_URL must look like https://<ref>.supabase.co');
@@ -85,7 +89,7 @@ export function loadConfig(over: Partial<Config> = {}): Config {
   return {
     env, port, host: process.env.HOST ?? '0.0.0.0', databaseUrl,
     migrationDatabaseUrl: process.env.MIGRATION_DATABASE_URL || undefined,
-    dbPoolMax: int('DB_POOL_MAX', 10, 1, 50), dataDir, supabaseUrl, supabasePublishableKey,
+    dbPoolMax: int('DB_POOL_MAX', 10, 1, 50), dataDir, supabaseUrl, supabasePublishableKey, supabaseSecretKey, storageBucket: process.env.STORAGE_BUCKET || 'case-documents',
     publicOrigin: publicOrigin.replace(/\/$/, ''),
     trustProxyHops: int('TRUST_PROXY_HOPS', prod ? 1 : 0, 0, 5),
     secret: secret!, cookieSecure: prod, webDist: fs.existsSync(webDist) ? webDist : undefined,

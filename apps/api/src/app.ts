@@ -14,7 +14,7 @@ import { caseRoutes } from './modules/cases/routes.ts';
 import { documentRoutes } from './modules/documents/routes.ts';
 import { GeminiProvider, NullProvider, OpenAIProvider, type AiProvider } from './ai/provider.ts';
 import { chatRoutes, confirmRoutes, consentRoutes, extractionRoutes } from './modules/ai/routes.ts';
-import { LocalStorage, type BlobStorage } from './storage/storage.ts';
+import { LocalStorage, SupabaseStorage, type BlobStorage } from './storage/storage.ts';
 import { healthRoutes } from './modules/health/routes.ts';
 import type { JSONWebKeySet } from 'jose';
 
@@ -50,7 +50,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return { id: req.user!.id, email: req.user!.email, profile: p ?? null };
     });
     await s.register(caseRoutes(db, session), { prefix: '/cases' });
-    const storage = deps.storage ?? new LocalStorage(`${config.dataDir}/blobs`);
+    const storage = deps.storage ?? (config.supabaseUrl && config.supabaseSecretKey ? new SupabaseStorage(config.supabaseUrl, config.supabaseSecretKey, config.storageBucket) : new LocalStorage(`${config.dataDir}/blobs`));
     const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? makeProvider(config) };
     await s.register(consentRoutes(ai), { prefix: '/consents' });
     await s.register(extractionRoutes(ai), { prefix: '/cases/:id/documents' });

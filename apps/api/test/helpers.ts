@@ -53,13 +53,13 @@ export async function sharedDb(): Promise<PgliteDatabase> {
   return { ...db, close: async () => {} };
 }
 
-export async function makeApp(over: Partial<Config> & { extend?: (app: any) => void; aiProvider?: any } = {}) {
-  const { extend: _e, aiProvider: _p, ...cfgOver } = over;
+export async function makeApp(over: Partial<Config> & { extend?: (app: any) => void; aiProvider?: any; storage?: any } = {}) {
+  const { extend: _e, aiProvider: _p, storage: _s, ...cfgOver } = over;
   const config = loadConfig({ env: 'test', supabaseUrl: SUPA, supabasePublishableKey: 'sb_publishable_test', publicOrigin: ORIGIN, secret: 'x'.repeat(40), trustProxyHops: 0, ...cfgOver });
   const db = await sharedDb();
   const { privateKey, jwks } = await testKeys();
   const provider = fakeProvider(db, privateKey);
-  const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any, storage: new MemoryStorage(), aiProvider: over.aiProvider });
+  const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any, storage: over.storage ?? new MemoryStorage(), aiProvider: over.aiProvider });
   await app.ready();
   return { app, db, provider, key: privateKey, config };
 }

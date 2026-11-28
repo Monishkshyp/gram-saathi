@@ -42,7 +42,7 @@ export const documentRoutes = (o: { db: Database; session: SessionApi; storage: 
     const kind = f.kind ?? 'other'; if (!KINDS.includes(kind)) throw badRequest('Unknown document kind.');
     const title = (f.title ?? '').trim().slice(0, 300) || 'Untitled document';
     const docId = crypto.randomUUID(), key = `${caseId}/${docId}`, sha = crypto.createHash('sha256').update(data).digest('hex');
-    await storage.put(key, data);
+    await storage.put(key, data, mime);
     try {
       const row = await as(req, async q => (await q.query(
         `insert into public.documents(id, case_id, uploaded_by, title, kind, storage_key, mime_type, byte_size, sha256) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLS}`,

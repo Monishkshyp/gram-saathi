@@ -65,3 +65,34 @@ test('unauthenticated and CSRF-less uploads are refused; delete removes row and 
   const anon = await ctx.app.inject({ method: 'GET', url: `/api/cases/${caseId}/documents` }); assert.equal(anon.statusCode, 401);
   await ctx.app.close(); await ctx.db.close();
 });
+
+import { SupabaseStorage } from '../src/storage/storage.ts';
+const K = '11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222';
+test('SupabaseStorage: secret key only in apikey header (never URL/Authorization), fixed private paths, no leaks, bad keys refused', async () => {
+  const seen: any[] = [];
+  const mk = (res: () => Response) => new SupabaseStorage('https://p.supabase.co', 'sb_secret_TOPSECRET', 'case-documents', (async (url: any, init: any) => { seen.push({ url: String(url), init }); return res(); }) as any);
+  const st = mk(() => new Response('{}', { status: 200 }));
+  await st.put(K, Buffer.from('abc'), 'application/pdf'); await st.get(K); await st.delete(K);
+  assert.deepEqual(seen.map(s => [s.init.method, s.url]), [['POST', `https://p.supabase.co/storage/v1/object/case-documents/${K}`], ['GET', `https://p.supabase.co/storage/v1/object/authenticated/case-documents/${K}`], ['DELETE', `https://p.supabase.co/storage/v1/object/case-documents/${K}`]]);
+  for (const s of seen) { assert.equal(s.init.headers.apikey, 'sb_secret_TOPSECRET'); assert.ok(!('authorization' in s.init.headers) && !('Authorization' in s.init.headers)); assert.doesNotMatch(s.url, /TOPSECRET|public/); }
+  assert.equal(seen[0].init.headers['content-type'], 'application/pdf'); assert.equal(seen[0].init.headers['x-upsert'], 'false');
+  for (const bad of ['../etc/passwd', `${K}/../x`, 'a/b', `${K}?x=1`, '']) { await assert.rejects(st.get(bad), /invalid storage key/); await assert.rejects(st.put(bad, Buffer.from('x')), /invalid storage key/); await assert.rejects(st.delete(bad), /invalid storage key/); }
+  assert.equal(await mk(() => new Response('{"message":"not found"}', { status: 404 })).get(K), null);
+  const bad = mk(() => new Response('{"error":"leak sb_secret_TOPSECRET user doc"}', { status: 500 }));
+  for (const f of [() => bad.put(K, Buffer.from('x')), () => bad.get(K), () => bad.delete(K)]) await assert.rejects(f(), (e: any) => !/TOPSECRET|leak|user doc/.test(e.message));
+  await assert.rejects(new SupabaseStorage('https://p.supabase.co', 'sb_secret_TOPSECRET', 'b', (async () => { throw new Error('ECONNRESET sb_secret_TOPSECRET'); }) as any).get(K), (e: any) => !/TOPSECRET/.test(e.message));
+});
+
+test('upload: if private storage fails, the client gets a generic error, no document row exists and nothing leaks', async () => {
+  const ctx = await makeApp({ uploadMaxBytes: 4096 }); const a = await signup(ctx, 'a@example.test');
+  const st = new SupabaseStorage('https://p.supabase.co', 'sb_secret_TOPSECRET', 'case-documents', (async () => new Response('boom sb_secret_TOPSECRET', { status: 503 })) as any);
+  const { buildApp } = await import('../src/app.ts'); const { testKeys } = await import('./helpers.ts');
+  void buildApp; void testKeys; // storage is injected through makeApp's default; emulate by swapping the memory store's put
+  const caseId = ((await a.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any).id as string;
+  (ctx as any).storageOverride = st;
+  const s2 = await makeApp({ uploadMaxBytes: 4096, storage: st } as any); const b = await signup(s2, 'b@example.test');
+  const cid = ((await b.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any).id as string;
+  const r = await upload(b, cid, PDF); assert.equal(r.statusCode, 500); assert.doesNotMatch(r.body, /TOPSECRET|boom|storage/i);
+  assert.equal(((await b.get(`/api/cases/${cid}/documents`)).json() as any).documents.length, 0);
+  void caseId; await ctx.app.close(); await s2.app.close(); await ctx.db.close();
+});
