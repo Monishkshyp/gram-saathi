@@ -12,7 +12,7 @@ class Client {
   jar = new Map(); flags = {};
   async req(method, path, { json, body, headers = {} } = {}) {
     const h = { ...headers }; if (this.jar.size) h.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join('; ');
-    if (method !== 'GET') { h.origin = base; if (this.jar.has('gs_csrf')) h['x-csrf-token'] = this.jar.get('gs_csrf'); }
+    if (method !== 'GET') { h.origin = base; if (this.jar.has('gs_csrf') && !('x-csrf-token' in h)) h['x-csrf-token'] = this.jar.get('gs_csrf'); } // never override a header the caller set on purpose
     if (json !== undefined) h['content-type'] = 'application/json';
     const res = await fetch(base + path, { method, headers: h, body: json !== undefined ? JSON.stringify(json) : body, redirect: 'manual' });
     for (const c of res.headers.getSetCookie()) { const [kv, ...attrs] = c.split(';'); const i = kv.indexOf('='); const k = kv.slice(0, i), v = kv.slice(i + 1); this.flags[k] = attrs.join(';'); if (v === '' || /max-age=0/i.test(c)) this.jar.delete(k); else this.jar.set(k, v); }
@@ -35,7 +35,9 @@ r = await a.req('GET', '/api/me'); row(r.status === 200 && !!r.data?.profile?.id
 r = await a.req('POST', '/api/cases', { json: { name: 'Smoke test (synthetic)', jurisdictionState: 'HR' } }); row(r.status === 201, 'create case', `got ${r.status} ${r.data?.error ?? ''}`);
 const id = r.data?.id; if (!id) process.exit(1);
 try {
-  r = await a.req('POST', '/api/cases', { json: { name: 'x', jurisdictionState: 'HR' }, headers: { 'x-csrf-token': 'forged' } }); row(r.status === 403, 'forged CSRF token refused');
+  r = await a.req('POST', '/api/cases', { json: { name: 'x', jurisdictionState: 'HR' }, headers: { 'x-csrf-token': 'forged' } }); row(r.status === 403, 'forged CSRF token refused', `got ${r.status}`);
+  r = await a.req('POST', '/api/cases', { json: { name: 'x', jurisdictionState: 'HR' }, headers: { 'x-csrf-token': a.jar.get('gs_csrf') + 'x' } }); row(r.status === 403, 'tampered CSRF token refused', `got ${r.status}`);
+  { const saved = a.jar.get('gs_csrf'); a.jar.delete('gs_csrf'); r = await a.req('POST', '/api/cases', { json: { name: 'x', jurisdictionState: 'HR' } }); row(r.status === 403, 'missing CSRF token refused', `got ${r.status}`); a.jar.set('gs_csrf', saved); }
   r = await a.req('PUT', `/api/cases/${id}/land/village`, { json: { value: 'Testpur', source: 'self' } }); row(r.status === 200, 'save land field');
   r = await a.req('GET', `/api/cases/${id}/land`); row(r.data?.fields?.[0]?.value === 'Testpur', 'read land field back');
   const fd = new FormData(); fd.set('kind', 'other'); fd.set('title', 'Synthetic'); fd.set('file', new Blob([PNG], { type: 'image/png' }), 's.png');

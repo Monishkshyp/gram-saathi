@@ -117,3 +117,17 @@ test('security headers present; unknown API route is JSON 404', async () => {
   const n = await ctx.app.inject({ method: 'GET', url: '/api/nope' }); assert.equal(n.statusCode, 404); assert.equal(n.json().error, 'not_found');
   void ORIGIN; await ctx.app.close(); await ctx.db.close();
 });
+
+test('regression: forged/tampered/missing CSRF header is refused even though a valid csrf COOKIE and session are present, and the helper really sends what it is told', async () => {
+  const seen: Array<string | undefined> = [];
+  const ctx = await makeApp({ extend: (a: any) => a.addHook('onRequest', async (r: any) => { if (r.method === 'POST' && r.url === '/api/cases') seen.push(r.headers['x-csrf-token']); }) });
+  const c = await signup(ctx, 'a@example.test'); const good = c.jar.get('gs_csrf')!; const body = { name: 'n', jurisdictionState: 'HR' };
+  const forged = await c.post('/api/cases', body, { headers: { 'x-csrf-token': 'forged' } });
+  const tampered = await c.post('/api/cases', body, { headers: { 'x-csrf-token': good + 'x' } });
+  const missing = await c.post('/api/cases', body, { noCsrf: true });
+  assert.deepEqual(seen, ['forged', good + 'x', undefined], 'helper must transmit the deliberate header unchanged (guards against the helper masking this test)');
+  assert.deepEqual([forged.statusCode, tampered.statusCode, missing.statusCode], [403, 403, 403]);
+  assert.equal(((await c.get('/api/cases')).json() as any).cases.length, 0, 'no case was created by the refused requests');
+  assert.equal((await c.post('/api/cases', body)).statusCode, 201);
+  await ctx.app.close(); await ctx.db.close();
+});
