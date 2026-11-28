@@ -28,7 +28,7 @@ Scope: all 71 issues open at 04:49 IST, checked against the code at `main` (CI g
 3. **Cost exposure (#2).** Per-user AI quotas exist; there is no global daily cap while sign-up is open.
 4. **Auth/security gaps.** Leaked-password protection is DISABLED on the new Supabase project (advisor WARN) although D-1 claimed otherwise - corrected (#3). Staging TRUST_PROXY_HOPS was wrong (1) and is now 3 (found and fixed today; evidence in #29).
 5. **Privacy.** Case deletion removes rows and private files (tested). Missing: account deletion, retention/purge, a non-identifying audit tombstone (#52).
-6. **Languages/accessibility.** 12 languages are offered but only navigation labels are translated into 10 of them; in-screen text is English+Hindi; no native review (#59). No accessibility scan has ever been run (#58).
+6. **Languages/accessibility.** 12 languages are offered but only navigation labels are translated into the 10 non-English, non-Hindi languages; in-screen text is English+Hindi; no native review (#59). No accessibility scan has ever been run (#58).
 7. **Legacy overlays.** Only Document Rescue was ported. The India state map and the guided record review from the live site are missing (#66).
 8. **Demo readiness.** No demo accounts/reset script (#44, #41), no claims table (#12), no script/recording (#13), no cold-start plan (#5), no real-staging journey run (#11).
 9. **Docs promised by #23** (ARCHITECTURE, DATABASE, API_REFERENCE, SECURITY, AUTHENTICATION, DEPLOYMENT) do not exist; `npm run db:seed` is not implemented (#21).
