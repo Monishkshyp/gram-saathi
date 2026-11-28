@@ -40,11 +40,23 @@ export function fakeProvider(db: PgliteDatabase, key: CryptoKey): AuthProvider &
   };
 }
 
+/** One migrated PGlite per test process, emptied between tests. Creating/destroying many WebAssembly instances crashes V8 (Node 24.22.3) intermittently. */
+let shared: Promise<PgliteDatabase> | undefined;
+export async function sharedDb(): Promise<PgliteDatabase> {
+  shared ??= (async () => {
+    const db = await openPgliteDatabase();
+    await migrate({ exec: s => db.lite.exec(s).then(() => {}), query: (s, p) => db.lite.query(s, p as any[]) }, { localShim: true });
+    return db;
+  })();
+  const db = await shared;
+  await db.lite.exec('truncate auth.users, public.rate_limits, public.audit_log, public.ai_usage restart identity cascade');
+  return { ...db, close: async () => {} };
+}
+
 export async function makeApp(over: Partial<Config> & { extend?: (app: any) => void } = {}) {
   const { extend: _e, ...cfgOver } = over;
   const config = loadConfig({ env: 'test', supabaseUrl: SUPA, supabasePublishableKey: 'sb_publishable_test', publicOrigin: ORIGIN, secret: 'x'.repeat(40), trustProxyHops: 0, ...cfgOver });
-  const db = await openPgliteDatabase();
-  await migrate({ exec: s => db.lite.exec(s).then(() => {}), query: (s, p) => db.lite.query(s, p as any[]) }, { localShim: true });
+  const db = await sharedDb();
   const { privateKey, jwks } = await testKeys();
   const provider = fakeProvider(db, privateKey);
   const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any, storage: new MemoryStorage() });

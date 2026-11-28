@@ -1,11 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openPgliteDatabase } from '../src/db/pglite.ts';
-import { migrate } from '../src/db/migrate.ts';
+import { sharedDb } from './helpers.ts';
 
 async function fresh() {
-  const db = await openPgliteDatabase();
-  await migrate({ exec: s => db.lite.exec(s).then(() => {}), query: (s, p) => db.lite.query(s, p as any[]) }, { localShim: true });
+  const db = await sharedDb();
   const A = crypto.randomUUID(), B = crypto.randomUUID();
   for (const [id, e] of [[A, 'a@x.test'], [B, 'b@x.test']]) await db.lite.query('insert into auth.users(id,email) values ($1,$2)', [id, e]);
   return { db, A, B };
@@ -65,6 +63,7 @@ test('default privileges: a table created after migrations is NOT auto-granted t
   const { db } = await fresh();
   await db.lite.exec('create table public.created_later (id int)');
   const g = (await db.lite.query<any>("select grantee, privilege_type from information_schema.role_table_grants where table_name='created_later' and grantee in ('anon','authenticated','gs_api','public')")).rows;
+  await db.lite.exec('drop table public.created_later');
   assert.deepEqual(g, []);
   await db.close();
 });
