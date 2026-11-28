@@ -23,6 +23,7 @@ export async function security(app: FastifyInstance, config: Config) {
   });
   app.setErrorHandler((err: any, req, reply) => {
     if (err instanceof AppError) {
+      if (typeof (err as any).retryAfterSec === 'number') reply.header('retry-after', String((err as any).retryAfterSec));
       return reply.code(err.status).send({ error: err.code, message: err.message, requestId: req.id });
     }
     if (err.validation) return reply.code(400).send({ error: 'invalid_request', message: 'Request did not match the expected format.', requestId: req.id });

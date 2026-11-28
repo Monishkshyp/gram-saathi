@@ -12,11 +12,13 @@ import { security } from './plugins/security.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { caseRoutes } from './modules/cases/routes.ts';
 import { documentRoutes } from './modules/documents/routes.ts';
+import { GeminiProvider, NullProvider, type AiProvider } from './ai/provider.ts';
+import { chatRoutes, confirmRoutes, consentRoutes, extractionRoutes } from './modules/ai/routes.ts';
 import { LocalStorage, type BlobStorage } from './storage/storage.ts';
 import { healthRoutes } from './modules/health/routes.ts';
 import type { JSONWebKeySet } from 'jose';
 
-export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; extend?: (app: FastifyInstance) => void }
+export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; extend?: (app: FastifyInstance) => void }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
@@ -43,6 +45,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     });
     await s.register(caseRoutes(db, session), { prefix: '/cases' });
     const storage = deps.storage ?? new LocalStorage(`${config.dataDir}/blobs`);
+    const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? (config.aiProvider === 'gemini' ? new GeminiProvider(config.aiApiKey!, config.aiModel) : new NullProvider()) };
+    await s.register(consentRoutes(ai), { prefix: '/consents' });
+    await s.register(extractionRoutes(ai), { prefix: '/cases/:id/documents' });
+    await s.register(confirmRoutes(ai), { prefix: '/cases/:id/extractions' });
+    await s.register(chatRoutes(ai), { prefix: '/cases/:id' });
     await s.register(documentRoutes({ db, session, storage, limiter, maxBytes: config.uploadMaxBytes }), { prefix: '/cases/:id/documents' });
   }, { prefix: '/api' });
 

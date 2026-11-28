@@ -26,6 +26,12 @@ export interface Config {
   webDist?: string;
   uploadMaxBytes: number;
   allowPrivilegedDbRole: boolean;
+  /** 'none' (default) or 'gemini'. With 'none', chat degrades to a local fallback and scans are unavailable. */
+  aiProvider: 'none' | 'gemini';
+  aiModel: string;
+  aiApiKey?: string;
+  aiChatDailyLimit: number;
+  aiScanDailyLimit: number;
 }
 
 function int(name: string, fallback: number, min: number, max: number): number {
@@ -65,6 +71,11 @@ export function loadConfig(over: Partial<Config> = {}): Config {
   if (prod && !publicOrigin.startsWith('https://')) throw new Error('PUBLIC_ORIGIN must be https:// in production');
   if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) && prod) throw new Error('SUPABASE_URL must look like https://<ref>.supabase.co');
 
+  const aiProvider = (over.aiProvider ?? process.env.AI_PROVIDER ?? 'none') as Config['aiProvider'];
+  if (!['none', 'gemini'].includes(aiProvider)) throw new Error('AI_PROVIDER must be none or gemini');
+  const aiApiKey = over.aiApiKey ?? (process.env.GEMINI_API_KEY || undefined);
+  if (aiProvider === 'gemini' && !aiApiKey) throw new Error('GEMINI_API_KEY is required when AI_PROVIDER=gemini');
+
   const webDist = path.join(ROOT, 'apps/web/dist');
   return {
     env, port, host: process.env.HOST ?? '0.0.0.0', databaseUrl,
@@ -74,6 +85,8 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     trustProxyHops: int('TRUST_PROXY_HOPS', prod ? 1 : 0, 0, 5),
     secret: secret!, cookieSecure: prod, webDist: fs.existsSync(webDist) ? webDist : undefined,
     uploadMaxBytes: int('UPLOAD_MAX_BYTES', 10 * 1024 * 1024, 1024, 25 * 1024 * 1024),
+    aiProvider, aiModel: process.env.AI_MODEL || 'gemini-2.5-flash', aiApiKey,
+    aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200),
     allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
     ...over,
   };
