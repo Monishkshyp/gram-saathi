@@ -29,6 +29,8 @@ type Store = {
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, fullName: string) => Promise<{ verified: boolean }>;
   signOut: () => Promise<void>;
+  /** Irreversible. The server re-checks the password and erases the account and all its data; then local state is cleared. */
+  deleteAccount: (password: string) => Promise<void>;
   refreshDocs: () => Promise<void>;
   reloadLand: () => Promise<void>;
   ai: AiConsent;
@@ -297,6 +299,11 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     reset();
   }, [flush, reset]);
 
+  const deleteAccount = useCallback(async (password: string) => {
+    await api("POST", "/api/account/delete", { password, confirm: "DELETE" });
+    reset();
+  }, [reset]);
+
   const startGuest = useCallback(() => {
     const s = sampleCase();
     latest.current = s;
@@ -366,8 +373,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   }, [adopt, settle, cases]);
 
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
-    [mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang],
+    () => ({ ready: mode !== "loading", mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
+    [mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

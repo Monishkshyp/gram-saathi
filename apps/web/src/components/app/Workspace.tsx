@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertTriangle, ArrowRight, LogOut } from "lucide-react";
 import { AppLink, type Tab } from "@/components/nav";
 import { detectIssues } from "@/lib/case/issues";
@@ -8,6 +9,7 @@ import type { StateCode } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./ui";
 import { CaseSwitcher } from "./CaseSwitcher";
+import { AccountPanel } from "./AccountPanel";
 import { ScanModule } from "./modules/Scan";
 import { FamilyModule } from "./modules/Family";
 import { IssuesModule } from "./modules/Issues";
@@ -34,6 +36,7 @@ const SCREENS: Record<ModuleId, () => React.JSX.Element> = {
 
 export function Workspace({ tab }: { tab: Tab }) {
   const { ready, mode, user, c, update, t, lang, signOut, saveState, retrySave } = useCase();
+  const [showAccount, setShowAccount] = useState(false);
   if (!ready) return <div className="min-h-screen" />;
   if (!user)
     return (
@@ -85,6 +88,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               ))}
             </select>
             <LanguageSelect />
+            {mode === "account" && <button onClick={() => setShowAccount((v) => !v)} aria-expanded={showAccount} data-testid="account-toggle" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-sm">{lang === "hi" ? "खाता और गोपनीयता" : "Account and privacy"}</button>}
             <button onClick={() => void signOut()} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><LogOut className="h-3.5 w-3.5" /> {t("logout")}</button>
           </div>
         </div>
@@ -95,6 +99,7 @@ export function Workspace({ tab }: { tab: Tab }) {
           </p>
         )}
 
+        {showAccount && mode === "account" && <AccountPanel onClose={() => setShowAccount(false)} />}
         <CaseSwitcher />
         <PageHead
           kicker={`${STATES[c.jurisdiction].recordName} · ${t("progress")} ${pct}%`}

@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
     "migrate": "node --env-file-if-exists=../../.env --import tsx src/cli.ts migrate",
     "seed": "tsx src/cli.ts seed",
+    "retention": "node --env-file-if-exists=../../.env --import tsx src/cli.ts retention",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts"
   },

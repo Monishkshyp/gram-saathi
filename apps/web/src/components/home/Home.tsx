@@ -261,7 +261,7 @@ export function Home() {
       <footer className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-5 py-10 text-sm text-muted-foreground md:px-8">
         <span className="font-display text-lg font-bold text-foreground">GramSaathi</span>
         <span>Prepares the case. Decisions stay with the authorities and the family.</span>
-        <span>© 2026</span>
+        <span><a href="/privacy" className="underline">Privacy</a> · © 2026</span>
       </footer>
     </div>
   );

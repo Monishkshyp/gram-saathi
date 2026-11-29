@@ -18,10 +18,14 @@ export function createSession(opts: SessionOptions) {
   const keys = opts.jwks ? createLocalJWKSet(opts.jwks)
     : createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`), { cooldownDuration: 30_000, cacheMaxAge: 600_000 });
 
+  // Accounts erased by this process: their (still unexpired) tokens are refused immediately. Memory only; the data is gone either way, so another instance at worst answers with an error until the token expires.
+  const revoked = new Map<string, number>();
+  const revoke = (sub: string) => { const now = Date.now(); for (const [k, t] of revoked) if (t < now) revoked.delete(k); revoked.set(sub, now + 2 * 60 * 60 * 1000); };
   async function verify(token: string): Promise<AuthUser | null> {
     try {
       const { payload } = await jwtVerify(token, keys, { issuer, audience: 'authenticated', algorithms: ['ES256', 'RS256'], clockTolerance: 5 });
       if (typeof payload.sub !== 'string' || !UUID_RE.test(payload.sub) || payload.role !== 'authenticated') return null;
+      if (revoked.has(payload.sub)) return null;
       return { id: payload.sub, email: typeof payload.email === 'string' ? payload.email : undefined };
     } catch { return null; }
   }
@@ -54,6 +58,6 @@ export function createSession(opts: SessionOptions) {
       if (typeof h !== 'string' || h !== req.cookies[CSRF] || !csrfValid(u.id, h)) throw forbidden('Missing or invalid CSRF token', 'csrf');
     }
   };
-  return { verify, authenticate, needAuth, setSession, clear, newCsrf, csrfValid, issuer };
+  return { verify, authenticate, needAuth, setSession, clear, newCsrf, csrfValid, issuer, revoke };
 }
 export type SessionApi = ReturnType<typeof createSession>;

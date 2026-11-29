@@ -146,6 +146,33 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   const p3 = await c2.newPage(); await p3.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`); await p3.waitForSelector('[data-testid=auth-invalid]'); ok(p3.url().endsWith('/auth/invalid'), 'reused/expired link shows a clear "did not work" screen');
   await c2.close();
 }
+
+// --- Privacy page + irreversible account deletion (a disposable synthetic account created just for this check)
+{
+  const c4 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p4 = await c4.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'erase@example.test', pw = 'erase password 123';
+  await p4.goto(base + '/privacy'); await p4.waitForSelector('[data-testid=privacy-page]'); ok(/keep|retention/i.test(await p4.locator('h1').innerText()) && /until you delete them/i.test(await p4.locator('main').innerText()), 'public privacy page states storage, retention and deletion');
+  await p4.goto(base + '/login'); await p4.getByRole('button', { name: /create an account/i }).click();
+  await p4.getByLabel(/your name/i).fill('Erase Person'); await p4.getByLabel(/^email/i).fill(email); await p4.getByLabel(/password/i).fill(pw);
+  await p4.getByRole('button', { name: /create account/i }).click(); await p4.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p4.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p4.waitForSelector('[data-testid=auth-verified]');
+  await p4.getByRole('button', { name: /continue to my case/i }).click(); await p4.waitForSelector('text=/^Overview$/');
+  await p4.getByTestId('account-toggle').click(); await p4.getByTestId('delete-account-open').click(); await p4.waitForSelector('[data-testid=delete-account-form]');
+  const del = p4.getByRole('button', { name: /delete my account permanently/i });
+  ok(await del.isDisabled(), 'delete button is disabled until password and DELETE are entered');
+  await p4.getByLabel(/your password/i).fill(pw); await p4.getByLabel(/type delete/i).fill('delete'); ok(await del.isDisabled(), 'lower-case "delete" does not enable it');
+  await p4.getByLabel(/type delete/i).fill('DELETE'); await p4.getByLabel(/your password/i).fill('not my password 1'); await del.click();
+  await p4.waitForSelector('[data-testid=delete-account-form] [role=alert]'); ok(/not correct/i.test(await p4.locator('[data-testid=delete-account-form] [role=alert]').innerText()), 'wrong password is refused and nothing is deleted');
+  ok((await p4.evaluate(async () => (await fetch('/api/cases')).status)) === 200, 'session still works after the refused attempt');
+  await p4.getByLabel(/your password/i).fill(pw); await del.click(); await p4.waitForSelector('[data-testid=account-deleted]');
+  ok(p4.url().endsWith('/account-deleted'), 'confirmation page shown after erasure');
+  ok((await p4.evaluate(async () => (await fetch('/api/cases')).status)) === 401, 'the session no longer works');
+  await p4.goto(base + '/login'); await p4.getByLabel(/^email/i).fill(email); await p4.getByLabel(/password/i).fill(pw); await p4.getByRole('button', { name: /^sign in/i }).click();
+  await p4.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await p4.locator('[role=alert]').innerText()), 'the erased account can no longer sign in');
+  await c4.close();
+}
 await browser.close();
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors'); if (csp.length) { failed++; console.log('CSP violations:\n' + csp.join('\n')); }
 process.exit(failed ? 1 : 0);
