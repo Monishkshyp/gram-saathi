@@ -283,7 +283,7 @@ export function ScanModule() {
                   <ProvBadge p={f.source} confidence={f.confidence} />
                 </div>
                 <div className="mt-1.5 flex gap-2">
-                  <input value={f.value} onChange={(e) => update((d) => ({ ...d, record: { ...d.record, [k]: { value: e.target.value, source: e.target.value ? "self" : "empty" } } }))} className="h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus:border-primary" />
+                  <input value={f.value} onChange={(e) => update((d) => ({ ...d, record: { ...d.record, [k]: { value: e.target.value, source: e.target.value ? "self" : "empty" } } }))} aria-label={labelFor(c.jurisdiction, k)} className="h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus:border-primary" />
                   {f.source === "extracted" && (
                     <button onClick={() => update((d) => ({ ...d, record: { ...d.record, [k]: { value: f.value, source: "confirmed" } } }))} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
                       <Check className="h-3.5 w-3.5" /> {L("Confirm", "पुष्टि")}

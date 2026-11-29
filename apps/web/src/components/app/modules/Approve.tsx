@@ -64,7 +64,7 @@ export function ApproveModule() {
       >
         {!ready && <p className="mb-3 rounded-xl bg-warn/15 px-3 py-2 text-sm">{L("Finish the checklist and every living member's consent to mark it approved. You can still print a draft.", "मंज़ूरी के लिए सूची और सबकी सहमति पूरी करें।")}</p>}
         <div className="print-area">
-          <pre className={cn("max-h-[520px] overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-background p-5 font-mono text-xs leading-relaxed print:max-h-none print:border-0")}>{packet}{ready ? `\n\nAPPROVED BY FAMILY: ${living.map((h) => h.name).join(", ")} · ${new Date().toLocaleDateString("en-IN")}` : "\n\nDRAFT — not yet approved by all family members"}</pre>
+          <pre tabIndex={0} aria-label="Document packet text" className={cn("max-h-[520px] overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-background p-5 font-mono text-xs leading-relaxed print:max-h-none print:border-0")}>{packet}{ready ? `\n\nAPPROVED BY FAMILY: ${living.map((h) => h.name).join(", ")} · ${new Date().toLocaleDateString("en-IN")}` : "\n\nDRAFT — not yet approved by all family members"}</pre>
         </div>
       </Panel>
       <Disclaimer>{L("The packet helps you at the office. It is not a legal document and does not prove ownership.", "पैकेट दफ़्तर में मदद के लिए है। यह कानूनी दस्तावेज़ नहीं है।")}</Disclaimer>

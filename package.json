@@ -25,5 +25,8 @@
   "engines": {
     "node": ">=22.12 <25",
     "npm": ">=10"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2"
   }
 }
