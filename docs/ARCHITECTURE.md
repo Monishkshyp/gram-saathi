@@ -22,7 +22,7 @@ Fastify API (apps/api)  ── GoTrue REST (server side only) ──►  Supabas
 - Deterministic logic is never delegated to the model. Sahayak only quotes `officialSources` (cited) and `verifiedCalculations`.
 - Auth: the browser never sees tokens. `gs_at`/`gs_rt` are HttpOnly; `gs_csrf` is a signed per-user token sent as `x-csrf-token`; Origin is checked on writes.
 - Email links (verify, recover) hit `/api/auth/callback?token_hash=&type=`, which exchanges the token server-side, sets cookies and redirects to fixed client routes `/auth/verified|reset|invalid`.
-- Documents: bytes go to a private bucket under `<user>/<case>/…`; every blob operation first proves ownership through an RLS-scoped row lookup; downloads are `attachment`; the PDF preview is rendered client-side with pdf.js from the in-memory file.
+- Documents: bytes go to a private bucket under `<case id>/<document id>`; every blob operation first proves ownership through an RLS-scoped row lookup; downloads are `attachment`; the PDF preview is rendered client-side with pdf.js from the in-memory file.
 - Limits: per-user minute/day limits and global daily AI caps are rows in `rate_limits` (atomic upsert), so they hold across restarts and instances.
 - Optimistic concurrency: cases and per-module inputs carry a `version`; stale writes get 409 `version_conflict`.
 

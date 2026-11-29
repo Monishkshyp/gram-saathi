@@ -11,7 +11,7 @@
 | Cross-user matrix (B cannot read/modify/delete A's data via any route) | Done, tested | `cases.test.ts`, `isolation.test.ts` |
 | Shared-device sign-out then sign-in as another user | Done, tested | `isolation.test.ts` |
 | Private storage, ownership check before every blob operation, case delete removes blobs | Done, tested (memory storage) | `documents.test.ts` |
-| Uploads: type sniffing, size limit; PDFs/images never executed | Done, tested | `documents.test.ts` |
+| Uploads: content sniffing (only PDF/JPEG/PNG/WebP accepted) and a size limit | Done, tested | `documents.test.ts` |
 | Consent before any AI use; withdrawal respected | Done, tested | `ai.test.ts` |
 | AI cost control: per-user quotas and global daily caps | Done, tested (concurrency, restart) | `ai.test.ts` |
 | Sahayak grounding: sources, refusal gate, figure checks | Done, tested; live-model eval needs MK (`npm run eval:sahayak`) | `grounding.test.ts` |
