@@ -51,6 +51,12 @@ export function isUnavailableResponse(res: Pick<Response, "status" | "headers">,
 export const unavailableError = () => new ApiError(0, "unavailable", "Cannot reach the server right now. It may be waking up (this can take about a minute) or your connection dropped. What you entered is kept on this screen.");
 
 async function send(method: string, path: string, body: unknown, opts: Opts, retry: boolean): Promise<Response> {
+  // Only non-secret expiry metadata is readable. Tokens remain HttpOnly.
+  const expiryCookie = document.cookie.split('; ').find(c => c.startsWith('gs_session_exp='));
+  const expiresAt = expiryCookie ? Number(decodeURIComponent(expiryCookie.slice('gs_session_exp='.length))) : NaN;
+  if (retry && !path.startsWith('/api/auth/') && Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt * 1000 - Date.now() <= 60_000) {
+    await refreshSession(); // concurrent requests share one renewal; the 401 fallback remains
+  }
   let res: Response;
   try {
     res = await fetch(path, {

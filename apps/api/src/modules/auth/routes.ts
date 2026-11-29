@@ -17,6 +17,7 @@ export interface AuthDeps { config: Config; db: Database; provider: AuthProvider
 
 export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app) => {
   const ipLimit = limitBy(d.limiter, { bucket: 'auth_ip', max: 30, windowSec: 600 }, r => r.ip);
+  const logoutLimit = limitBy(d.limiter, { bucket: 'logout_ip', max: 30, windowSec: 600 }, r => r.ip);
   const emailLimit = (bucket: string, max: number, windowSec: number) =>
     limitBy(d.limiter, { bucket, max, windowSec }, r => { const e = (r.body as any)?.email; return typeof e === 'string' ? hash(e) : undefined; });
   const generic = { ok: true, message: 'If the details are valid, the next step has been sent or completed.' };
@@ -41,7 +42,7 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/refresh', { preHandler: [ipLimit] }, async (req, reply) => {
+  app.post('/refresh', { preHandler: [ipLimit, d.session.needSessionCsrf] }, async (req, reply) => {
     const rt = req.cookies[RT]; if (!rt) throw unauthorized();
     const s = await d.provider.refresh(rt).catch(() => { d.session.clear(reply); throw unauthorized('Session expired', 'session_expired'); });
     const u = await d.session.verify(s.accessToken); if (!u) { d.session.clear(reply); throw unauthorized(); }
@@ -49,7 +50,7 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/logout', async (req, reply) => {
+  app.post('/logout', { preHandler: [logoutLimit, d.session.needSessionCsrf] }, async (req, reply) => {
     const t = req.cookies.gs_at;
     if (t) await d.provider.signOut(t).catch(() => {}); // best-effort revoke; cookies are cleared regardless
     d.session.clear(reply);
