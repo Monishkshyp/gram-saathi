@@ -34,7 +34,7 @@ The original website (Wix) and the original Render/Supabase projects are untouch
 The server refuses to start in production if a required value is missing or malformed (`hardening.test.ts`); the error names the variable, never the value. The server also warns at startup if the database role is not the restricted one.
 
 ## Migrations
-`MIGRATION_DATABASE_URL=… npm run db:migrate` from a trusted machine (not from the web service). It is idempotent. **Pending on staging Supabase: `0005_privacy_retention.sql`, `0006_revoke_sequence_grants.sql`.** Apply them, then deploy the code. Verify with `select name from public.schema_migrations` and the privilege queries in `migrations.test.ts`.
+`MIGRATION_DATABASE_URL=… npm run db:migrate` from a trusted machine (not from the web service). It is idempotent. **Pending on staging Supabase: `0005_privacy_retention.sql`, `0007_blob_deletion_guard.sql`, `0006_revoke_sequence_grants.sql`.** Apply them, then deploy the code. Verify with `select name from public.schema_migrations` and the privilege queries in `migrations.test.ts`.
 
 ## Cold starts (free plan)
 Render pauses an idle free service after about 15 minutes; the next request wakes it, which takes roughly a minute (Render's documented behaviour; the exact time on this service has not been measured). The web app copes by: retrying reads with back-off for about a minute; keeping unsaved edits on screen and re-trying the save automatically (about two minutes, then a manual "Retry"); showing a plain-language "server is waking" banner; and warning before the tab is closed with unsaved work. There is no browser-side copy of entries, so closing the tab during an outage loses unsaved edits (shown honestly in the UI).
@@ -48,7 +48,7 @@ Render pauses an idle free service after about 15 minutes; the next request wake
 Do not use paid plans, cron services or a second service to avoid the wait.
 
 ## Rollback
-Render keeps previous deploys: redeploy the previous one from the dashboard, or `git revert` on `staging`. Migrations are forward-only: roll back code, not schema (0005/0006 are additive or revoke-only and compatible with older code).
+Render keeps previous deploys: redeploy the previous one from the dashboard, or `git revert` on `staging`. Migrations are forward-only: roll back code, not schema (0005/0006/0007 are additive or revoke-only and compatible with older code).
 
 ## Operations
 - Logs: Render dashboard; request logs contain method, path (no query string), status, `requestId`; no cookies, tokens or bodies.
