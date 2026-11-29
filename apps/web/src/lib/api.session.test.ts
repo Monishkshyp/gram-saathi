@@ -49,3 +49,19 @@ it('retains one reactive renewal and retry when metadata is absent and the serve
   await api('GET', '/api/cases');
   expect(calls).toEqual(['/api/cases', '/api/auth/refresh', '/api/cases']);
 });
+
+it('a dropped connection during renewal is not treated as a sign-out; a refusal is', async () => {
+  const events: string[] = [];
+  window.addEventListener('gs:signed-out', () => events.push('signed-out'));
+  let mode: 'drop' | 'refuse' = 'drop';
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path === '/api/auth/refresh') { if (mode === 'drop') throw new TypeError('network'); return new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } }); }
+    return new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } });
+  }));
+  const { api } = await import('./api');
+  await expect(api('POST', '/api/cases', {})).rejects.toMatchObject({ code: 'unavailable' });
+  expect(events).toEqual([]);
+  mode = 'refuse';
+  await expect(api('POST', '/api/cases', {})).rejects.toMatchObject({ status: 401 });
+  expect(events).toEqual(['signed-out']);
+});

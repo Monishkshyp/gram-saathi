@@ -323,7 +323,17 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (modeRef.current === "account") {
       if (timer.current) { await new Promise<void>((res) => { flush(); chain.current.then(() => res()); }); }
-      await api("POST", "/api/auth/logout").catch(() => {});
+      let confirmed = false;
+      try {
+        confirmed = (await api<{ revoked?: boolean }>("POST", "/api/auth/logout"))?.revoked !== false;
+      } catch {
+        // The request failed, so this browser's cookies are still in place. Stay signed in and say so, rather than showing a signed-out screen that a reload would undo.
+        window.dispatchEvent(new CustomEvent("gs:notice", { detail: "signout-failed" }));
+        return;
+      }
+      reset();
+      if (!confirmed) window.dispatchEvent(new CustomEvent("gs:notice", { detail: "signout-unconfirmed" }));
+      return;
     }
     reset();
   }, [flush, reset]);

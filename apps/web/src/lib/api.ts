@@ -29,11 +29,13 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, data.error ?? "error", data.message ?? "Something went wrong. Please try again.", Number.isFinite(ra) && ra > 0 ? ra : undefined);
 }
 
-let refreshing: Promise<boolean> | null = null;
-async function refreshSession(): Promise<boolean> {
+/** ok: renewed. rejected: the server refused the session (sign in again). unavailable: nothing was learned (network, sleeping server, limits) so the person stays signed in. */
+type Renewal = "ok" | "rejected" | "unavailable";
+let refreshing: Promise<Renewal> | null = null;
+async function refreshSession(): Promise<Renewal> {
   refreshing ??= fetch("/api/auth/refresh", { method: "POST", headers: headersFor("POST", false) })
-    .then((r) => r.ok)
-    .catch(() => false)
+    .then((r): Renewal => (r.ok ? "ok" : r.status === 401 || r.status === 403 ? "rejected" : "unavailable"))
+    .catch((): Renewal => "unavailable")
     .finally(() => {
       refreshing = null;
     });
@@ -71,7 +73,9 @@ async function send(method: string, path: string, body: unknown, opts: Opts, ret
   }
   if (isUnavailableResponse(res, path)) throw unavailableError();
   if (res.status === 401 && retry && !path.startsWith("/api/auth/")) {
-    if (await refreshSession()) return send(method, path, body, opts, false);
+    const renewed = await refreshSession();
+    if (renewed === "ok") return send(method, path, body, opts, false);
+    if (renewed === "unavailable") throw unavailableError(); // a dropped connection is not a sign-out
     window.dispatchEvent(new Event("gs:signed-out"));
   }
   return res;
