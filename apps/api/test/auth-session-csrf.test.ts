@@ -58,3 +58,18 @@ test('an existing valid session can upgrade its legacy CSRF cookie through refre
     assert.equal((await c.post('/api/auth/logout')).statusCode, 200);
   } finally { await ctx.app.close(); await ctx.db.close(); }
 });
+
+test('logout traffic is rate limited independently and does not exhaust the signup/login budget', async () => {
+  const ctx = await makeApp();
+  try {
+    const c = await signup(ctx, 'logout-budget@example.test');
+    const headers = { origin: ctx.config.publicOrigin, cookie: [...c.jar].map(([k, v]) => `${k}=${v}`).join('; '), 'x-csrf-token': c.jar.get('gs_csrf')! };
+    // The mock provider does not revoke sessions: repeat the same signed fixture to exercise the limiter.
+    for (let n = 0; n < 30; n++) assert.equal((await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', headers, payload: {} })).statusCode, 200);
+    const limited = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', headers, payload: {} });
+    assert.equal(limited.statusCode, 429);
+    assert.ok(limited.headers['retry-after']);
+    const fresh = await ctx.app.inject({ method: 'POST', url: '/api/auth/signup', headers: { origin: ctx.config.publicOrigin }, payload: { email: 'fresh-budget@example.test', password: 'synthetic-password-123' } });
+    assert.equal(fresh.statusCode, 202);
+  } finally { await ctx.app.close(); await ctx.db.close(); }
+});
