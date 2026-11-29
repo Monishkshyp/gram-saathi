@@ -41,7 +41,7 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/refresh', { preHandler: [ipLimit] }, async (req, reply) => {
+  app.post('/refresh', { preHandler: [ipLimit, d.session.needSessionCsrf] }, async (req, reply) => {
     const rt = req.cookies[RT]; if (!rt) throw unauthorized();
     const s = await d.provider.refresh(rt).catch(() => { d.session.clear(reply); throw unauthorized('Session expired', 'session_expired'); });
     const u = await d.session.verify(s.accessToken); if (!u) { d.session.clear(reply); throw unauthorized(); }
@@ -49,7 +49,7 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/logout', async (req, reply) => {
+  app.post('/logout', { preHandler: [ipLimit, d.session.needSessionCsrf] }, async (req, reply) => {
     const t = req.cookies.gs_at;
     if (t) await d.provider.signOut(t).catch(() => {}); // best-effort revoke; cookies are cleared regardless
     d.session.clear(reply);

@@ -6,7 +6,7 @@ import { forbidden, unauthorized } from '../errors.ts';
 import type { AuthProvider, AuthSession } from './auth-provider.ts';
 import { UUID_RE } from '../db/types.ts';
 
-export const AT = 'gs_at', RT = 'gs_rt', CSRF = 'gs_csrf';
+export const AT = 'gs_at', RT = 'gs_rt', CSRF = 'gs_csrf', EXP = 'gs_session_exp';
 export interface AuthUser { id: string; email?: string }
 declare module 'fastify' { interface FastifyRequest { user?: AuthUser } }
 
@@ -30,20 +30,48 @@ export function createSession(opts: SessionOptions) {
     } catch { return null; }
   }
   const csrfFor = (sub: string, nonce: string) => crypto.createHmac('sha256', config.secret).update(`csrf\0${sub}\0${nonce}`).digest('base64url');
-  const newCsrf = (sub: string) => { const n = crypto.randomBytes(16).toString('base64url'); return `${n}.${csrfFor(sub, n)}`; };
+  const refreshDigest = (rt: string) => crypto.createHash('sha256').update(rt).digest('base64url');
+  const newCsrf = (sub: string, rt: string) => {
+    const body = `${sub}.${crypto.randomBytes(16).toString('base64url')}.${refreshDigest(rt)}`;
+    return `${body}.${csrfFor('session-v2', body)}`;
+  };
+  function csrfSubject(token: string | undefined): string | null {
+    if (!token) return null;
+    const parts = token.split('.');
+    if (parts.length !== 4 || !UUID_RE.test(parts[0]!)) return null;
+    const body = parts.slice(0, 3).join('.');
+    const want = Buffer.from(csrfFor('session-v2', body)), got = Buffer.from(parts[3]!);
+    return want.length === got.length && crypto.timingSafeEqual(want, got) ? parts[0]! : null;
+  }
   function csrfValid(sub: string, token: string | undefined): boolean {
+    if (csrfSubject(token) === sub) return true;
+    // Existing sessions retain write access until renewed or signed in again.
     if (!token) return false; const [n, mac] = token.split('.'); if (!n || !mac) return false;
     const want = Buffer.from(csrfFor(sub, n)), got = Buffer.from(mac);
     return want.length === got.length && crypto.timingSafeEqual(want, got);
+  }
+  async function needSessionCsrf(req: FastifyRequest) {
+    const rt = req.cookies[RT], h = req.headers['x-csrf-token'];
+    if (rt && typeof h === 'string' && h === req.cookies[CSRF]) {
+      if (csrfSubject(h) && h.split('.')[2] === refreshDigest(rt)) return;
+      // Upgrade a pre-deployment CSRF proof while its access session is valid.
+      if (h.split('.').length === 2 && req.cookies[AT]) {
+        const user = await verify(req.cookies[AT]!);
+        if (user && csrfValid(user.id, h)) return;
+      }
+    }
+    throw forbidden('Missing or invalid CSRF token', 'csrf');
   }
   const base = { path: '/', secure: config.cookieSecure, sameSite: 'lax' as const };
   function setSession(reply: FastifyReply, s: AuthSession, sub: string) {
     reply.setCookie(AT, s.accessToken, { ...base, httpOnly: true, maxAge: 60 * 60 * 24 * 7 });
     reply.setCookie(RT, s.refreshToken, { ...base, httpOnly: true, path: '/api/auth', maxAge: 60 * 60 * 24 * 30 });
-    reply.setCookie(CSRF, newCsrf(sub), { ...base, httpOnly: false, maxAge: 60 * 60 * 24 * 7 });
+    reply.setCookie(CSRF, newCsrf(sub, s.refreshToken), { ...base, httpOnly: false, maxAge: 60 * 60 * 24 * 30 });
+    reply.setCookie(EXP, String(s.expiresAt), { ...base, httpOnly: false, maxAge: 60 * 60 * 24 * 30 });
   }
   function clear(reply: FastifyReply) {
     reply.clearCookie(AT, { ...base, httpOnly: true }); reply.clearCookie(RT, { ...base, httpOnly: true, path: '/api/auth' }); reply.clearCookie(CSRF, base);
+    reply.clearCookie(EXP, base);
   }
   /** Authenticate from the access cookie only. The refresh token is sent to /api/auth/* only (cookie path scoping). */
   async function authenticate(req: FastifyRequest): Promise<AuthUser | null> {
@@ -58,6 +86,6 @@ export function createSession(opts: SessionOptions) {
       if (typeof h !== 'string' || h !== req.cookies[CSRF] || !csrfValid(u.id, h)) throw forbidden('Missing or invalid CSRF token', 'csrf');
     }
   };
-  return { verify, authenticate, needAuth, setSession, clear, newCsrf, csrfValid, issuer, revoke };
+  return { verify, authenticate, needAuth, needSessionCsrf, setSession, clear, newCsrf, csrfValid, issuer, revoke };
 }
 export type SessionApi = ReturnType<typeof createSession>;
