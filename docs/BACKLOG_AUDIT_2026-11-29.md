@@ -13,12 +13,12 @@ Evidence-labelled. "Verified" means tests/CI/staging probe; items marked **MK** 
 | Item | Issue | Result |
 |---|---|---|
 | Recovery, verification screens, PDF canvas preview | #27, #83, #84 | Fixed in code, tests + e2e pass, live on staging (bad-link screen and pdf.js worker verified on the real host). **Stay open until MK verifies; Safari unverified.** |
-| Global AI daily caps | #2 | Done: atomic Postgres counter, env-configurable, restart-safe, 429 `ai_budget_reached`, concurrency test. |
-| PMAY-G fact table, state-derived hill/NE rate, reconciled exclusions | #38, #39 | Done except the full list of the 10 current criteria and per-household/per-member income, which no official page I could read states (**blocked on source**). Instalments labelled illustrative. |
+| Global AI daily caps | #2 | **Closed with evidence.** Done: atomic Postgres counter, env-configurable, restart-safe, 429 `ai_budget_reached`, concurrency test. |
+| PMAY-G fact table, state-derived hill/NE rate, reconciled exclusions | #38, #39 | Done except the full list of the 10 current criteria and per-household/per-member income, which no official page I could read states (**blocked on source**). Instalments labelled illustrative. #38 closed (label criterion met); #39 stays open. |
 | Sahayak grounding, refusal gate, citations, 20-question deterministic eval | #51 | Done in code/tests. **MK:** run `npm run eval:sahayak` (about 12 paid requests) for the live-model result. |
-| Golden tests: valuation, shares, funding plan, PMAY rules | #64 | Done (hand-computed expectations). Calculator functions are not yet callable from the API/Sahayak except the PMAY rate (`verifiedCalculations`). |
+| Golden tests: valuation, shares, funding plan, PMAY rules | #64 (part) | Tests done (hand-computed). **Extraction to packages/domain NOT done**; the server only mirrors the PMAY rate (`verifiedCalculations`). Issue stays open. |
 | Demo account provisioning + reset | #44, #41 | Script + tests done (allow-listed, dry-run default). **MK:** run it with the server key. |
-| Demo script, claims table, cold-start plan | #13, #12, #5 | Written (docs/DEMO.md). **MK:** two rehearsals, recording, decision on warm-up. |
+| Demo script, claims table, cold-start plan | #13, #12, #5 | Drafts only (docs/DEMO.md); #5's 'waking up' page is NOT built. **MK:** review, two rehearsals, recording. |
 | Guided record review | #66 (part) | Ported to React. India state map NOT ported (76 KB legacy script): still open. |
 | Accessibility | #58 | Automated axe WCAG A/AA scan on 14 screens in CI; 4 serious/critical fixed. No manual audit; Hindi/mobile not scanned. |
 | Shared-device, stale-write, module validation tests | #25, #28, #36 | Done; found and fixed a missing 100-char limit on module-input keys. |
