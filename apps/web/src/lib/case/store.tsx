@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, RETRY_DELAYS_MS } from "@/lib/api";
 import { emptyCase } from "./defaults";
 import { applyLand, caseFromRows, INPUT_MODULES, type CaseRow, type FamRow, type InputModule, type InputRow, type LandRow } from "@gram-saathi/domain/from-rows";
 import { isLang, translate, type DictKey, type Lang } from "./i18n";
@@ -13,6 +13,9 @@ type AiConsent = { granted: boolean | null; noticeVersion: string; provider: str
 
 type Store = {
   ready: boolean;
+  /** The first request could not reach the server (asleep or offline). The person is NOT signed out; they can retry. */
+  bootError: boolean;
+  retryBoot: () => void;
   mode: Mode;
   user: User | null;
   caseId: string | null;
@@ -82,6 +85,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
   const [lang, setLangState] = useState<Lang>("en");
+  const [bootError, setBootError] = useState(false);
+  const [bootTry, setBootTry] = useState(0);
 
   const latest = useRef(c); // what the screen shows
   const saved = useRef<CaseState>(c); // what the server is known to hold
@@ -89,6 +94,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const inputVersions = useRef<Partial<Record<InputModule, number>>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chain = useRef<Promise<void>>(Promise.resolve());
+  const saveTries = useRef(0);
+  const flushRef = useRef<() => void>(() => {});
   const modeRef = useRef<Mode>("loading");
   const caseRef = useRef<string | null>(null);
   modeRef.current = mode;
@@ -165,12 +172,14 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   // first load: is there a session?
   useEffect(() => {
     let alive = true;
+    setBootError(false);
     (async () => {
       try {
         const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
         if (alive) await enterAccount(me);
-      } catch {
-        if (alive) setMode("anon");
+      } catch (e) {
+        // A sleeping server is not a signed-out user: keep the session cookies, say what is happening and let the person retry.
+        if (alive) { if (e instanceof ApiError && e.code === "unavailable") setBootError(true); else setMode("anon"); }
       }
     })();
     const out = () => {
@@ -181,7 +190,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       alive = false;
       window.removeEventListener("gs:signed-out", out);
     };
-  }, [enterAccount, reset]);
+  }, [enterAccount, reset, bootTry]);
 
   // ---------- saving ----------
   const persist = useCallback(async () => {
@@ -241,9 +250,18 @@ export function CaseProvider({ children }: { children: ReactNode }) {
         (prev as any)[m] = structuredClone((next as any)[m]);
       }
       if (!timer.current) setSaveState("saved");
+      if (saveTries.current > 0) { saveTries.current = 0; window.dispatchEvent(new CustomEvent("gs:connection", { detail: { state: "online" } })); }
     } catch (e) {
       if (e instanceof ApiError && e.code === "version_conflict") {
         try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "This case was changed in another window, so it was reloaded." })); return; } catch { /* fall through */ }
+      }
+      // Server asleep or connection dropped: keep the edits on screen and keep trying (about two minutes), then fall back to the manual retry button.
+      if (e instanceof ApiError && e.code === "unavailable" && saveTries.current < RETRY_DELAYS_MS.length) {
+        const wait = RETRY_DELAYS_MS[saveTries.current++]!;
+        window.dispatchEvent(new CustomEvent("gs:connection", { detail: { state: "retrying", attempt: saveTries.current } }));
+        setSaveState("saving");
+        setTimeout(() => flushRef.current(), wait);
+        return;
       }
       setSaveState("error");
     }
@@ -255,6 +273,17 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setSaveState("saving");
     chain.current = chain.current.then(persist); // one save at a time; edits made meanwhile schedule the next pass
   }, [persist]);
+
+  flushRef.current = flush;
+
+  // Leaving with edits that have not reached the server would lose them (nothing is kept in browser storage by design), so the browser asks first.
+  const saveStateRef = useRef<SaveState>("idle");
+  saveStateRef.current = saveState;
+  useEffect(() => {
+    const guard = (e: BeforeUnloadEvent) => { if (modeRef.current === "account" && (saveStateRef.current === "saving" || saveStateRef.current === "error")) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
 
   const update = useCallback(
     (fn: (d: CaseState) => CaseState) => {
@@ -373,8 +402,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   }, [adopt, settle, cases]);
 
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
-    [mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang],
+    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
+    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

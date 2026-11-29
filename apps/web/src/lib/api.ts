@@ -42,13 +42,28 @@ async function refreshSession(): Promise<boolean> {
 
 type Opts = { signal?: AbortSignal; form?: FormData };
 
+/** True when the answer came from the hosting layer, not from the app: the server is asleep/starting, restarting, or the network dropped. */
+export function isUnavailableResponse(res: Pick<Response, "status" | "headers">, path: string): boolean {
+  if (res.status === 502 || res.status === 503 || res.status === 504) return true;
+  // The host's own "starting up" page is HTML; the app's API never answers with HTML.
+  return path.startsWith("/api/") && res.status === 200 && /text\/html/i.test(res.headers.get("content-type") ?? "");
+}
+export const unavailableError = () => new ApiError(0, "unavailable", "Cannot reach the server right now. It may be waking up (this can take about a minute) or your connection dropped. What you entered is kept on this screen.");
+
 async function send(method: string, path: string, body: unknown, opts: Opts, retry: boolean): Promise<Response> {
-  const res = await fetch(path, {
-    method,
-    headers: headersFor(method, body !== undefined && !opts.form),
-    body: opts.form ?? (body !== undefined ? JSON.stringify(body) : undefined),
-    signal: opts.signal ?? null,
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: headersFor(method, body !== undefined && !opts.form),
+      body: opts.form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+      signal: opts.signal ?? null,
+    });
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError") throw e;
+    throw unavailableError(); // network failure: nothing reached the server
+  }
+  if (isUnavailableResponse(res, path)) throw unavailableError();
   if (res.status === 401 && retry && !path.startsWith("/api/auth/")) {
     if (await refreshSession()) return send(method, path, body, opts, false);
     window.dispatchEvent(new Event("gs:signed-out"));
@@ -56,8 +71,25 @@ async function send(method: string, path: string, body: unknown, opts: Opts, ret
   return res;
 }
 
+/** Waits between attempts while the server wakes up (about a minute on free hosting). Only reads are retried here: repeating a write whose answer was lost could apply it twice. */
+export const RETRY_DELAYS_MS = [1500, 3000, 5000, 8000, 12000, 15000, 15000];
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const announce = (detail: { state: "retrying" | "online"; attempt?: number }) => window.dispatchEvent(new CustomEvent("gs:connection", { detail }));
+
 export async function api<T = unknown>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, opts: Opts = {}): Promise<T> {
-  const res = await send(method, path, body, opts, true);
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await send(method, path, body, opts, true);
+      if (attempt > 0) announce({ state: "online" });
+      break;
+    } catch (e) {
+      const waking = e instanceof ApiError && e.code === "unavailable";
+      if (!waking || method !== "GET" || attempt >= RETRY_DELAYS_MS.length || opts.signal?.aborted) throw e;
+      announce({ state: "retrying", attempt: attempt + 1 });
+      await sleep(RETRY_DELAYS_MS[attempt]!);
+    }
+  }
   if (!res.ok) throw await toError(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

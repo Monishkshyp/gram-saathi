@@ -161,6 +161,34 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await pm.context().close();
 }
 
+// --- Cold start / connection loss: the server "sleeps" for the first calls; the person stays signed in, sees why, and edits are saved once it is back
+{
+  const c5 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p5 = await c5.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'waking@example.test', pw = 'waking password 123';
+  await p5.goto(base + '/login'); await p5.getByRole('button', { name: /create an account/i }).click();
+  await p5.getByLabel(/your name/i).fill('Waking Person'); await p5.getByLabel(/^email/i).fill(email); await p5.getByLabel(/password/i).fill(pw);
+  await p5.getByRole('button', { name: /create account/i }).click(); await p5.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p5.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p5.waitForSelector('[data-testid=auth-verified]');
+  await p5.getByRole('button', { name: /continue to my case/i }).click(); await p5.waitForSelector('text=/^Overview$/');
+  // 1) reopening the app while the server is asleep: 503 twice, then it answers
+  let meCalls = 0; await p5.route('**/api/me', r => { meCalls++; return meCalls <= 2 ? r.fulfill({ status: 503, contentType: 'text/html', body: '<html>starting</html>' }) : r.continue(); });
+  await p5.goto(base + '/app'); await p5.waitForSelector('[data-testid=connection-waking]');
+  ok(true, 'a "server is waking up" notice is shown while the server is asleep');
+  await p5.waitForSelector('text=/^Overview$/', { timeout: 20000 }); ok(meCalls >= 3 && !p5.url().includes('/login'), 'person is NOT sent to the login page; the app opens once the server answers', `me calls=${meCalls}`);
+  await p5.waitForSelector('[data-testid=connection-waking]', { state: 'detached', timeout: 5000 }); ok(true, 'notice disappears when the connection is back');
+  await p5.unroute('**/api/me');
+  // 2) an edit made while the connection drops is kept and saved automatically
+  let patches = 0; await p5.route(/\/api\/cases\/[0-9a-f-]+$/, r => { if (r.request().method() !== 'PATCH') return r.continue(); patches++; return patches <= 2 ? r.abort('connectionfailed') : r.continue(); });
+  const stSel = p5.locator('select[aria-label]:has(option[value="UP"])').first(); await stSel.selectOption('UP');
+  await p5.waitForSelector('[data-testid=connection-waking]', { timeout: 10000 }); ok(true, 'notice shown while the save cannot reach the server');
+  ok((await stSel.inputValue()) === 'UP', 'the edit stays on screen while offline');
+  await p5.waitForSelector('text=/· Saved/', { timeout: 20000 }); ok(patches >= 3, 'the edit was saved automatically once the connection returned', `patch attempts=${patches}`);
+  const st = await p5.evaluate(async () => { const l = await (await fetch('/api/cases')).json(); return l.cases[0].jurisdiction_state; }); ok(st === 'UP', 'the server really holds the edit', st);
+  await c5.close();
+}
+
 // --- Privacy page + irreversible account deletion (a disposable synthetic account created just for this check)
 {
   const c4 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p4 = await c4.newPage();

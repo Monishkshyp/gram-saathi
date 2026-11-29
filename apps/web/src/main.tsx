@@ -21,6 +21,7 @@ import { AuthResult } from "@/components/auth/AuthResult";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { Workspace } from "@/components/app/Workspace";
 import { AskSaathi } from "@/components/site/AskSaathi";
+import { ConnectionBanner } from "@/components/site/ConnectionBanner";
 import "@/styles.css";
 
 const queryClient = new QueryClient({
@@ -33,6 +34,7 @@ function AppShell() {
   return (
     <QueryClientProvider client={queryClient}>
       <CaseProvider>
+        <ConnectionBanner />
         <Outlet />
         <AskSaathi />
         <Toaster position="bottom-right" richColors />
