@@ -48,4 +48,8 @@ jobs:
           for i in $(seq 1 30); do grep -q '^ready' fake-server.log && break; sleep 1; done
           cat fake-server.log
           node scripts/e2e/ui.mjs
+          # fresh server for the accessibility pass: auth rate limits and single-use email links are per server run
+          pkill -f "scripts/e2e/fake-server.mts" || true; sleep 1
+          node --import tsx scripts/e2e/fake-server.mts > fake-server2.log 2>&1 &
+          for i in $(seq 1 30); do grep -q '^ready' fake-server2.log && break; sleep 1; done
           node scripts/e2e/a11y.mjs
