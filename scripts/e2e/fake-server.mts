@@ -20,5 +20,9 @@ const port = Number(process.env.PORT ?? 3100);
 (globalThis as any).__prov = null;
 const ctx = await makeApp({ publicOrigin: `http://localhost:${port}`, aiProvider: provider, uploadMaxBytes: 10 * 1024 * 1024, extend: (a: any) => { a.get('/__calls', async () => calls); a.get('/__links', async () => [...(globalThis as any).__prov.tokens].map(([hash, v]: any) => ({ hash, ...v }))); } } as any);
 (globalThis as any).__prov = ctx.provider;
+if (process.env.DEV_OFFLINE === '1') { // `npm run dev:offline`: one ready-made synthetic account so a fresh clone is usable with no cloud account
+  await ctx.provider.signUp('dev@example.test', 'dev-only-password-1', undefined, '');
+  console.log('offline dev account: dev@example.test / dev-only-password-1 (in-memory; fake AI; nothing leaves this machine)');
+}
 await ctx.app.listen({ port, host: '127.0.0.1' });
 console.log('ready', port, ORIGIN);

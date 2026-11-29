@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../../.env --import tsx --watch src/server.ts",
+    "dev": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
+    "dev:watch": "node --env-file=../../.env --import tsx --watch src/server.ts",
     "start": "node --env-file-if-exists=../../.env --import tsx src/server.ts",
     "migrate": "node --env-file-if-exists=../../.env --import tsx src/cli.ts migrate",
     "retention": "node --env-file-if-exists=../../.env --import tsx src/cli.ts retention",

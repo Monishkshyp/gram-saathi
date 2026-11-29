@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/api",
+    "dev:offline": "npm run build -w apps/web && DEV_OFFLINE=1 PORT=3000 node --import tsx scripts/e2e/fake-server.mts",
     "db:migrate": "npm run migrate -w apps/api",
     "retention": "npm run retention -w apps/api --",
     "test": "npm test -w packages/domain && npm test -w apps/api && npm test -w apps/web --if-present",
