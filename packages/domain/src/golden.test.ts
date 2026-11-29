@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { emptyCase } from "./defaults";
-import { planMoney } from "./money";
-import { valueLand } from "./value";
-import { illustrateShares, frac, fmt, deceasedShareOf } from "./shares";
-import { toHectares } from "./issues";
-import type { CaseState, Heir } from "./types";
+import { emptyCase } from "./defaults.ts";
+import { planMoney } from "./money.ts";
+import { valueLand } from "./value.ts";
+import { illustrateShares, frac, fmt, deceasedShareOf } from "./shares.ts";
+import { toHectares } from "./issues.ts";
+import type { CaseState, Heir } from "./types.ts";
 
 // GOLDEN TESTS: every expected number below was worked out by hand (arithmetic shown in comments), NOT copied from program output.
 
@@ -26,7 +26,7 @@ describe("land valuation", () => {
     c.value = { circleRatePerUnit: circle, unit: vUnit, comparables: prices.map((p, i) => ({ id: String(i), place: "x", pricePerUnit: p, date: "2026-01-01" })) }; return c;
   };
   it("2 ha at a circle rate of ₹5,00,000/ha = ₹10,00,000 (2 x 500000)", () => { const v = valueLand(mk("2", "hectare", "hectare", 500000, [])); expect(v.areaInUnit).toBe(2); expect(v.reference).toBe(1000000); });
-  it("5 acres valued per acre: reference = 5 x 200000 = ₹10,00,000", () => { const v = valueLand(mk("5", "acre", "acre", 200000, [])); expect(v.areaInUnit!).toBeCloseTo(5, 3); expect(v.reference!).toBeCloseTo(1000000, -3); });
+  it("5 acres valued per acre: reference = 5 x 200000 = ₹10,00,000 EXACTLY (an acre-to-acre round trip must not drift)", () => { const v = valueLand(mk("5", "acre", "acre", 200000, [])); expect(Math.round(v.reference!)).toBe(1000000); expect(v.areaInUnit!).toBeCloseTo(5, 9); });
   it("1 ha expressed in acres = 2.47105 acres; in sq m = 10,000", () => { expect(valueLand(mk("1", "hectare", "acre", 0, [])).areaInUnit!).toBeCloseTo(2.47105, 5); expect(valueLand(mk("1", "hectare", "sq m", 0, [])).areaInUnit!).toBeCloseTo(10000, 6); });
   it("market range from 3 comparables [90k,100k,130k] x 2 ha: low 180000, mid (median 100000) 200000, high 260000; confidence low", () => {
     const m = valueLand(mk("2", "hectare", "hectare", 0, [90000, 100000, 130000])).market; expect(m).toMatchObject({ available: true, low: 180000, mid: 200000, high: 260000, confidence: "low", count: 3 });

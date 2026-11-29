@@ -42,6 +42,7 @@ export function fakeProvider(db: PgliteDatabase, key: CryptoKey): AuthProvider &
     async signOut() {},
     async recover(email) { if (users.has(email)) link(email, 'recovery'); },
     async exchange(tokenHash, type) { const t = tokens.get(tokenHash); if (!t || t.type !== type) throw new Error('bad'); tokens.delete(tokenHash); return issue(users.get(t.email)!.id, t.email); }, // single use
+    async deleteUser(id) { for (const [e, v] of users) if (v.id === id) users.delete(e); await db.lite.query('delete from auth.users where id = $1', [id]); },
     async updatePassword(accessToken, pw) { const sub = decodeJwt(accessToken).sub; const e = [...users].find(([, v]) => v.id === sub); if (!e) throw new Error('bad'); e[1].pw = pw; },
   };
 }
@@ -59,13 +60,13 @@ export async function sharedDb(): Promise<PgliteDatabase> {
   return { ...db, close: async () => {} };
 }
 
-export async function makeApp(over: Partial<Config> & { extend?: (app: any) => void; aiProvider?: any; storage?: any } = {}) {
-  const { extend: _e, aiProvider: _p, storage: _s, ...cfgOver } = over;
+export async function makeApp(over: Partial<Config> & { logStream?: any; logLevel?: string; onRoute?: (r: any) => void; extend?: (app: any) => void; aiProvider?: any; storage?: any } = {}) {
+  const { logStream: _ls, logLevel: _ll, onRoute: _o, extend: _e, aiProvider: _p, storage: _s, ...cfgOver } = over;
   const config = loadConfig({ env: 'test', supabaseUrl: SUPA, supabasePublishableKey: 'sb_publishable_test', publicOrigin: ORIGIN, secret: 'x'.repeat(40), trustProxyHops: 0, ...cfgOver });
   const db = await sharedDb();
   const { privateKey, jwks } = await testKeys();
   const provider = fakeProvider(db, privateKey);
-  const app = await buildApp({ config, db, provider, jwks, logger: false, extend: over.extend as any, storage: over.storage ?? new MemoryStorage(), aiProvider: over.aiProvider });
+  const app = await buildApp({ config, db, provider, jwks, logger: over.logStream ? undefined : false, logStream: over.logStream, logLevel: over.logLevel, onRoute: over.onRoute, extend: over.extend as any, storage: over.storage ?? new MemoryStorage(), aiProvider: over.aiProvider });
   await app.ready();
   return { app, db, provider, key: privateKey, config };
 }

@@ -8,11 +8,13 @@ async function scan(name) {
   const bad = r.filter(v => v.impact === 'serious' || v.impact === 'critical'); failed += bad.length;
   console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${name}  (${r.length} total, ${bad.length} serious/critical)`); for (const v of r) console.log(`   ${v.impact?.padEnd(8)} ${v.id} x${v.n}: ${v.help} [${v.sample}]`);
 }
-await page.goto(base); await page.waitForSelector('h1'); await scan('home');
+await page.goto(base); await page.waitForSelector('[data-testid=india-map]'); await scan('home (with map)');
+await page.goto(base + '/privacy'); await page.waitForSelector('h1'); await scan('privacy page');
 await page.goto(base + '/login'); await page.waitForSelector('h1'); await scan('login');
 await page.getByRole('button', { name: /create an account/i }).click(); await scan('signup');
 await page.getByLabel(/your name/i).fill('A11y Person'); await page.getByLabel(/^email/i).fill('a11y@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
 const link = (await (await fetch(base + '/__links')).json()).find(l => l.email === 'a11y@example.test'); await page.goto(`${base}/api/auth/callback?token_hash=${link.hash}&type=signup`); await page.waitForSelector('[data-testid=auth-verified]'); await scan('email verified screen');
 await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('text=/^Overview$/'); await scan('workspace overview');
+await page.getByTestId('account-toggle').click(); await page.getByTestId('delete-account-open').click(); await page.waitForSelector('[data-testid=delete-account-form]'); await scan('account panel + delete confirmation'); await page.getByTestId('account-toggle').click();
 for (const tab of ['scan', 'family', 'issues', 'graph', 'roadmap', 'schemes', 'money', 'value', 'approve']) { await page.goto(`${base}/app?tab=${tab}`); await page.waitForTimeout(700); await scan(`app/${tab}`); }
 await browser.close(); process.exit(failed ? 1 : 0);

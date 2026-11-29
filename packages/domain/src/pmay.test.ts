@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { emptyCase as defaultCase } from "./defaults";
-import { screenPmayG, pmayAssistance } from "./pmay";
-import { HILL_NE_STATES, PMAY_FACTS, assistanceFor, isHillOrNeState } from "./pmay-facts";
-import { planMoney } from "./money";
-import type { CaseState, StateCode } from "./types";
+import { emptyCase as defaultCase } from "./defaults.ts";
+import { screenPmayG, pmayAssistance } from "./pmay.ts";
+import { HILL_NE_STATES, PMAY_FACTS, assistanceFor, isHillOrNeState } from "./pmay-facts.ts";
+import { planMoney } from "./money.ts";
+import type { CaseState, StateCode } from "./types.ts";
 
-// Expected values below are written from the OFFICIAL texts (PIB 9 Aug 2024 / 19 Nov 2024), not copied from code output.
+// Expected values below are written from the OFFICIAL texts (PIB 9 Aug 2024 / Ministry reply 3 Dec 2024), not copied from code output.
 const ALL: StateCode[] = ["AN","AP","AR","AS","BR","CH","CG","GA","GJ","HR","HP","JK","JH","KA","KL","LA","LD","MP","MH","MN","ML","MZ","NL","DL","OD","PY","PB","RJ","SK","TN","TG","DD","TR","UK","UP","WB"];
 const base = (over: Partial<CaseState["pmay"]> = {}, house: Partial<CaseState["housing"]> = {}, st: StateCode = "HR"): CaseState => {
   const c = defaultCase(); c.jurisdiction = st;
@@ -30,21 +30,24 @@ describe("assistance by state (PIB 9 Aug 2024: NE states + HP, UK, J&K, Ladakh g
   });
 });
 
-describe("exclusion rules and their boundaries (PIB 19 Nov 2024)", () => {
+describe("exclusion rules and their boundaries (Ministry reply 3 Dec 2024)", () => {
   const status = (o: Partial<CaseState["pmay"]>, h: Partial<CaseState["housing"]> = {}) => screenPmayG(base(o, h)).status;
   it("clean household is likely eligible", () => expect(status({})).toBe("likely"));
   it("KCC: ₹49,999 ok, ₹50,000 excluded", () => { expect(status({ kccLimit: 49999 })).toBe("likely"); expect(status({ kccLimit: 50000 })).toBe("excluded"); });
   it("income: ₹15,000 ok, ₹15,001 excluded", () => { expect(status({ highestMonthlyIncome: 15000 })).toBe("likely"); expect(status({ highestMonthlyIncome: 15001 })).toBe("excluded"); });
-  it("irrigated land: exactly 2.5 acres ok, above excluded (PIB 'more than 2.5 acres')", () => { expect(status({ irrigatedAcres: 2.5 })).toBe("likely"); expect(status({ irrigatedAcres: 2.51 })).toBe("excluded"); });
+  it("irrigated land: below 2.5 acres allowed, at or above excluded", () => { expect(status({ irrigatedAcres: 2.49 })).toBe("likely"); expect(status({ irrigatedAcres: 2.5 })).toBe("excluded"); expect(status({ irrigatedAcres: 2.51 })).toBe("excluded"); });
   it("rooms: 2 ok, 3 excluded; houseless ignores rooms; pucca excluded", () => {
     expect(status({}, { rooms: 2 })).toBe("likely"); expect(status({}, { rooms: 3 })).toBe("excluded");
     expect(status({}, { currentHouse: "houseless", rooms: 5 })).toBe("likely"); expect(status({}, { currentHouse: "pucca", rooms: 1 })).toBe("excluded");
   });
-  it.each([["govtEmployee"], ["registeredEnterprise"], ["taxPayer"], ["refrigerator"], ["landline"]])("%s excludes", (k) => expect(status({ [k]: true } as never)).toBe("excluded"));
-  it("removed rules do NOT exclude: motorised vehicle/farm equipment/5 acres are cautions only", () => {
-    for (const o of [{ motorVehicle: true }, { mechanisedFarmEquip: true }, { unirrigatedAcres: 5 }, { unirrigatedAcres: 12 }]) {
-      const s = screenPmayG(base(o)); expect(s.exclusions).toEqual([]); expect(s.cautions.length).toBe(1); expect(s.status).toBe("unknown"); expect(s.assistance).toBe(120000);
-    }
+  it.each([["govtEmployee"], ["registeredEnterprise"], ["taxPayer"], ["motorVehicle"], ["mechanisedFarmEquip"]])("%s excludes", (k) => expect(status({ [k]: true } as never)).toBe("excluded"));
+  it("refrigerator and landline ownership no longer exclude", () => {
+    expect(status({ refrigerator: true, landline: true })).toBe("likely");
+  });
+  it("unirrigated land: below 5 acres allowed; at and above 5 excluded", () => {
+    expect(status({ unirrigatedAcres: 4.99 })).toBe("likely");
+    expect(status({ unirrigatedAcres: 5 })).toBe("excluded");
+    expect(status({ unirrigatedAcres: 12 })).toBe("excluded");
   });
   it("excluded household gets ₹0; semi-pucca is unknown, not excluded", () => {
     expect(screenPmayG(base({ kccLimit: 60000 })).assistance).toBe(0); expect(status({}, { currentHouse: "semi-pucca" })).toBe("unknown");

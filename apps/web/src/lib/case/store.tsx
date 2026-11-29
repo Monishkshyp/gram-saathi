@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, RETRY_DELAYS_MS } from "@/lib/api";
 import { emptyCase } from "./defaults";
+import { applyLand, caseFromRows, INPUT_MODULES, type CaseRow, type FamRow, type InputModule, type InputRow, type LandRow } from "@gram-saathi/domain/from-rows";
 import { isLang, translate, type DictKey, type Lang } from "./i18n";
 import { sampleCase } from "./sample";
 import { RECORD_KEYS, type CaseState, type DocKind, type Heir, type Provenance, type ScannedDoc } from "./types";
@@ -12,6 +13,9 @@ type AiConsent = { granted: boolean | null; noticeVersion: string; provider: str
 
 type Store = {
   ready: boolean;
+  /** The first request could not reach the server (asleep or offline). The person is NOT signed out; they can retry. */
+  bootError: boolean;
+  retryBoot: () => void;
   mode: Mode;
   user: User | null;
   caseId: string | null;
@@ -28,6 +32,8 @@ type Store = {
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, fullName: string) => Promise<{ verified: boolean }>;
   signOut: () => Promise<void>;
+  /** Irreversible. The server re-checks the password and erases the account and all its data; then local state is cleared. */
+  deleteAccount: (password: string) => Promise<void>;
   refreshDocs: () => Promise<void>;
   reloadLand: () => Promise<void>;
   ai: AiConsent;
@@ -41,50 +47,30 @@ const LANG_KEY = "gram-saathi-lang"; // a UI preference only; no case data ever 
 const Ctx = createContext<Store | null>(null);
 
 // ---------- server <-> UI mapping ----------
-type CaseRow = { id: string; name: string; version: number; jurisdiction_state: string; applicant_name: string; applicant_id_name: string; applicant_relation: string; applicant_phone: string; owner_deceased: boolean; deceased_name: string; death_date: string | null };
-type FamRow = { id: string; parent_id: string | null; name: string; relation: string; alive: boolean; away: boolean; doc_status: "missing" | "have" | "verified"; claimant: boolean; phone: string };
+type CaseRowFull = CaseRow & { id: string; name: string; version: number };
 type DocRow = { id: string; title: string; kind: DocKind; detected_kind: DocKind | null; created_at: string; summary: string | null; facts: Record<string, string> | null; synthetic: boolean };
-type LandRow = { key: string; value: string; source: Provenance; confidence: number | null };
 
-const INPUT_MODULES = ["housing", "pmay", "money", "value", "consents", "checks"] as const;
-type InputModule = (typeof INPUT_MODULES)[number];
-
-const toHeir = (m: FamRow): Heir => ({ id: m.id, name: m.name, relation: m.relation, alive: m.alive, away: m.away, docStatus: m.doc_status, claimant: m.claimant, ...(m.parent_id ? { parentId: m.parent_id } : {}), ...(m.phone ? { phone: m.phone } : {}) });
 const toDoc = (d: DocRow): ScannedDoc => ({ id: d.id, name: d.title, kind: d.kind !== "other" ? d.kind : (d.detected_kind ?? "other"), addedAt: d.created_at, summary: d.summary ?? "", facts: d.facts ?? {}, synthetic: d.synthetic });
-
-function applyLand(c: CaseState, rows: LandRow[]) {
-  for (const r of rows) {
-    if (!(RECORD_KEYS as readonly string[]).includes(r.key)) continue;
-    const k = r.key as (typeof RECORD_KEYS)[number];
-    c.record[k] = r.value ? { value: r.value, source: r.source, ...(r.confidence != null ? { confidence: Number(r.confidence) } : {}) } : { value: "", source: "empty" };
-  }
-}
 
 type Loaded = { c: CaseState; version: number; inputVersions: Partial<Record<InputModule, number>> };
 
 async function loadCase(id: string): Promise<Loaded> {
   const [row, land, fam, docs, ...inputs] = await Promise.all([
-    api<CaseRow>("GET", `/api/cases/${id}`),
+    api<CaseRowFull>("GET", `/api/cases/${id}`),
     api<{ fields: LandRow[] }>("GET", `/api/cases/${id}/land`),
     api<{ members: FamRow[] }>("GET", `/api/cases/${id}/family`),
     api<{ documents: DocRow[] }>("GET", `/api/cases/${id}/documents`),
     ...INPUT_MODULES.map((m) => api<{ data: Record<string, unknown>; version: number }>("GET", `/api/cases/${id}/inputs/${m}`)),
   ]);
-  const c = emptyCase();
-  c.jurisdiction = row.jurisdiction_state as CaseState["jurisdiction"];
-  c.applicant = { name: row.applicant_name, idName: row.applicant_id_name, relation: row.applicant_relation, phone: row.applicant_phone };
-  c.ownerDeceased = row.owner_deceased;
-  c.deceasedName = row.deceased_name;
-  c.deathDate = row.death_date ? String(row.death_date).slice(0, 10) : "";
-  applyLand(c, land.fields);
-  c.heirs = fam.members.map(toHeir);
-  c.docs = docs.documents.map(toDoc);
+  const inputRows: Partial<Record<InputModule, InputRow>> = {};
   const versions: Partial<Record<InputModule, number>> = {};
   INPUT_MODULES.forEach((m, i) => {
-    const r = inputs[i]!;
-    versions[m] = r.version;
-    if (r.version > 0) (c as any)[m] = { ...(c as any)[m], ...r.data };
+    inputRows[m] = inputs[i]!;
+    versions[m] = inputs[i]!.version;
   });
+  // Same mapping the Sahayak backend uses (packages/domain/src/from-rows.ts), so both always calculate from identical state.
+  const c = caseFromRows(row, land.fields, fam.members, inputRows);
+  c.docs = docs.documents.map(toDoc);
   return { c, version: row.version, inputVersions: versions };
 }
 
@@ -99,6 +85,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
   const [lang, setLangState] = useState<Lang>("en");
+  const [bootError, setBootError] = useState(false);
+  const [bootTry, setBootTry] = useState(0);
 
   const latest = useRef(c); // what the screen shows
   const saved = useRef<CaseState>(c); // what the server is known to hold
@@ -106,6 +94,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const inputVersions = useRef<Partial<Record<InputModule, number>>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chain = useRef<Promise<void>>(Promise.resolve());
+  const saveTries = useRef(0);
+  const flushRef = useRef<() => void>(() => {});
   const modeRef = useRef<Mode>("loading");
   const caseRef = useRef<string | null>(null);
   modeRef.current = mode;
@@ -182,12 +172,14 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   // first load: is there a session?
   useEffect(() => {
     let alive = true;
+    setBootError(false);
     (async () => {
       try {
         const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
         if (alive) await enterAccount(me);
-      } catch {
-        if (alive) setMode("anon");
+      } catch (e) {
+        // A sleeping server is not a signed-out user: keep the session cookies, say what is happening and let the person retry.
+        if (alive) { if (e instanceof ApiError && e.code === "unavailable") setBootError(true); else setMode("anon"); }
       }
     })();
     const out = () => {
@@ -198,7 +190,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       alive = false;
       window.removeEventListener("gs:signed-out", out);
     };
-  }, [enterAccount, reset]);
+  }, [enterAccount, reset, bootTry]);
 
   // ---------- saving ----------
   const persist = useCallback(async () => {
@@ -212,7 +204,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       const a = core(prev), b = core(next);
       const changed = Object.fromEntries(Object.entries(b).filter(([k, v]) => !same((a as any)[k], v)));
       if (Object.keys(changed).length) {
-        const r = await api<CaseRow>("PATCH", `/api/cases/${id}`, { version: caseVersion.current, ...changed });
+        const r = await api<CaseRowFull>("PATCH", `/api/cases/${id}`, { version: caseVersion.current, ...changed });
         caseVersion.current = r.version;
         prev.jurisdiction = next.jurisdiction; prev.applicant = next.applicant; prev.ownerDeceased = next.ownerDeceased; prev.deceasedName = next.deceasedName; prev.deathDate = next.deathDate;
       }
@@ -258,9 +250,18 @@ export function CaseProvider({ children }: { children: ReactNode }) {
         (prev as any)[m] = structuredClone((next as any)[m]);
       }
       if (!timer.current) setSaveState("saved");
+      if (saveTries.current > 0) { saveTries.current = 0; window.dispatchEvent(new CustomEvent("gs:connection", { detail: { state: "online" } })); }
     } catch (e) {
       if (e instanceof ApiError && e.code === "version_conflict") {
-        try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "This case was changed in another window, so it was reloaded." })); return; } catch { /* fall through */ }
+        try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "conflict" })); return; } catch { /* fall through */ }
+      }
+      // Server asleep or connection dropped: keep the edits on screen and keep trying (about two minutes), then fall back to the manual retry button.
+      if (e instanceof ApiError && e.code === "unavailable" && saveTries.current < RETRY_DELAYS_MS.length) {
+        const wait = RETRY_DELAYS_MS[saveTries.current++]!;
+        window.dispatchEvent(new CustomEvent("gs:connection", { detail: { state: "retrying", attempt: saveTries.current } }));
+        setSaveState("saving");
+        setTimeout(() => flushRef.current(), wait);
+        return;
       }
       setSaveState("error");
     }
@@ -272,6 +273,17 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setSaveState("saving");
     chain.current = chain.current.then(persist); // one save at a time; edits made meanwhile schedule the next pass
   }, [persist]);
+
+  flushRef.current = flush;
+
+  // Leaving with edits that have not reached the server would lose them (nothing is kept in browser storage by design), so the browser asks first.
+  const saveStateRef = useRef<SaveState>("idle");
+  saveStateRef.current = saveState;
+  useEffect(() => {
+    const guard = (e: BeforeUnloadEvent) => { if (modeRef.current === "account" && (saveStateRef.current === "saving" || saveStateRef.current === "error")) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
 
   const update = useCallback(
     (fn: (d: CaseState) => CaseState) => {
@@ -311,10 +323,25 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (modeRef.current === "account") {
       if (timer.current) { await new Promise<void>((res) => { flush(); chain.current.then(() => res()); }); }
-      await api("POST", "/api/auth/logout").catch(() => {});
+      let confirmed = false;
+      try {
+        confirmed = (await api<{ revoked?: boolean }>("POST", "/api/auth/logout"))?.revoked !== false;
+      } catch {
+        // The request failed, so this browser's cookies are still in place. Stay signed in and say so, rather than showing a signed-out screen that a reload would undo.
+        window.dispatchEvent(new CustomEvent("gs:notice", { detail: "signout-failed" }));
+        return;
+      }
+      reset();
+      if (!confirmed) window.dispatchEvent(new CustomEvent("gs:notice", { detail: "signout-unconfirmed" }));
+      return;
     }
     reset();
   }, [flush, reset]);
+
+  const deleteAccount = useCallback(async (password: string) => {
+    await api("POST", "/api/account/delete", { password, confirm: "DELETE" });
+    reset();
+  }, [reset]);
 
   const startGuest = useCallback(() => {
     const s = sampleCase();
@@ -385,8 +412,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   }, [adopt, settle, cases]);
 
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
-    [mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, refreshDocs, reloadLand, ai, setAiConsent, lang],
+    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
+    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

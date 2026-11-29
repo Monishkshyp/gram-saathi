@@ -1,0 +1,15 @@
+{
+  "name": "@gram-saathi/domain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Deterministic, side-effect-free case logic (land valuation, ownership shares, funding plan, PMAY-G screening, issue detection). Shared by the web app and the API/Sahayak.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

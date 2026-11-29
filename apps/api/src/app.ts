@@ -10,6 +10,7 @@ import { createSession } from './plugins/session.ts';
 import { RateLimiter } from './plugins/rate-limit.ts';
 import { security } from './plugins/security.ts';
 import { authRoutes } from './modules/auth/routes.ts';
+import { accountRoutes } from './modules/account/routes.ts';
 import { caseRoutes } from './modules/cases/routes.ts';
 import { documentRoutes } from './modules/documents/routes.ts';
 import { GeminiProvider, NullProvider, OpenAIProvider, type AiProvider } from './ai/provider.ts';
@@ -18,7 +19,9 @@ import { LocalStorage, SupabaseStorage, type BlobStorage } from './storage/stora
 import { healthRoutes } from './modules/health/routes.ts';
 import type { JSONWebKeySet } from 'jose';
 
-export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; extend?: (app: FastifyInstance) => void }
+/** Private bucket in production (Supabase Storage); a local directory otherwise. */
+export const defaultStorage = (config: Config): BlobStorage => config.supabaseUrl && config.supabaseSecretKey ? new SupabaseStorage(config.supabaseUrl, config.supabaseSecretKey, config.storageBucket) : new LocalStorage(`${config.dataDir}/blobs`);
+export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hooks: capture logs */ logStream?: { write(chunk: string): void }; logLevel?: string; /** test hook: observe every route as it is registered (route inventory test) */ onRoute?: (r: { method: string | string[]; url: string; schema?: any; bodyLimit?: number }) => void; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; extend?: (app: FastifyInstance) => void }
 
 function makeProvider(c: Config): AiProvider {
   if (c.aiProvider === 'openai') return new OpenAIProvider(c.aiApiKey!, c.aiModel);
@@ -29,15 +32,22 @@ function makeProvider(c: Config): AiProvider {
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
   const app = Fastify({
-    logger: deps.logger === false ? false : { level: config.env === 'production' ? 'info' : 'warn', redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'] },
-    trustProxy: ((_addr: string, hop: number) => hop < config.trustProxyHops), bodyLimit: 1024 * 1024, genReqId: () => crypto.randomUUID(),
+    logger: deps.logger === false ? false : {
+      level: deps.logLevel ?? (config.env === 'production' ? 'info' : 'warn'), stream: deps.logStream,
+      redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]', 'res.headers["set-cookie"]'],
+      // log the path only: query strings carry one-time email-link tokens (/api/auth/callback?token_hash=...)
+      serializers: { req: (r: any) => ({ method: r.method, url: String(r.url ?? '').split('?')[0], hostname: r.hostname, remoteAddress: r.ip ?? r.socket?.remoteAddress }) },
+    },
+    trustProxy: ((_addr: string, hop: number) => hop < config.trustProxyHops), bodyLimit: 64 * 1024, /* JSON bodies; file uploads are streamed and capped separately by UPLOAD_MAX_BYTES */ genReqId: () => crypto.randomUUID(),
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false, allErrors: false }, plugins: [addFormats as any] },
   }).withTypeProvider<TypeBoxTypeProvider>();
   app.setValidatorCompiler(TypeBoxValidatorCompiler);
+  if (deps.onRoute) app.addHook('onRoute', r => deps.onRoute!({ method: r.method, url: r.url, schema: r.schema, bodyLimit: r.bodyLimit }));
 
+  app.addHook('onSend', async (req, reply) => { reply.header('x-request-id', req.id); });
   await security(app, config);
   await app.register(cookie);
-  const provider = deps.provider ?? (config.supabaseUrl && config.supabasePublishableKey ? new SupabaseAuthProvider(config.supabaseUrl, config.supabasePublishableKey) : undefined);
+  const provider = deps.provider ?? (config.supabaseUrl && config.supabasePublishableKey ? new SupabaseAuthProvider(config.supabaseUrl, config.supabasePublishableKey, fetch, config.supabaseSecretKey) : undefined);
   if (!provider) throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required (or inject a provider in tests)');
   const session = createSession({ config, provider, jwks: deps.jwks });
   const limiter = new RateLimiter(db);
@@ -51,8 +61,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       const p = await db.asUser({ sub: req.user!.id }, async q => (await q.query('select id, full_name, preferred_language from public.profiles where id = $1', [req.user!.id])).rows[0]);
       return { id: req.user!.id, email: req.user!.email, profile: p ?? null };
     });
-    const storage = deps.storage ?? (config.supabaseUrl && config.supabaseSecretKey ? new SupabaseStorage(config.supabaseUrl, config.supabaseSecretKey, config.storageBucket) : new LocalStorage(`${config.dataDir}/blobs`));
+    const storage = deps.storage ?? defaultStorage(config);
     await s.register(caseRoutes(db, session, storage), { prefix: '/cases' });
+    await s.register(accountRoutes({ db, provider, session, limiter, storage }), { prefix: '/account' });
     const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? makeProvider(config) };
     await s.register(consentRoutes(ai), { prefix: '/consents' });
     await s.register(extractionRoutes(ai), { prefix: '/cases/:id/documents' });

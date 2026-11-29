@@ -110,8 +110,57 @@ const list3 = (await api('GET', '/api/cases')).data.cases; ok(list3.length === 1
 ok((await api('GET', `/api/cases/${cid2}`)).status === 404, 'deleted case is gone on the server');
 // --- sign out clears the screen state
 await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
+// a logout the server never receives must not look like a sign-out: the person stays signed in and is told so
+await page.route('**/api/auth/logout', r => r.abort());
+await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForSelector('[data-testid=signout-failed]', { timeout: 10000 });
+ok((await api('GET', '/api/me')).status === 200, 'failed logout: the session is still live and the screen says so, instead of showing a false signed-out state');
+await page.unroute('**/api/auth/logout'); await page.getByRole('button', { name: /^ok$/i }).click();
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
+// #25 shared device: nothing of the signed-out user's case is left in the page or in any browser storage
+{
+  const store = await page.evaluate(async () => ({ ls: JSON.stringify({ ...localStorage }), ss: JSON.stringify({ ...sessionStorage }), idb: ((await indexedDB.databases?.()) ?? []).map(d => d.name), caches: await caches.keys() }));
+  ok(!/Rohan|Demo Nagar|Aarav|112\/\/5|Second plot|Test Person/.test(store.ls + store.ss), 'no case or profile data in localStorage/sessionStorage after sign-out', store.ls.slice(0, 80));
+  ok(store.idb.length === 0 && store.caches.length === 0, 'no IndexedDB databases or Cache Storage entries', JSON.stringify(store.idb));
+  const body = await page.evaluate(() => document.body.innerText); ok(!/Rohan Test|Demo Nagar|Aarav Kumar|Test Person/.test(body), 'signed-out page shows none of the previous user\'s data');
+  await page.goBack().catch(() => {}); await page.waitForTimeout(500);
+  const afterBack = await page.evaluate(() => document.body.innerText); ok(!/Rohan Test|Demo Nagar|Aarav Kumar/.test(afterBack), 'browser Back after sign-out does not reveal the previous workspace');
+  await page.goto(base + '/app'); await page.waitForTimeout(500);
+  ok(/sign in|log ?in/i.test(await page.evaluate(() => document.body.innerText)), 'opening the workspace without a session asks to sign in');
+}
+// #25 two accounts in ONE browser profile: B signs up after A signed out, sees nothing of A, then A signs back in and still has everything
+{
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const logout = () => page.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await page.goto(base + '/login'); await page.getByRole('button', { name: /create an account/i }).click();
+  await page.getByLabel(/your name/i).fill('Second Person'); await page.getByLabel(/^email/i).fill('second@example.test'); await page.getByLabel(/password/i).fill('second password 123');
+  await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === 'second@example.test' && l.type === 'signup');
+  await page.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await page.waitForSelector('[data-testid=auth-verified]');
+  await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('text=/^Overview$/');
+  const bCases = (await api('GET', '/api/cases')).data.cases;
+  ok(bCases.length === 1 && bCases[0].id !== cid, "user B gets their own empty case, not user A's", String(bCases.length));
+  ok((await api('GET', `/api/cases/${cid}`)).status === 404 && (await api('GET', `/api/cases/${cid}/family`)).data.members.length === 0, "user B cannot open or list A's case (404 / empty)");
+  await page.getByRole('link', { name: /^family/i }).first().click(); await page.waitForTimeout(600);
+  const bText = await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('input')].map(i => i.value).join('|'));
+  ok(!/Rohan Test|Demo Nagar|Aarav Kumar|Test Person/.test(bText), "user B's screens show none of user A's data");
+  await logout(); await page.goto(base + '/login');
+  await page.getByLabel(/^email/i).fill('ui@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /^sign in/i }).click();
+  await page.waitForSelector('text=/^Overview$/');
+  const aCases = (await api('GET', '/api/cases')).data.cases; ok(aCases.length === 1 && aCases[0].id === cid, 'user A signs back in and finds their own case');
+  ok((await api('GET', `/api/cases/${cid}/family`)).data.members.some(m => m.name === 'Rohan Test'), "user A's data is intact after B's session");
+  // #36 stale write: a second tab changes the Money plan; the first tab's next save gets 409, reloads the server copy and says so
+  await page.goto(base + '/app?tab=money'); await page.waitForSelector('text=/Construction stages/i');
+  const cur = (await api('GET', `/api/cases/${cid}/inputs/money`)).data;
+  const other = await ctx.newPage(); await other.goto(base + '/app?tab=overview'); await other.waitForSelector('text=/^Overview$/');
+  const bump = await other.evaluate(async ([cid, v]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); return (await fetch(`/api/cases/${cid}/inputs/money`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-csrf-token': t }, body: JSON.stringify({ version: v, data: { stages: [{ label: 'From other tab', spend: 1000, month: 1 }] } }) })).status; }, [cid, cur.version]);
+  ok(bump === 200, 'second tab saved a newer Money plan', String(bump)); await other.close();
+  await page.getByRole('button', { name: /^add$/i }).first().click();
+  await page.waitForSelector('[data-testid=edit-conflict]', { timeout: 15000 }); ok(true, 'stale tab is told its edit was not saved and the case was reloaded');
+  ok(await page.getByText('From other tab').first().isVisible().catch(() => false) || (await page.locator('input').evaluateAll(els => els.some(e => e.value === 'From other tab'))), "stale tab now shows the other tab's data");
+  const finalM = (await api('GET', `/api/cases/${cid}/inputs/money`)).data.data; ok(finalM.stages.length === 1 && finalM.stages[0].label === 'From other tab', 'server keeps the newer data; the stale write did not overwrite it');
+  await logout();
+}
 for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
 const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 4 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-4 scans (original, Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
@@ -145,6 +194,75 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await p2.getByLabel(/password/i).fill('second password 456'); await p2.getByRole('button', { name: /^sign in/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'login works with the NEW password');
   const p3 = await c2.newPage(); await p3.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`); await p3.waitForSelector('[data-testid=auth-invalid]'); ok(p3.url().endsWith('/auth/invalid'), 'reused/expired link shows a clear "did not work" screen');
   await c2.close();
+}
+
+// --- India state map (React component, lazy-loaded on the home page)
+{
+  const pm = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await pm.goto(base); await pm.waitForSelector('[data-testid=india-map]');
+  ok((await pm.locator('[data-testid=india-map] path').count()) === 36, 'map draws all 36 states and UTs');
+  ok(/Haryana/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /researched/i.test(await pm.getByTestId('map-coverage').innerText()), 'Haryana is selected first and shown as researched');
+  await pm.locator('[data-testid=india-map] path[data-state=MH]').click();
+  ok(/Maharashtra/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /7\/12/.test(await pm.getByTestId('map-details').innerText()) && /verification/i.test(await pm.getByTestId('map-coverage').innerText()), 'clicking Maharashtra shows its record name and an honest "needs verification" status');
+  await pm.getByTestId('map-state-select').selectOption('BR');
+  ok(/Bihar/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /Generic/i.test(await pm.getByTestId('map-coverage').innerText()), 'the keyboard-accessible state list drives the same panel');
+  ok((await pm.locator('[data-testid=map-details] a[href^="https://"]').first().getAttribute('rel')).includes('noopener'), 'official portal link opens safely');
+  await pm.context().close();
+}
+
+// --- Cold start / connection loss: the server "sleeps" for the first calls; the person stays signed in, sees why, and edits are saved once it is back
+{
+  const c5 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p5 = await c5.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'waking@example.test', pw = 'waking password 123';
+  await p5.goto(base + '/login'); await p5.getByRole('button', { name: /create an account/i }).click();
+  await p5.getByLabel(/your name/i).fill('Waking Person'); await p5.getByLabel(/^email/i).fill(email); await p5.getByLabel(/password/i).fill(pw);
+  await p5.getByRole('button', { name: /create account/i }).click(); await p5.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p5.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p5.waitForSelector('[data-testid=auth-verified]');
+  await p5.getByRole('button', { name: /continue to my case/i }).click(); await p5.waitForSelector('text=/^Overview$/');
+  // 1) reopening the app while the server is asleep: 503 twice, then it answers
+  let meCalls = 0; await p5.route('**/api/me', r => { meCalls++; return meCalls <= 2 ? r.fulfill({ status: 503, contentType: 'text/html', body: '<html>starting</html>' }) : r.continue(); });
+  await p5.goto(base + '/app'); await p5.waitForSelector('[data-testid=connection-waking]');
+  ok(true, 'a "server is waking up" notice is shown while the server is asleep');
+  await p5.waitForSelector('text=/^Overview$/', { timeout: 20000 }); ok(meCalls >= 3 && !p5.url().includes('/login'), 'person is NOT sent to the login page; the app opens once the server answers', `me calls=${meCalls}`);
+  await p5.waitForSelector('[data-testid=connection-waking]', { state: 'detached', timeout: 5000 }); ok(true, 'notice disappears when the connection is back');
+  await p5.unroute('**/api/me');
+  // 2) an edit made while the connection drops is kept and saved automatically
+  let patches = 0; await p5.route(/\/api\/cases\/[0-9a-f-]+$/, r => { if (r.request().method() !== 'PATCH') return r.continue(); patches++; return patches <= 2 ? r.abort('connectionfailed') : r.continue(); });
+  const stSel = p5.locator('select[aria-label]:has(option[value="UP"])').first(); await stSel.selectOption('UP');
+  await p5.waitForSelector('[data-testid=connection-waking]', { timeout: 10000 }); ok(true, 'notice shown while the save cannot reach the server');
+  ok((await stSel.inputValue()) === 'UP', 'the edit stays on screen while offline');
+  await p5.waitForSelector('text=/· Saved/', { timeout: 20000 }); ok(patches >= 3, 'the edit was saved automatically once the connection returned', `patch attempts=${patches}`);
+  const st = await p5.evaluate(async () => { const l = await (await fetch('/api/cases')).json(); return l.cases[0].jurisdiction_state; }); ok(st === 'UP', 'the server really holds the edit', st);
+  await c5.close();
+}
+
+// --- Privacy page + irreversible account deletion (a disposable synthetic account created just for this check)
+{
+  const c4 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p4 = await c4.newPage();
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const email = 'erase@example.test', pw = 'erase password 123';
+  await p4.goto(base + '/privacy'); await p4.waitForSelector('[data-testid=privacy-page]'); ok(/keep|retention/i.test(await p4.locator('h1').innerText()) && /until you delete them/i.test(await p4.locator('main').innerText()), 'public privacy page states storage, retention and deletion');
+  await p4.goto(base + '/login'); await p4.getByRole('button', { name: /create an account/i }).click();
+  await p4.getByLabel(/your name/i).fill('Erase Person'); await p4.getByLabel(/^email/i).fill(email); await p4.getByLabel(/password/i).fill(pw);
+  await p4.getByRole('button', { name: /create account/i }).click(); await p4.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === email && l.type === 'signup');
+  await p4.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p4.waitForSelector('[data-testid=auth-verified]');
+  await p4.getByRole('button', { name: /continue to my case/i }).click(); await p4.waitForSelector('text=/^Overview$/');
+  await p4.getByTestId('account-toggle').click(); await p4.getByTestId('delete-account-open').click(); await p4.waitForSelector('[data-testid=delete-account-form]');
+  const del = p4.getByRole('button', { name: /delete my account permanently/i });
+  ok(await del.isDisabled(), 'delete button is disabled until password and DELETE are entered');
+  await p4.getByLabel(/your password/i).fill(pw); await p4.getByLabel(/type delete/i).fill('delete'); ok(await del.isDisabled(), 'lower-case "delete" does not enable it');
+  await p4.getByLabel(/type delete/i).fill('DELETE'); await p4.getByLabel(/your password/i).fill('not my password 1'); await del.click();
+  await p4.waitForSelector('[data-testid=delete-account-form] [role=alert]'); ok(/not correct/i.test(await p4.locator('[data-testid=delete-account-form] [role=alert]').innerText()), 'wrong password is refused and nothing is deleted');
+  ok((await p4.evaluate(async () => (await fetch('/api/cases')).status)) === 200, 'session still works after the refused attempt');
+  await p4.getByLabel(/your password/i).fill(pw); await del.click(); await p4.waitForSelector('[data-testid=account-deleted]');
+  ok(p4.url().endsWith('/account-deleted'), 'confirmation page shown after erasure');
+  ok((await p4.evaluate(async () => (await fetch('/api/cases')).status)) === 401, 'the session no longer works');
+  await p4.goto(base + '/login'); await p4.getByLabel(/^email/i).fill(email); await p4.getByLabel(/password/i).fill(pw); await p4.getByRole('button', { name: /^sign in/i }).click();
+  await p4.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await p4.locator('[role=alert]').innerText()), 'the erased account can no longer sign in');
+  await c4.close();
 }
 await browser.close();
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors'); if (csp.length) { failed++; console.log('CSP violations:\n' + csp.join('\n')); }

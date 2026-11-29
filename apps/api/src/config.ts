@@ -36,6 +36,10 @@ export interface Config {
   aiChatDailyLimit: number;
   aiGlobalChatDailyLimit: number;
   aiGlobalScanDailyLimit: number;
+  /** Operational-record retention (days, >= 30) and how often the in-process cleanup runs (hours; 0 disables it). User content is never expired automatically. */
+  retentionAuditDays: number;
+  retentionAiUsageDays: number;
+  retentionIntervalHours: number;
   aiScanDailyLimit: number;
 }
 
@@ -100,6 +104,7 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200),
     // global caps across ALL users, per UTC day; protect the paid key while sign-up is open
     aiGlobalChatDailyLimit: int('AI_GLOBAL_CHAT_DAILY_LIMIT', 500, 1, 100000), aiGlobalScanDailyLimit: int('AI_GLOBAL_SCAN_DAILY_LIMIT', 100, 1, 100000),
+    retentionAuditDays: int('RETENTION_AUDIT_DAYS', 400, 30, 3650), retentionAiUsageDays: int('RETENTION_AI_USAGE_DAYS', 180, 30, 3650), retentionIntervalHours: int('RETENTION_INTERVAL_HOURS', 6, 0, 168),
     allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
     ...over,
   };

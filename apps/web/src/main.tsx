@@ -15,10 +15,13 @@ import { CaseProvider } from "@/lib/case/store";
 import { MODULES } from "@/lib/case/progress";
 import type { Tab } from "@/components/nav";
 import { Home } from "@/components/home/Home";
+import { Privacy } from "@/components/site/Privacy";
+import { AccountDeleted } from "@/components/site/AccountDeleted";
 import { AuthResult } from "@/components/auth/AuthResult";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { Workspace } from "@/components/app/Workspace";
 import { AskSaathi } from "@/components/site/AskSaathi";
+import { ConnectionBanner } from "@/components/site/ConnectionBanner";
 import "@/styles.css";
 
 const queryClient = new QueryClient({
@@ -31,6 +34,7 @@ function AppShell() {
   return (
     <QueryClientProvider client={queryClient}>
       <CaseProvider>
+        <ConnectionBanner />
         <Outlet />
         <AskSaathi />
         <Toaster position="bottom-right" richColors />
@@ -84,7 +88,10 @@ const authRoute = createRoute({
   },
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute]);
+const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: Privacy });
+const deletedRoute = createRoute({ getParentRoute: () => rootRoute, path: "/account-deleted", component: AccountDeleted });
+
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute]);
 const router = createRouter({
   routeTree,
   history: createBrowserHistory(),

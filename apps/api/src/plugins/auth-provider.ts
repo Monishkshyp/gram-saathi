@@ -9,11 +9,13 @@ export interface AuthProvider {
   recover(email: string, redirectTo: string): Promise<void>;
   exchange(tokenHash: string, type: 'signup' | 'recovery' | 'email'): Promise<AuthSession>;
   updatePassword(accessToken: string, password: string): Promise<void>;
+  /** Permanently removes the auth user (admin API, server key). Idempotent: an already-missing user is success. */
+  deleteUser(userId: string): Promise<void>;
 }
 
 /** Thin server-side client for Supabase Auth (GoTrue REST). Tokens never reach the browser. */
 export class SupabaseAuthProvider implements AuthProvider {
-  constructor(private url: string, private key: string, private fetchImpl: typeof fetch = fetch) {}
+  constructor(private url: string, private key: string, private fetchImpl: typeof fetch = fetch, private adminKey?: string) {}
   private async call(path: string, init: { method: string; body?: unknown; bearer?: string }): Promise<any> {
     const res = await this.fetchImpl(`${this.url}/auth/v1${path}`, {
       method: init.method,
@@ -45,4 +47,11 @@ export class SupabaseAuthProvider implements AuthProvider {
   async recover(email: string, redirectTo: string) { await this.call(`/recover?redirect_to=${encodeURIComponent(redirectTo)}`, { method: 'POST', body: { email } }); }
   async exchange(tokenHash: string, type: 'signup' | 'recovery' | 'email') { return this.session(await this.call('/verify', { method: 'POST', body: { token_hash: tokenHash, type } })); }
   async updatePassword(accessToken: string, password: string) { await this.call('/user', { method: 'PUT', body: { password }, bearer: accessToken }); }
+  async deleteUser(userId: string) {
+    if (!this.adminKey) throw new AppError(503, 'account_deletion_unavailable', 'Account deletion is not configured on this server.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) throw new AppError(400, 'bad_request', 'Invalid user.');
+    const res = await this.fetchImpl(`${this.url}/auth/v1/admin/users/${userId}`, { method: 'DELETE', headers: { apikey: this.adminKey, authorization: `Bearer ${this.adminKey}` }, signal: AbortSignal.timeout(10_000) });
+    if (res.status === 404) return; // already gone
+    if (!res.ok) throw new AppError(502, 'auth_unavailable', 'Account deletion could not be completed. Nothing else was changed; please try again.');
+  }
 }

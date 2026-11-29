@@ -3,10 +3,10 @@ import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from 'typebox';
 import type { AuthProvider } from '../../plugins/auth-provider.ts';
 import { limitBy, type RateLimiter } from '../../plugins/rate-limit.ts';
-import { RT, type SessionApi } from '../../plugins/session.ts';
+import { AT, RT, type SessionApi } from '../../plugins/session.ts';
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/types.ts';
-import { forbidden, unauthorized } from '../../errors.ts';
+import { AppError, forbidden, unauthorized } from '../../errors.ts';
 import { audit } from '../../audit.ts';
 
 export const Email = Type.String({ format: 'email', maxLength: 254 });
@@ -17,6 +17,10 @@ export interface AuthDeps { config: Config; db: Database; provider: AuthProvider
 
 export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app) => {
   const ipLimit = limitBy(d.limiter, { bucket: 'auth_ip', max: 30, windowSec: 600 }, r => r.ip);
+  // Renewal and logout are keyed by the session (digest of the refresh cookie) so people behind one shared address do not use each other's budget; the per-address ceiling is only a flood guard.
+  const sessionKey = (r: { cookies: Record<string, string | undefined>; ip: string }) => r.cookies[RT] ? `rt:${d.session.refreshDigest(r.cookies[RT]!)}` : `ip:${r.ip}`;
+  const refreshSessionLimit = limitBy(d.limiter, { bucket: 'refresh_session', max: 60, windowSec: 600 }, sessionKey);
+  const refreshIpCeiling = limitBy(d.limiter, { bucket: 'refresh_ip', max: 300, windowSec: 600 }, r => r.ip);
   const emailLimit = (bucket: string, max: number, windowSec: number) =>
     limitBy(d.limiter, { bucket, max, windowSec }, r => { const e = (r.body as any)?.email; return typeof e === 'string' ? hash(e) : undefined; });
   const generic = { ok: true, message: 'If the details are valid, the next step has been sent or completed.' };
@@ -41,7 +45,7 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/refresh', { preHandler: [ipLimit] }, async (req, reply) => {
+  app.post('/refresh', { preHandler: [d.session.needSessionCsrf, refreshIpCeiling, refreshSessionLimit] }, async (req, reply) => {
     const rt = req.cookies[RT]; if (!rt) throw unauthorized();
     const s = await d.provider.refresh(rt).catch(() => { d.session.clear(reply); throw unauthorized('Session expired', 'session_expired'); });
     const u = await d.session.verify(s.accessToken); if (!u) { d.session.clear(reply); throw unauthorized(); }
@@ -49,11 +53,37 @@ export const authRoutes = (d: AuthDeps): FastifyPluginAsyncTypebox => async (app
     return { ok: true };
   });
 
-  app.post('/logout', async (req, reply) => {
-    const t = req.cookies.gs_at;
-    if (t) await d.provider.signOut(t).catch(() => {}); // best-effort revoke; cookies are cleared regardless
+  /** True when the provider no longer honours this refresh token (so there is nothing left to revoke). */
+  const definitelyInvalid = (e: unknown) => e instanceof AppError && (e.status === 400 || e.status === 401);
+  async function revokeAtProvider(req: { log: { warn: (o: object, m: string) => void } }, at: string | undefined, rt: string | undefined): Promise<boolean> {
+    const warn = (e: unknown, step: string) => req.log.warn({ step, code: (e as AppError)?.code ?? (e as Error)?.name }, 'logout: provider revocation failed');
+    let token = at && (await d.session.verify(at)) ? at : null; let renewed = false;
+    for (;;) {
+      if (!token) {
+        if (!rt || renewed) return false;
+        renewed = true;
+        try { token = (await d.provider.refresh(rt)).accessToken; }
+        catch (e) { if (definitelyInvalid(e)) return true; warn(e, 'refresh'); return false; }
+      }
+      try { await d.provider.signOut(token); return true; }
+      catch (e) { warn(e, 'signOut'); if (renewed || !rt) return false; token = null; } // the access token may have just lapsed: renew once and retry
+    }
+  }
+
+  // Always clears this browser's cookies. `revoked` tells the truth about the provider: false means the server-side session may still be live.
+  app.post('/logout', { preHandler: [d.session.needLogoutCsrf] }, async (req, reply) => {
+    const at = req.cookies[AT], rt = req.cookies[RT];
+    let revoked = true, limited = false;
+    if (at || rt) {
+      try {
+        const a = await d.limiter.hit({ bucket: 'logout_session', max: 20, windowSec: 600 }, sessionKey(req));
+        const b = await d.limiter.hit({ bucket: 'logout_ip', max: 300, windowSec: 600 }, req.ip);
+        limited = !a.allowed || !b.allowed;
+      } catch { /* a limiter failure must never stop someone signing out */ }
+      revoked = limited ? false : await revokeAtProvider(req, at, rt);
+    }
     d.session.clear(reply);
-    return { ok: true };
+    return { ok: true, localCleared: true, revoked, ...(limited ? { limited: true } : {}) };
   });
 
   app.post('/recover', { schema: { body: Type.Object({ email: Email }, { additionalProperties: false }) },

@@ -1,10 +1,13 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, FileScan, Home as HomeIcon, Landmark, Mic, ShieldCheck, Volume2 } from "lucide-react";
 import { AppLink } from "@/components/nav";
 import { INDICATORS, MODULE_INFO, SOURCES, TRUST } from "@/components/site/data";
 import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
 import { HomeNav } from "./HomeNav";
+
+// The map carries ~70 KB of state outlines; load it only when the home page is shown.
+const IndiaMap = lazy(() => import("./IndiaMap").then((m) => ({ default: m.IndiaMap })));
 
 const COPY = {
   en: {
@@ -241,6 +244,8 @@ export function Home() {
         </div>
       </section>
 
+      <Suspense fallback={<div className="mx-auto max-w-[1400px] px-5 py-20 text-sm text-muted-foreground md:px-8" role="status">Loading map…</div>}><IndiaMap /></Suspense>
+
       {/* CTA */}
       <section className="px-5 pb-8 md:px-8">
         <div className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.5rem] bg-primary px-8 py-20 text-primary-foreground md:px-16 md:py-28">
@@ -261,7 +266,7 @@ export function Home() {
       <footer className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-5 py-10 text-sm text-muted-foreground md:px-8">
         <span className="font-display text-lg font-bold text-foreground">GramSaathi</span>
         <span>Prepares the case. Decisions stay with the authorities and the family.</span>
-        <span>© 2026</span>
+        <span><a href="/privacy" className="underline">Privacy</a> · © 2026</span>
       </footer>
     </div>
   );
