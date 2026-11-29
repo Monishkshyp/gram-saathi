@@ -109,3 +109,11 @@ test('constraints: every case-scoped table cascades from cases, and updated_at t
   const trig = (await q(db, `select event_object_table t from information_schema.triggers where trigger_schema='public' and trigger_name like '%set_updated_at'`)).map(r => r.t).sort();
   assert.deepEqual(trig, ['cases', 'conversations', 'documents', 'family_members', 'land_records', 'profiles']);
 });
+
+test('scripts/verify-schema.sql (the read-only staging verification) passes on the fully migrated schema', async () => {
+  const db = await sharedDb();
+  const sql = fs.readFileSync(path.resolve(import.meta.dirname, '../../../scripts/verify-schema.sql'), 'utf8');
+  const rows = await q(db, sql);
+  assert.ok(rows.length >= 12, 'all checks ran');
+  assert.deepEqual(rows.filter(r => r.ok !== true).map(r => `${r.name}: ${r.detail}`), []);
+});
