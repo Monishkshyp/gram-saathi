@@ -4,7 +4,7 @@
 1. Warm the server: open `https://gram-saathi-staging.onrender.com/api/health` until it answers quickly (first request after idle can take a while on hosting that sleeps; do this twice, 5 minutes apart).
 2. Provision/reset synthetic accounts (needs your `.env`, runs only against the new project):
    `npm run demo:accounts -- --count 3` (dry run) then add `--apply`; reset between rehearsals with `npm run demo:accounts -- --reset --apply`. Passwords land in `.local/demo-accounts.json`, never printed.
-3. Log in once in the demo browser so the AI notice is already accepted. Use only synthetic documents (`test-fixtures/synthetic/`, regenerate with `python3 scripts/make-fixtures.py`).
+3. Log in once in the demo browser so the AI notice is already accepted. (Demo passwords are set by the engineer on request; they are not stored in the repository.) Use only synthetic documents (`test-fixtures/synthetic/`, regenerate with `python3 scripts/make-fixtures.py`).
 4. Fallback: keep the original live site open in a second tab and a screen recording ready (record it yourself after two rehearsals: not yet done).
 
 ## 2. Four-minute script
@@ -22,17 +22,25 @@
 Rehearse twice. Do not show: AI chat for non-PMAY schemes (refused by design), unsupported languages beyond Hindi (labels only).
 
 ## 3. Claims table (what we may say, and what backs it)
+Updated 2026-11-29 with the live staging evidence. "Live" means checked on the real staging service (Render + Supabase + OpenAI) with synthetic data; evidence files are in `docs/evidence/`.
+
 | Claim | Evidence | Safe wording |
 |---|---|---|
-| Accounts and data are private to each user | RLS + cross-user and shared-device tests (`rls.test.ts`, `cases.test.ts`, `isolation.test.ts`) | "Each family's case is visible only to them." |
-| Documents are stored privately | Private bucket, ownership check before each blob op, delete removes blobs (`documents.test.ts`); real-storage run NOT done (#11) | "Stored privately" (do not say "verified on production storage") |
-| PMAY-G amounts and exclusions come from official pages | `docs/inventory/PMAY_FACTS.md`, PIB links | "Based on PIB announcements of Aug and Nov 2024" |
+| Accounts and data are private to each user | RLS plus cross-user and shared-device tests (`rls.test.ts`, `cases.test.ts`, `isolation.test.ts`); 43 policies, no excess privileges and no table without RLS, queried live on staging | "Each family's case is visible only to them." |
+| Documents are stored privately | Private bucket, ownership check before each file operation; live: uploaded, read by AI, downloaded only through the server, and removed on account deletion (`JOURNEYS.md`, deletion check 29 Nov) | "Stored privately." |
+| Deleting your account removes your data | Live on staging, 29 Nov: sign-in record, sessions, case, document rows and the stored file all gone; crash-safe by design (queue of files, daily retry). The retry of a failed file removal is tested in code only | "Delete my account removes your case and files." Do not claim the failed-removal retry is live-proven |
+| Signing out really ends the session | Live: logout after the access token expired returned revoked and left 0 sessions in Supabase (#27); the app tells you honestly if it could not confirm | "Signing out ends your session on our server too." |
+| Three full journeys work end to end | `docs/evidence/JOURNEYS.md`: three timestamped runs (clean PDF, photo-style image with an unreadable page refused, death certificate plus a planted instruction ignored), steps driven through the API of the signed-in browser session | "Verified on our staging service with invented documents." Not "tested with real families" |
+| AI reading needs your confirmation | Nothing reaches the land record before confirm (checked live in all three journeys) | "AI proposes, you confirm." |
+| PMAY-G amounts and exclusions come from official pages | `docs/inventory/PMAY_FACTS.md` with PIB links; removed criteria cannot reappear (tests, English and Hindi) | "Based on the official PIB notices linked in the app." The guard is keyword-based, so do not say "never wrong" |
 | Instalment split | NOT official: illustrative | "Illustrative plan; your State sets the stages" |
-| Sahayak cites sources and refuses when unsure | `grounding.test.ts`; live-model eval pending (`npm run eval:sahayak`) | "Designed to answer only from official sources" until MK has run the eval |
-| Costs are capped | Global + per-user AI caps tested | "Daily AI budget is capped" |
-| 12 languages | Only English/Hindi fully; others navigation labels | "Hindi and English; more languages in progress" |
-| Accessibility | Automated axe scan passes on 14 screens; no manual audit | "Automated accessibility checks pass" (not "accessible") |
-| Works on iPhone/Safari | NOT verified | do not claim |
+| Sahayak cites sources and refuses when unsure | `grounding.test.ts`; live evaluation 29 Nov: 20 of 20 cases pass after review, 20 real model calls (`docs/evaluation/sahayak-2026-11-29.json`); semantic review covers those 20 outcomes only | "Answers from official sources, and says when it has none." Do not quote an accuracy percentage |
+| Costs are capped | Global and per-user AI caps, tested incl. concurrency | "Daily AI budget is capped." |
+| Works on iPhone/Safari | Sign-in, staying signed in and sign-out checked on a real iPhone by the owner, 29 Nov (reported, not recorded) | "Works on iPhone Safari" is fine; say "checked by hand" if asked |
+| 12 languages | Only English and Hindi fully; others are navigation labels | "Hindi and English; more languages in progress" |
+| Accessibility | Automated axe scan passes on every screen in CI; no manual audit | "Automated accessibility checks pass" (not "accessible") |
+| Fast first load | NOT measured: Render's free plan sleeps and a true cold start has not been timed (the health check keeps it awake) | Do not give a number; use the warm-up procedure |
+| Production-ready / launched | NO: staging only, no legal and privacy review (#67) | "Working prototype on a staging service" |
 
 ## 4. Cold-start / slow-network plan
 Full procedure: `docs/DEPLOYMENT.md` ("Demo-day startup procedure"). Short form:
