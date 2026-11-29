@@ -30,6 +30,8 @@ export async function security(app: FastifyInstance, config: Config) {
     if (err.validation) return reply.code(400).send({ error: 'invalid_request', message: 'Request did not match the expected format.', requestId: req.id });
     if (err.statusCode === 413) return reply.code(413).send({ error: 'too_large', message: 'Request body too large.', requestId: req.id });
     if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: 'bad_request', message: 'Bad request.', requestId: req.id });
+    // Row-level security refused the write (Postgres 42501): the caller is not allowed to change this, which is not a server fault.
+    if (err.code === '42501') return reply.code(403).send({ error: 'forbidden', message: 'You do not have permission to change this.', requestId: req.id });
     req.log.error({ err }, 'unhandled error'); // details stay in logs, never in the response
     return reply.code(500).send({ error: 'internal', message: 'Something went wrong.', requestId: req.id });
   });

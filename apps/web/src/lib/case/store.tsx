@@ -253,7 +253,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       if (saveTries.current > 0) { saveTries.current = 0; window.dispatchEvent(new CustomEvent("gs:connection", { detail: { state: "online" } })); }
     } catch (e) {
       if (e instanceof ApiError && e.code === "version_conflict") {
-        try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "This case was changed in another window, so it was reloaded." })); return; } catch { /* fall through */ }
+        try { adopt(await loadCase(id), id); setSaveState("saved"); window.dispatchEvent(new CustomEvent("gs:notice", { detail: "conflict" })); return; } catch { /* fall through */ }
       }
       // Server asleep or connection dropped: keep the edits on screen and keep trying (about two minutes), then fall back to the manual retry button.
       if (e instanceof ApiError && e.code === "unavailable" && saveTries.current < RETRY_DELAYS_MS.length) {

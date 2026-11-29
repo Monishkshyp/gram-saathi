@@ -112,6 +112,50 @@ ok((await api('GET', `/api/cases/${cid2}`)).status === 404, 'deleted case is gon
 await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
+// #25 shared device: nothing of the signed-out user's case is left in the page or in any browser storage
+{
+  const store = await page.evaluate(async () => ({ ls: JSON.stringify({ ...localStorage }), ss: JSON.stringify({ ...sessionStorage }), idb: ((await indexedDB.databases?.()) ?? []).map(d => d.name), caches: await caches.keys() }));
+  ok(!/Rohan|Demo Nagar|Aarav|112\/\/5|Second plot|Test Person/.test(store.ls + store.ss), 'no case or profile data in localStorage/sessionStorage after sign-out', store.ls.slice(0, 80));
+  ok(store.idb.length === 0 && store.caches.length === 0, 'no IndexedDB databases or Cache Storage entries', JSON.stringify(store.idb));
+  const body = await page.evaluate(() => document.body.innerText); ok(!/Rohan Test|Demo Nagar|Aarav Kumar|Test Person/.test(body), 'signed-out page shows none of the previous user\'s data');
+  await page.goBack().catch(() => {}); await page.waitForTimeout(500);
+  const afterBack = await page.evaluate(() => document.body.innerText); ok(!/Rohan Test|Demo Nagar|Aarav Kumar/.test(afterBack), 'browser Back after sign-out does not reveal the previous workspace');
+  await page.goto(base + '/app'); await page.waitForTimeout(500);
+  ok(/sign in|log ?in/i.test(await page.evaluate(() => document.body.innerText)), 'opening the workspace without a session asks to sign in');
+}
+// #25 two accounts in ONE browser profile: B signs up after A signed out, sees nothing of A, then A signs back in and still has everything
+{
+  const links = async () => (await (await fetch(base + '/__links')).json());
+  const logout = () => page.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
+  await page.goto(base + '/login'); await page.getByRole('button', { name: /create an account/i }).click();
+  await page.getByLabel(/your name/i).fill('Second Person'); await page.getByLabel(/^email/i).fill('second@example.test'); await page.getByLabel(/password/i).fill('second password 123');
+  await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
+  const sig = (await links()).find(l => l.email === 'second@example.test' && l.type === 'signup');
+  await page.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await page.waitForSelector('[data-testid=auth-verified]');
+  await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('text=/^Overview$/');
+  const bCases = (await api('GET', '/api/cases')).data.cases;
+  ok(bCases.length === 1 && bCases[0].id !== cid, "user B gets their own empty case, not user A's", String(bCases.length));
+  ok((await api('GET', `/api/cases/${cid}`)).status === 404 && (await api('GET', `/api/cases/${cid}/family`)).data.members.length === 0, "user B cannot open or list A's case (404 / empty)");
+  await page.getByRole('link', { name: /^family/i }).first().click(); await page.waitForTimeout(600);
+  const bText = await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('input')].map(i => i.value).join('|'));
+  ok(!/Rohan Test|Demo Nagar|Aarav Kumar|Test Person/.test(bText), "user B's screens show none of user A's data");
+  await logout(); await page.goto(base + '/login');
+  await page.getByLabel(/^email/i).fill('ui@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /^sign in/i }).click();
+  await page.waitForSelector('text=/^Overview$/');
+  const aCases = (await api('GET', '/api/cases')).data.cases; ok(aCases.length === 1 && aCases[0].id === cid, 'user A signs back in and finds their own case');
+  ok((await api('GET', `/api/cases/${cid}/family`)).data.members.some(m => m.name === 'Rohan Test'), "user A's data is intact after B's session");
+  // #36 stale write: a second tab changes the Money plan; the first tab's next save gets 409, reloads the server copy and says so
+  await page.goto(base + '/app?tab=money'); await page.waitForSelector('text=/Construction stages/i');
+  const cur = (await api('GET', `/api/cases/${cid}/inputs/money`)).data;
+  const other = await ctx.newPage(); await other.goto(base + '/app?tab=overview'); await other.waitForSelector('text=/^Overview$/');
+  const bump = await other.evaluate(async ([cid, v]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); return (await fetch(`/api/cases/${cid}/inputs/money`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-csrf-token': t }, body: JSON.stringify({ version: v, data: { stages: [{ label: 'From other tab', spend: 1000, month: 1 }] } }) })).status; }, [cid, cur.version]);
+  ok(bump === 200, 'second tab saved a newer Money plan', String(bump)); await other.close();
+  await page.getByRole('button', { name: /^add$/i }).first().click();
+  await page.waitForSelector('[data-testid=edit-conflict]', { timeout: 15000 }); ok(true, 'stale tab is told its edit was not saved and the case was reloaded');
+  ok(await page.getByText('From other tab').first().isVisible().catch(() => false) || (await page.locator('input').evaluateAll(els => els.some(e => e.value === 'From other tab'))), "stale tab now shows the other tab's data");
+  const finalM = (await api('GET', `/api/cases/${cid}/inputs/money`)).data.data; ok(finalM.stages.length === 1 && finalM.stages[0].label === 'From other tab', 'server keeps the newer data; the stale write did not overwrite it');
+  await logout();
+}
 for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
 const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 4 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-4 scans (original, Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
