@@ -17,6 +17,7 @@
     "smoke": "node scripts/smoke-real.mjs",
     "check:repo": "node scripts/check-repository.mjs",
     "dev:web": "npm run dev -w apps/web",
+    "demo:accounts": "node --env-file-if-exists=.env scripts/demo-accounts.mjs",
     "eval:sahayak": "node --env-file-if-exists=.env --import tsx scripts/eval-sahayak.mts",
     "smoke:ai": "node --env-file-if-exists=.env scripts/smoke-ai.mjs",
     "e2e:ui": "node scripts/e2e/ui.mjs"
