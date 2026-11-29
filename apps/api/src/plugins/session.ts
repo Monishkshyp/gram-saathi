@@ -62,6 +62,12 @@ export function createSession(opts: SessionOptions) {
     }
     throw forbidden('Missing or invalid CSRF token', 'csrf');
   }
+  /** Logout may arrive with an expired access token or without the refresh cookie, so it accepts any validly signed v2 proof that equals the cookie (still bound to the refresh token when one is present). */
+  async function needLogoutCsrf(req: FastifyRequest) {
+    const rt = req.cookies[RT], h = req.headers['x-csrf-token'];
+    if (typeof h === 'string' && h === req.cookies[CSRF] && csrfSubject(h) && (!rt || h.split('.')[2] === refreshDigest(rt))) return;
+    return needSessionCsrf(req);
+  }
   const base = { path: '/', secure: config.cookieSecure, sameSite: 'lax' as const };
   function setSession(reply: FastifyReply, s: AuthSession, sub: string) {
     reply.setCookie(AT, s.accessToken, { ...base, httpOnly: true, maxAge: 60 * 60 * 24 * 7 });
@@ -86,6 +92,6 @@ export function createSession(opts: SessionOptions) {
       if (typeof h !== 'string' || h !== req.cookies[CSRF] || !csrfValid(u.id, h)) throw forbidden('Missing or invalid CSRF token', 'csrf');
     }
   };
-  return { verify, authenticate, needAuth, needSessionCsrf, setSession, clear, newCsrf, csrfValid, issuer, revoke };
+  return { verify, authenticate, needAuth, needSessionCsrf, needLogoutCsrf, refreshDigest, setSession, clear, newCsrf, csrfValid, issuer, revoke };
 }
 export type SessionApi = ReturnType<typeof createSession>;

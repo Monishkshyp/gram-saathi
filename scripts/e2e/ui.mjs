@@ -110,6 +110,11 @@ const list3 = (await api('GET', '/api/cases')).data.cases; ok(list3.length === 1
 ok((await api('GET', `/api/cases/${cid2}`)).status === 404, 'deleted case is gone on the server');
 // --- sign out clears the screen state
 await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
+// a logout the server never receives must not look like a sign-out: the person stays signed in and is told so
+await page.route('**/api/auth/logout', r => r.abort());
+await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForSelector('[data-testid=signout-failed]', { timeout: 10000 });
+ok((await api('GET', '/api/me')).status === 200, 'failed logout: the session is still live and the screen says so, instead of showing a false signed-out state');
+await page.unroute('**/api/auth/logout'); await page.getByRole('button', { name: /^ok$/i }).click();
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
 // #25 shared device: nothing of the signed-out user's case is left in the page or in any browser storage

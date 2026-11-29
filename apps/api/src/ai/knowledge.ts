@@ -111,6 +111,9 @@ export function checkGrounding(answer: string, message: string, provided: Knowle
     const caveat = /^(?:please|not verified|estimate|this is .*not .*final|other .*may still|आपने|कृपया)/i.test(line.trim()) || /(?:provided|verified) calculation/i.test(line) || /(?:पुष्टि|सत्यापित).{0,20}नहीं/.test(line);
     if (provided.length && rule && !caveat && ![...line.matchAll(/\[(S\d+)\]/g)].some(m=>provided.some(e=>e.id===m[1])) && !line.trim().endsWith('?')) return { grounding: { status: 'uncited', unverifiedFigures: [] }, citations };
     if (/(?:refrigerator|landline)/i.test(line) && /exclu|disqualif/i.test(line) && !/not|removed|no longer/i.test(line)) return { grounding: { status: 'unverified_claims', unverifiedFigures: [] }, citations };
+    // Removed criteria must not come back as exclusions (English or Hindi); a negation or 'removed' in the same sentence is accepted.
+    if (/(?:two[- ]?wheeler|scooter|motorcycle|bike|fishing boat|motorised boat|दोपहिया|मोटरसाइकिल|स्कूटर|मछली पकड़ने की नाव)/i.test(line) && /exclu|disqualif|ineligible|बाहर|बहिष्कृत|अपात्र/i.test(line) && !/\bnot\b|n't|removed|no longer|नहीं|हटा/i.test(line)) return { grounding: { status: 'unverified_claims', unverifiedFigures: [] }, citations };
+    if (/(?:फ्रिज|रेफ्रिजरेटर|लैंडलाइन)/.test(line) && /बाहर|बहिष्कृत|अपात्र/.test(line) && !/नहीं|हटा|अब/.test(line)) return { grounding: { status: 'unverified_claims', unverifiedFigures: [] }, citations };
     if (/(?:more than|over) 2\.5 acres/i.test(line) && /exclu/i.test(line) && !/not|or more|at least/i.test(line)) return { grounding: { status: 'unverified_claims', unverifiedFigures: [] }, citations };
   }
   return { grounding: { status: provided.length ? 'grounded' : 'not_applicable', unverifiedFigures: [] }, citations };

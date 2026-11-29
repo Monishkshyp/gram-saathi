@@ -8,7 +8,7 @@ Every row names the test or artefact that proves it. **Done** means an automated
 | JWT verified: signature, exp, iss, aud, role; `alg=none`, tampered, expired tokens → 401 | Done | `auth.test.ts` "unauthenticated, tampered, expired…" |
 | Tokens only in HttpOnly SameSite cookies; never in bodies; `document.cookie` has no session | Done | `auth.test.ts`; `scripts/e2e/ui.mjs` |
 | Generic errors: wrong password = unknown user; signup identical for existing address | Done | `auth.test.ts` |
-| Logout clears cookies and revokes the session; refresh only from the refresh cookie | Done | `auth.test.ts`, `ui.mjs` |
+| Logout always clears cookies, renews an expired access token to revoke the session, and reports whether revocation succeeded; refresh only from the refresh cookie | Done | `auth-logout.test.ts`, `auth-session-csrf.test.ts`, `ui.mjs` |
 | Password recovery / email links single-use; callback token never logged | Done | `auth.test.ts` (recovery journey), `hardening.test.ts` (log test) |
 | Re-authentication before account deletion; every attempt rate limited | Done (fake Auth provider) | `privacy.test.ts` |
 | Leaked-password protection (Supabase Auth) | **Not enabled** — dashboard setting, MK (advisor WARN) | audit #3 |

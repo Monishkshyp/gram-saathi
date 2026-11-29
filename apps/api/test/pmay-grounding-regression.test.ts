@@ -82,3 +82,11 @@ test('KCC and income figures cannot be relabelled as a PMAY grant by citing the 
  const q='PMAY-G eligibility and KCC limit?';
  assert.notEqual(checkGrounding('PMAY provides Rs 50000 to every household [S2].',q,retrieve(q),'HR').grounding.status,'grounded');
 });
+
+test('removed criteria cannot return as exclusions, in English or Hindi; correct statements still pass',()=>{
+ const g=(q:string,a:string)=>checkGrounding(a,q,retrieve(q),'HR').grounding.status;
+ const q='Does my bike or fridge exclude me from PMAY-G?';
+ for(const bad of ['Owning a motorised two-wheeler excludes you [S2].','A fishing boat makes the household ineligible [S2].','फ्रिज होने पर परिवार को PMAY-G से बाहर किया जाता है [S2].','लैंडलाइन फ़ोन होने पर आप अपात्र हैं [S2].'])assert.equal(g(q,bad),'unverified_claims',bad);
+ for(const good of ['A motorised two-wheeler no longer excludes you [S2].','Fishing boats and refrigerators are not exclusions any more [S2].','फ्रिज अब बहिष्करण नहीं है [S2].'])assert.notEqual(g(q,good),'unverified_claims',good);
+ assert.equal(g(q,'A motorised three or four-wheeler excludes the household [S2].'),'grounded');
+});
