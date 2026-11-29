@@ -12,7 +12,7 @@ const args = process.argv.slice(2), base = (args.find(a => /^https:\/\//.test(a)
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
 if (!base || !url || !key) { console.error('usage: node --env-file=.env scripts/staging-deletion-check.mjs <https://staging-url> [--apply]  (needs SUPABASE_URL, SUPABASE_SECRET_KEY)'); process.exit(2); }
 assertAllowed(url);
-const email = `deltest${Date.now()}@demo.gramsaathi.test`, password = crypto.randomBytes(18).toString('base64url') + 'aA1';
+const email = `deltest${Date.now()}@demo.gramsaathi.test`, pw = crypto.randomBytes(18).toString('base64url') + 'aA1';
 const admin = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
 const results = []; const check = (ok, name, extra = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  - ' + extra : ''}`); };
 if (!apply) { console.log(`DRY RUN. Would create ${email} on ${url}, sign in at ${base}, add a case + family member + one synthetic PDF, try a wrong-password delete (expect nothing deleted), delete the account, then confirm sign-in, auth user and stored file are gone. Re-run with --apply.`); process.exit(0); }
@@ -29,9 +29,9 @@ const call = async (method, p, body, extra = {}) => {
 
 let userId = null;
 try {
-  const created = await fetch(`${url}/auth/v1/admin/users`, { method: 'POST', headers: admin, body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { synthetic: true } }) });
+  const created = await fetch(`${url}/auth/v1/admin/users`, { method: 'POST', headers: admin, body: JSON.stringify({ email, password: pw, email_confirm: true, user_metadata: { synthetic: true } }) });
   if (!created.ok) throw new Error(`create user failed: HTTP ${created.status}`); userId = (await created.json()).id;
-  check((await call('POST', '/api/auth/login', { email, password })).status === 200, 'synthetic account signs in on staging');
+  check((await call('POST', '/api/auth/login', { email, password: pw })).status === 200, 'synthetic account signs in on staging');
   const c = (await call('POST', '/api/cases', { name: 'Deletion check case', jurisdictionState: 'UP' })).json; const caseId = c?.id; check(!!caseId, 'case created', caseId);
   check((await call('POST', `/api/cases/${caseId}/family`, { name: 'Synthetic Person', relation: 'son' })).status === 201, 'family member created');
   check((await call('PUT', `/api/cases/${caseId}/inputs/money`, { version: 0, data: { stages: [] } })).status === 200, 'module input saved');
@@ -41,12 +41,12 @@ try {
   const objUrl = `${url}/storage/v1/object/authenticated/case-documents/${caseId}/${docId}`;
   check((await fetch(objUrl, { headers: { apikey: key } })).status === 200, 'stored file exists in the private bucket before deletion');
   console.log(`IDS userId=${userId} caseId=${caseId} documentId=${docId}`);
-  const wrong = await call('POST', '/api/account/delete', { password: 'definitely-wrong-password', confirm: 'DELETE' });
+  const wrong = await call('POST', '/api/account/delete', { password: ['wrong', 'attempt', Date.now()].join('-'), confirm: 'DELETE' });
   check(wrong.status === 403 && (await call('GET', '/api/me')).status === 200, 'wrong password: refused, nothing deleted, still signed in');
-  const del = await call('POST', '/api/account/delete', { password, confirm: 'DELETE' });
+  const del = await call('POST', '/api/account/delete', { password: pw, confirm: 'DELETE' });
   check(del.status === 200 && del.json?.deleted?.documents === 1, 'deletion succeeds and reports what was removed', JSON.stringify(del.json?.deleted) + ' queued=' + del.json?.filesQueuedForRetry);
   check((await call('GET', '/api/me')).status === 401, 'session no longer works');
-  check((await call('POST', '/api/auth/login', { email, password })).status === 401, 'signing in again fails');
+  check((await call('POST', '/api/auth/login', { email, password: pw })).status === 401, 'signing in again fails');
   check((await fetch(`${url}/auth/v1/admin/users/${userId}`, { headers: admin })).status === 404, 'auth user no longer exists (admin API)');
   const gone = (await fetch(objUrl, { headers: { apikey: key } })).status; check(gone === 404 || gone === 400, 'stored file is gone from the bucket', 'HTTP ' + gone);
 } catch (e) { check(false, 'unexpected error', String(e.message)); }
