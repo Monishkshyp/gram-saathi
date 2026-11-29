@@ -147,6 +147,20 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await c2.close();
 }
 
+// --- India state map (React component, lazy-loaded on the home page)
+{
+  const pm = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await pm.goto(base); await pm.waitForSelector('[data-testid=india-map]');
+  ok((await pm.locator('[data-testid=india-map] path').count()) === 36, 'map draws all 36 states and UTs');
+  ok(/Haryana/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /researched/i.test(await pm.getByTestId('map-coverage').innerText()), 'Haryana is selected first and shown as researched');
+  await pm.locator('[data-testid=india-map] path[data-state=MH]').click();
+  ok(/Maharashtra/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /7\/12/.test(await pm.getByTestId('map-details').innerText()) && /verification/i.test(await pm.getByTestId('map-coverage').innerText()), 'clicking Maharashtra shows its record name and an honest "needs verification" status');
+  await pm.getByTestId('map-state-select').selectOption('BR');
+  ok(/Bihar/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /Generic/i.test(await pm.getByTestId('map-coverage').innerText()), 'the keyboard-accessible state list drives the same panel');
+  ok((await pm.locator('[data-testid=map-details] a[href^="https://"]').first().getAttribute('rel')).includes('noopener'), 'official portal link opens safely');
+  await pm.context().close();
+}
+
 // --- Privacy page + irreversible account deletion (a disposable synthetic account created just for this check)
 {
   const c4 = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p4 = await c4.newPage();
