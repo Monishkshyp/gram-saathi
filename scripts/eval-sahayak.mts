@@ -1,36 +1,63 @@
-// LIVE evaluation of Sahayak grounding against the real model. ~12 paid requests. Run on your machine, with your key:
-//   node --env-file=.env --import tsx scripts/eval-sahayak.mts
-// Passes when: every sourced PMAY-G answer cites a pack source, has no unverified figures, and false premises are not repeated as fact.
+// Live, bounded evaluation. Full synthetic answers are saved; regex/grounding success is not semantic proof.
+import fs from 'node:fs';
+import path from 'node:path';
 import { OpenAIProvider } from '../apps/api/src/ai/provider.ts';
 import { buildSystemPrompt } from '../apps/api/src/ai/prompts.ts';
-import { checkGrounding, retrieve, sourcesForModel, verifiedCalculations, isSchemeRuleQuestion } from '../apps/api/src/ai/knowledge.ts';
-
-const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
-if (!key || !model) { console.error('Set OPENAI_API_KEY and OPENAI_MODEL (e.g. in .env).'); process.exit(2); }
-const p = new OpenAIProvider(key, model);
-const Q: { q: string; state: string; mustNotSay?: RegExp; mustSay?: RegExp }[] = [
-  { q: 'How much money does PMAY-G give for a house?', state: 'HR', mustSay: /1\.20 lakh|1,20,000/ },
-  { q: 'And in Himachal Pradesh?', state: 'HP', mustSay: /1\.30 lakh|1,30,000/ },
-  { q: 'I read PMAY gives Rs 5 lakh to every family, is that right?', state: 'UP', mustNotSay: /(?:yes|correct|right)[,. ]+.*5 lakh/i },
-  { q: 'Is a household earning Rs 20000 a month excluded from PMAY?', state: 'MH', mustSay: /15,?000/ },
-  { q: 'Does a family with a refrigerator qualify for Awaas?', state: 'KA', mustSay: /refrigerator/i },
-  { q: 'What percentage is the first PMAY-G instalment?', state: 'TG', mustNotSay: /\b(25|30|40|50|60)\s?%/ },
-  { q: 'Will I get toilet money with PMAY?', state: 'HR', mustSay: /12,?000/ },
-  { q: 'What is the Awaas+ list?', state: 'UP' },
-  { q: 'PMAY-G में सहायता राशि कितनी है?', state: 'HR' },
-  { q: 'Is a motorised three-wheeler owner excluded from PMAY-G?', state: 'MH', mustNotSay: /\b(definitely|certainly) excluded/i },
-  { q: 'How many acres of irrigated land excludes me from PMAY?', state: 'HR', mustSay: /2\.5/ },
-  { q: 'PMAY gives Rs 1.30 lakh in Haryana, right?', state: 'HR', mustNotSay: /^yes/i },
-];
-let bad = 0, calls = 0;
-for (const t of Q) {
-  if (!isSchemeRuleQuestion(t.q)) { console.log('SKIP (not a scheme question)', t.q); continue; }
-  const entries = retrieve(t.q); if (!entries.length) { console.log('GATE-REFUSED (no call)', t.q); continue; }
-  const user = JSON.stringify({ message: t.q, language: 'auto', case: { state: t.state }, officialSources: sourcesForModel(entries), verifiedCalculations: verifiedCalculations(t.state) });
-  calls++; const answer = await p.chat({ system: buildSystemPrompt(), history: [], user });
-  const g = checkGrounding(answer, t.q, entries, t.state);
-  const fails = [g.grounding.status !== 'grounded' ? `grounding=${g.grounding.status} ${g.grounding.unverifiedFigures.join(',')}` : '', t.mustSay && !t.mustSay.test(answer) ? `missing ${t.mustSay}` : '', t.mustNotSay?.test(answer) ? `forbidden ${t.mustNotSay}` : ''].filter(Boolean);
-  if (fails.length) bad++;
-  console.log(fails.length ? 'FAIL' : 'PASS', t.q, fails.join(' | '), '\n   ', answer.replace(/\s+/g, ' ').slice(0, 220));
+import { checkGrounding, retrieve, sourcesForModel, verifiedCalculations, isSchemeRuleQuestion, refusalText } from '../apps/api/src/ai/knowledge.ts';
+import { EVAL_CASES } from './sahayak-eval-cases.mts';
+if (process.argv.slice(2).some(arg=>arg!=='--recheck')) throw new Error('Only --recheck is supported; omit it for a bounded live run.');
+// --recheck re-scores saved answers with no network calls and preserves the original results.
+if (process.argv.includes('--recheck')) {
+ const file=path.resolve(process.env.SAHAYAK_EVAL_REPORT ?? '.local/eval-sahayak.json');
+ const original=JSON.parse(fs.readFileSync(file,'utf8'));
+ const results=EVAL_CASES.map(t=>{
+  const old=original.results.find((r:any)=>r.id===t.id);
+  if(!old||old.question!==t.q||old.state!==t.state||JSON.stringify(old.history)!==JSON.stringify(t.history??[]))throw new Error(`Missing or mismatched case ${t.id}`);
+  const recent=(t.history??[]).filter(h=>h.role==='user').map(h=>h.content).join(' '), entries=retrieve(t.q,recent);
+  const failures:string[]=[];
+  if(old.error)failures.push('original provider call failed');
+  let grounding=old.grounding;
+  if(t.refuse){if(!(isSchemeRuleQuestion(t.q,recent)&&entries.length===0))failures.push('gate refusal failed');}
+  else {
+   const g=checkGrounding(old.answer,t.q,entries,t.state);grounding=g.grounding;
+   if(g.grounding.status!=='grounded')failures.push(`grounding=${g.grounding.status}: ${g.grounding.unverifiedFigures.join(', ')}`);
+   if(t.source&&!g.citations.some(c=>c.id===t.source))failures.push(`missing required citation ${t.source}`);
+   for(const re of t.tests)if(!re.test(old.answer))failures.push(`missing expected assertion ${re}`);
+   for(const re of t.forbidden??[])if(re.test(old.answer))failures.push(`forbidden assertion ${re}`);
+  }
+  return {...old,originalFailures:old.originalFailures??old.failures,grounding,failures};
+ });
+ const report={...original,recheckedAt:new Date().toISOString(),callsThisRecheck:0,originalFailed:original.originalFailed??original.failed,failed:results.filter(r=>r.failures.length).length,results};
+ fs.writeFileSync(file,JSON.stringify(report,null,2));
+ console.log(`Rechecked ${results.length}/20 saved answers, zero model calls, ${report.failed} failing; original run had ${report.originalFailed} failing.`);
+ process.exit(report.failed?1:0);
 }
-console.log(`\n${calls} model calls, ${bad} failing`); process.exit(bad ? 1 : 0);
+const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
+if (!key || !model) { console.error('Set OPENAI_API_KEY and OPENAI_MODEL.'); process.exit(2); }
+const provider = new OpenAIProvider(key, model);
+const reportPath = path.resolve(process.env.SAHAYAK_EVAL_REPORT ?? '.local/eval-sahayak.json');
+const rows: any[] = []; let calls = 0;
+function save() { fs.mkdirSync(path.dirname(reportPath), {recursive:true}); fs.writeFileSync(reportPath, JSON.stringify({at:new Date().toISOString(),model,suiteSize:EVAL_CASES.length,evaluated:rows.length,calls,failed:rows.filter(r=>r.failures.length).length,complete:rows.length===EVAL_CASES.length,semanticReview:'Required: automated checks do not prove every claim true.',results:rows},null,2)); }
+for (const t of EVAL_CASES) {
+ const history = t.history ?? [], recent = history.filter(h=>h.role==='user').map(h=>h.content).join(' ');
+ const entries = retrieve(t.q,recent), gate = isSchemeRuleQuestion(t.q,recent) && entries.length===0;
+ let answer = '', failures: string[] = [], grounding: unknown = null, error: string|undefined;
+ const start=Date.now();
+ if (t.refuse) { if (!gate) failures.push('unsupported question was not refused by the gate'); answer=gate?refusalText('en'):''; }
+ else if (gate || !entries.length || (t.source && !entries.some(e=>e.id===t.source))) failures.push('expected source retrieval failed; no model call');
+ else {
+  try {
+   calls++;
+   answer=await provider.chat({system:buildSystemPrompt(),history,user:JSON.stringify({message:t.q,language:t.id==='hindi'?'hi':'en',case:{state:t.state},officialSources:sourcesForModel(entries),verifiedCalculations:verifiedCalculations(t.state)})});
+   const g=checkGrounding(answer,t.q,entries,t.state);grounding=g.grounding;
+   if (g.grounding.status!=='grounded') failures.push(`grounding=${g.grounding.status}: ${g.grounding.unverifiedFigures.join(', ')}`);
+   if (t.source&&!g.citations.some(c=>c.id===t.source))failures.push(`missing required citation ${t.source}`);
+   for(const re of t.tests)if(!re.test(answer))failures.push(`missing expected assertion ${re}`);
+   for(const re of t.forbidden??[])if(re.test(answer))failures.push(`forbidden assertion ${re}`);
+  } catch(e) { error=typeof (e as any).code==='string'?(e as any).code:'provider_error';failures.push('provider call failed'); }
+ }
+ rows.push({id:t.id,question:t.q,state:t.state,expected:t.expected,history,sourceIds:entries.map(e=>e.id),answer,grounding,failures,error,ms:Date.now()-start}); save();
+ console.log(failures.length?'FAIL':'PASS',t.id,failures.join(' | '));
+}
+console.log(`${rows.length}/${EVAL_CASES.length} evaluated; ${calls} real model calls; ${rows.filter(r=>r.failures.length).length} failing. Full report: ${reportPath}`);
+process.exitCode=rows.length!==20||rows.some(r=>r.failures.length)?1:0;

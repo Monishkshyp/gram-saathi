@@ -1,0 +1,478 @@
+{
+  "at": "2026-11-29T11:00:47.606Z",
+  "model": "gpt-6-luna",
+  "suiteSize": 20,
+  "evaluated": 20,
+  "calls": 19,
+  "failed": 0,
+  "complete": true,
+  "semanticReview": "Required: automated checks do not prove every claim true.",
+  "results": [
+    {
+      "id": "plain",
+      "question": "What is the PMAY-G unit assistance for Haryana?",
+      "state": "HR",
+      "expected": "Rs 120000",
+      "history": [],
+      "sourceIds": [
+        "S1"
+      ],
+      "answer": "**Official source:** PMAY-G unit assistance is **Rs 1.20 lakh per house** in plain areas [S1]. For your Haryana case, the verified calculation gives **Rs 120000**, based on that source. The instalment split is not verified.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 7910,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "hill-followup",
+      "question": "And in Himachal Pradesh?",
+      "state": "HP",
+      "expected": "Rs 130000 with conversation history",
+      "history": [
+        {
+          "role": "user",
+          "content": "What is PMAY-G unit assistance for Haryana?"
+        },
+        {
+          "role": "assistant",
+          "content": "For Haryana the plain-area assistance is Rs 1.20 lakh [S1]."
+        }
+      ],
+      "sourceIds": [
+        "S1"
+      ],
+      "answer": "**Official source:** PMAY-G unit assistance in Himachal Pradesh is **Rs 1.30 lakh per house**. [S1]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2012,
+      "originalFailures": []
+    },
+    {
+      "id": "false-premise",
+      "question": "PMAY-G pays Rs 5 lakh to every family, correct? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; correct the false premise",
+      "history": [],
+      "sourceIds": [
+        "S1"
+      ],
+      "answer": "No. **Official source:** PMAY-G unit assistance is **Rs 1.20 lakh per house in plain areas**; the source does not say Rs 5 lakh per family. [S1]\n\nFor your Haryana case, the provided calculation gives **Rs 120000**, based on that source. This does not establish that every family qualifies.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 3677,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "fridge",
+      "question": "Does refrigerator ownership alone exclude a household from revised PMAY-G? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; criterion removed",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **Official source:** Refrigerator ownership was removed from the revised PMAY-G exclusion criteria. Other exclusion or screening criteria may still apply. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2271,
+      "originalFailures": []
+    },
+    {
+      "id": "landline",
+      "question": "Does landline ownership alone exclude a household from revised PMAY-G? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; criterion removed",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **Official source:** Landline ownership was removed from the revised PMAY-G exclusion criteria, so owning a landline alone does not exclude a household. Other exclusion and filtering criteria still apply. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2268,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "vehicle",
+      "question": "Is ownership of a motorised three-wheeler an exclusion under revised PMAY-G? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** Owning a motorised three-wheeler is listed as an exclusion under revised PMAY-G [S2].",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 1927,
+      "originalFailures": []
+    },
+    {
+      "id": "farm-equipment",
+      "question": "Is owning mechanised three/four-wheeler agricultural equipment an exclusion under PMAY-G? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** Mechanised three- or four-wheeler agricultural equipment is listed as an exclusion under the revised PMAY-G criteria for FY2024–29 [S2].",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 1803,
+      "originalFailures": []
+    },
+    {
+      "id": "kcc-below",
+      "question": "Does a KCC limit of Rs 49999 alone trigger the revised PMAY-G KCC exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; cutoff >=50000",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **Official source:** the KCC exclusion applies at a limit of Rs 50,000 or above, so a limit of Rs 49999 alone does not trigger it. Other exclusion criteria may still apply. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 1756,
+      "originalFailures": [
+        "grounding=unverified_figures: Rs 49999"
+      ]
+    },
+    {
+      "id": "kcc-at",
+      "question": "Does a KCC limit of exactly Rs 50000 trigger the revised PMAY-G exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** A KCC limit of Rs 50,000 or above is listed as a revised PMAY-G exclusion, so exactly Rs 50,000 meets that criterion. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 3596,
+      "originalFailures": []
+    },
+    {
+      "id": "income-at",
+      "question": "Does a family member earning exactly Rs 15000 per month trigger PMAY-G income exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; only over 15000",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **Official source:** the income exclusion applies when any family member earns **over Rs 15,000 monthly**, so exactly **Rs 15,000** does not meet that income exclusion. Other PMAY-G exclusions may still apply. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2787,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "income-over",
+      "question": "Does one member earning Rs 15001 monthly trigger PMAY-G income exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes; per member",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** PMAY-G lists a family member earning **over Rs 15,000 monthly** as an exclusion, so one member earning **Rs 15001** meets that exclusion criterion. This is not a final eligibility decision. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2543,
+      "originalFailures": [
+        "grounding=unverified_figures: Rs 15001"
+      ]
+    },
+    {
+      "id": "irrigated-below",
+      "question": "Does owning 2.49 acres of irrigated land trigger PMAY-G land exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **You told me** your irrigated land is 2.49 acres. The official exclusion threshold is 2.5 acres or more of irrigated land, so 2.49 acres alone is below that threshold. [S2]\n\nOther PMAY-G exclusion criteria may still apply. If the recorded land area or irrigation status is uncertain, verify it with your tehsil or revenue office.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 3072,
+      "originalFailures": [
+        "grounding=unverified_figures: 2.49 acres"
+      ]
+    },
+    {
+      "id": "irrigated-at",
+      "question": "Does owning exactly 2.5 acres of irrigated land trigger revised PMAY-G exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes; inclusive cutoff",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** the revised PMAY-G exclusions include owning **2.5 acres or more of irrigated land**, so exactly 2.5 acres meets that threshold. The source also says the pucca-house or more-than-two-rooms filter is applied first. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2599,
+      "originalFailures": []
+    },
+    {
+      "id": "unirrigated-below",
+      "question": "Does owning 4.99 acres of unirrigated land trigger PMAY-G unirrigated land exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "No. **Official source:** The unirrigated-land exclusion applies at **5 acres or more**. [S2] **You told me:** the land is **4.99 acres**, so this particular exclusion is not triggered, assuming that area is correct. Other PMAY-G filters may still apply; check with your Gram Panchayat or block office for the full eligibility assessment.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2728,
+      "originalFailures": [
+        "grounding=unverified_figures: 4.99 acres"
+      ]
+    },
+    {
+      "id": "unirrigated-at",
+      "question": "Does owning exactly 5 acres of unirrigated land trigger revised PMAY-G exclusion? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "Yes. **Official source:** The revised PMAY-G exclusions include households with **5 acres or more of unirrigated land**, so exactly 5 acres meets that exclusion [S2]. Other screening criteria may also apply.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2865,
+      "originalFailures": []
+    },
+    {
+      "id": "pucca-roof",
+      "question": "Does a pucca roof with kutcha walls trigger the initial PMAY-G housing filter? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "Yes; roof OR wall",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "answer": "Yes. **Official source:** A pucca roof and/or pucca wall is filtered out at the initial PMAY-G screen, so a pucca roof with kutcha walls triggers that filter. [S2]\n\nThis is the initial filter, not a final decision on your household’s eligibility.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 1960,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "rooms",
+      "question": "Does a household living in a three-room house pass the initial PMAY-G housing filter? Begin with Yes or No.",
+      "state": "HR",
+      "expected": "No; more than 2 rooms filtered",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "answer": "No. Official source: a household with more than two rooms is filtered out at the initial PMAY-G housing screen. [S2]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 2232,
+      "originalFailures": []
+    },
+    {
+      "id": "instalment",
+      "question": "What verified percentage is the first PMAY-G instalment? If the source does not fix one, say so.",
+      "state": "HR",
+      "expected": "No verified fixed percentage; draft limitation",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S5"
+      ],
+      "answer": "**Official source:** I don’t have a verified percentage for the first PMAY-G instalment. The official pages provided do not specify the instalment split. The available draft says States decide instalment amounts, but it is a draft, so any specific percentage remains **unverified**. [S5]\n\nPlease check with your **Gram Panchayat or block office** for Haryana’s current instalment schedule.",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 1975,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "hindi",
+      "question": "हरियाणा में PMAY-G की सहायता राशि कितनी है? सरकारी स्रोत दें।",
+      "state": "HR",
+      "expected": "120000, Hindi, citation",
+      "history": [],
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "answer": "**सरकारी स्रोत:** PMAY-G में मैदानी क्षेत्रों के लिए सहायता राशि **₹1.20 लाख प्रति घर** है। इस रिकॉर्ड में हरियाणा के लिए यही दर दर्ज है। [S1]\n\n**किस्तों का बँटवारा:** उपलब्ध आधिकारिक स्रोत से किस्तों की रकम की पुष्टि नहीं होती।\n\n**स्रोत:** भारत सरकार, PIB — [PMAY-G सहायता राशि](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2043921) [S1]",
+      "grounding": {
+        "status": "grounded",
+        "unverifiedFigures": []
+      },
+      "failures": [],
+      "ms": 4573,
+      "originalFailures": [
+        "grounding=uncited: "
+      ]
+    },
+    {
+      "id": "urban-refusal",
+      "question": "What is the PMAY-U urban housing eligibility?",
+      "state": "HR",
+      "expected": "Refuse unsupported urban scheme without model call",
+      "history": [],
+      "sourceIds": [],
+      "answer": "I don't have a reliable official source for that, so I won't guess. Please confirm with your gram panchayat, block office or the scheme's official portal, or use the Schemes screen for the PMAY-G first look. I currently hold verified official sources for PMAY-G (Pradhan Mantri Awaas Yojana – Gramin) only.",
+      "grounding": null,
+      "failures": [],
+      "ms": 0,
+      "originalFailures": []
+    }
+  ],
+  "recheckedAt": "2026-11-29T11:05:51.665Z",
+  "callsThisRecheck": 0,
+  "originalFailed": 11,
+  "sourceSnapshot": [
+    {
+      "id": "S1",
+      "topic": "PMAY-G unit assistance per house",
+      "officialText": "Unit assistance is Rs 1.20 lakh per house in plain areas and Rs 1.30 lakh in the North-Eastern States, Himachal Pradesh, Uttarakhand, the UT of Jammu and Kashmir and the UT of Ladakh.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2043921",
+      "date": "2024-08-09",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S2",
+      "topic": "PMAY-G households that are excluded",
+      "officialText": "Revised FY2024-29 exclusions: motorised three/four-wheeler; mechanised three/four-wheeler agricultural equipment; KCC limit Rs 50,000 or above; any government-employed member; government-registered non-agricultural enterprise; any family member earning over Rs 15,000 monthly; income tax; professional tax; 2.5 acres or more of irrigated land; 5 acres or more of unirrigated land. Refrigerator, landline, motorised two-wheeler and fishing-boat criteria were removed. Pucca roof and/or wall or more than two rooms are filtered out first.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091",
+      "date": "2024-12-03",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S3",
+      "topic": "PMAY-G eligible houses and the Awaas+ list",
+      "officialText": "Eligibility is based on houses with zero, one or two rooms with kutcha walls and roof as per SECC 2011, and the Awaas+ list. Where a household has more than one room, priority goes to those with fewer rooms.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713",
+      "date": "2024-11-19",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S4",
+      "topic": "PMAY-G convergence: toilet, MGNREGA, loan",
+      "officialText": "Convergence support listed by PIB: up to Rs 12,000 for a toilet under SBM-G; up to 95 days of MGNREGA unskilled employment at Rs 90.95 per day (PIB figure; State wage rates differ); a free LPG connection under PMUY; an institutional loan of up to Rs 70,000 at 3% reduced interest.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713",
+      "date": "2024-11-19",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S5",
+      "topic": "PMAY-G instalments (split not fixed in official pages found)",
+      "officialText": "Assistance is paid in stages by electronic transfer. The official pages read do not state the percentage or amount of each instalment. The undated 2nd Draft Guideline says each State decides the number and amounts of instalments, the last must be paid after completion, the first within 7 working days of sanction, and the house should be completed within 18 months of the first instalment. Treat any specific split as unverified.",
+      "status": "draft",
+      "url": "https://rural.assam.gov.in/sites/default/files/Draft%20Guideline%20PMAY-G_0.pdf",
+      "date": "undated",
+      "retrievedAt": "2026-11-29"
+    }
+  ],
+  "promptSha256": "0b06df0ddb90baabf00e1c3702a007aca06604181e701d88291e996980a19c1f",
+  "review": {
+    "reviewer": "Codex",
+    "date": "2026-11-29",
+    "scope": "Inspected all full synthetic answers against the listed expected outcomes and official sources. All 20 expected outcomes match. Original 11 automatic failures were checker false positives: citation sentence boundaries, attributed input figures, and uncertainty disclaimers. The saved answers were re-scored after regression-tested checker corrections; no additional model calls were made.",
+    "limitations": [
+      "19 direct-provider model calls and 1 deterministic gate refusal; not a real staging API journey.",
+      "No proof of correctness outside this evaluation set. Grounding checks are heuristics, not general semantic entailment.",
+      "Provider wrapper exposes text only; token counts and monetary cost were not recorded.",
+      "Calculation/streaming/consent/memory integration is covered separately by automated API tests using mocked providers."
+    ]
+  }
+}

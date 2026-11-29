@@ -269,6 +269,7 @@ export function AskSaathi() {
                         )}
                         {(m.grounding === "uncited" || m.grounding === "unverified_figures") && <p className="mt-2 text-[11px] font-medium text-destructive" data-testid="unverified">Not verified: this answer {m.grounding === "unverified_figures" ? `contains figures (${(m.figures ?? []).join(", ")}) that are not in our official sources` : "does not cite an official source"}. Please confirm with your gram panchayat or the official portal.</p>}
                         {m.calculated && m.calculated.length > 0 && <p className="mt-2 text-[11px] text-muted-foreground" data-testid="calculated">Figures in this answer were calculated by Gram Saathi from your case entries (not by the AI): {m.calculated.join(", ")}. They are estimates or illustrations, not legal or final amounts.</p>}
+                        {m.grounding === "unverified_claims" && <p className="mt-2 text-[11px] font-medium text-destructive" data-testid="unverified">Not verified: this answer conflicts with the revised scheme rules. Confirm with your gram panchayat.</p>}
                         {m.grounding === "refused" && <p className="mt-2 text-[11px] text-muted-foreground">No verified official source for this question.</p>}
                         {m.degraded && <p className="mt-2 text-[11px] text-muted-foreground">The AI service was unavailable, so this is a basic answer. Please check important details with an official source.</p>}
                       </>

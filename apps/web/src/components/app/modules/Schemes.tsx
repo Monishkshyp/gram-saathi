@@ -1,6 +1,6 @@
 import { CheckCircle2, ExternalLink, HelpCircle, Home, Megaphone, XCircle } from "lucide-react";
 import { PMAY_SOURCE, screenPmayG } from "@/lib/case/pmay";
-import { KCC_LIMIT_EXCLUDES_AT, MAX_INCOME_MONTHLY, MAX_IRRIGATED_ACRES, MAX_ROOMS } from "@/lib/case/pmay-facts";
+import { KCC_LIMIT_EXCLUDES_AT, MAX_INCOME_MONTHLY, MAX_IRRIGATED_ACRES, MAX_ROOMS, PMAY_FACTS } from "@/lib/case/pmay-facts";
 import { STATES } from "@/lib/case/states";
 import { useCase } from "@/lib/case/store";
 import { formatINR } from "@/lib/case/text";
@@ -15,6 +15,7 @@ export function SchemesModule() {
   const L = useL();
   const s = screenPmayG(c);
   const st = STATES[c.jurisdiction];
+  const assistanceSource = PMAY_FACTS.find(f => f.id === (s.hillRate ? "assist.hill" : "assist.plain"))!;
   const setP = (patch: Partial<P>) => update((d) => ({ ...d, pmay: { ...d.pmay, ...patch } }));
   const setH = (patch: Partial<CaseState["housing"]>) => update((d) => ({ ...d, housing: { ...d.housing, ...patch } }));
   const p = c.pmay;
@@ -23,15 +24,13 @@ export function SchemesModule() {
     { label: L("Pucca house, or more than two rooms", "पक्का घर या दो से ज़्यादा कमरे"), bad: c.housing.currentHouse === "pucca" || (c.housing.currentHouse !== "houseless" && c.housing.rooms > MAX_ROOMS) },
     { label: L("Kisan Credit Card limit ₹50,000 or more", "KCC सीमा ₹50,000 या अधिक"), bad: p.kccLimit >= KCC_LIMIT_EXCLUDES_AT },
     { label: L("Government employee in the family", "परिवार में सरकारी कर्मचारी"), bad: p.govtEmployee },
-    { label: L("Non-agricultural enterprise", "गैर-कृषि उद्यम"), bad: p.registeredEnterprise },
-    { label: L("Monthly income above ₹15,000", "मासिक आय ₹15,000 से अधिक"), bad: p.highestMonthlyIncome > MAX_INCOME_MONTHLY },
-    { label: L("Pays income tax", "आयकर देते हैं"), bad: p.taxPayer },
-    { label: L("Owns a refrigerator", "रेफ्रिजरेटर है"), bad: !!p.refrigerator },
-    { label: L("Owns a landline phone", "लैंडलाइन फ़ोन है"), bad: !!p.landline },
-    { label: L("More than 2.5 acres of irrigated land", "2.5 एकड़ से अधिक सिंचित ज़मीन"), bad: p.irrigatedAcres > MAX_IRRIGATED_ACRES },
-    { label: L("Motorised 3/4-wheeler — older rule, not confirmed in the Nov 2024 official summary", "मोटर 3/4 पहिया वाहन — पुराना नियम, नवंबर 2024 के सरकारी सार में पुष्टि नहीं"), bad: false, caution: p.motorVehicle },
-    { label: L("Mechanised farm equipment — older rule, not confirmed", "मशीनी कृषि उपकरण — पुराना नियम, पुष्टि नहीं"), bad: false, caution: p.mechanisedFarmEquip },
-    { label: L("5+ acres of land — older rule, not confirmed", "5+ एकड़ ज़मीन — पुराना नियम, पुष्टि नहीं"), bad: false, caution: p.unirrigatedAcres >= 5 },
+    { label: L("Government-registered non-agricultural enterprise", "सरकार में पंजीकृत गैर-कृषि उद्यम"), bad: p.registeredEnterprise },
+    { label: L("Any member earns above ₹15,000 per month", "किसी सदस्य की मासिक आय ₹15,000 से अधिक"), bad: p.highestMonthlyIncome > MAX_INCOME_MONTHLY },
+    { label: L("Pays income or professional tax", "आयकर या व्यावसायिक कर देते हैं"), bad: p.taxPayer },
+    { label: L("2.5 acres or more of irrigated land", "2.5 एकड़ या अधिक सिंचित ज़मीन"), bad: p.irrigatedAcres >= MAX_IRRIGATED_ACRES },
+    { label: L("Motorised 3/4-wheeler", "मोटर 3/4 पहिया वाहन"), bad: p.motorVehicle },
+    { label: L("Mechanised three/four-wheeler farm equipment", "मशीनी तीन/चार पहिया कृषि उपकरण"), bad: p.mechanisedFarmEquip },
+    { label: L("5 acres or more of unirrigated land", "5 एकड़ या अधिक असिंचित ज़मीन"), bad: p.unirrigatedAcres >= 5 },
   ];
 
   const verdict =
@@ -76,12 +75,11 @@ export function SchemesModule() {
               ]}
             />
           </div>
+          <p className="mt-3 text-sm text-muted-foreground">{L("Refrigerators and landlines no longer exclude a household. A pucca wall or roof is an exclusion; semi-pucca homes need official assessment.", "रेफ्रिजरेटर और लैंडलाइन अब बहिष्करण नहीं हैं। पक्की दीवार या छत बहिष्करण है; अर्ध-पक्के घर की सरकारी जाँच कराएँ।")}</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground sm:col-span-2" data-testid="pmay-rate">{s.hillRate ? L("Your state is on the official North-East / hill list: ₹1.30 lakh per house.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में है: प्रति घर ₹1.30 लाख।") : L("Your state is not on the North-East / hill list: ₹1.20 lakh per house (plain-area rate). Set from the state you chose, not by hand.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में नहीं है: प्रति घर ₹1.20 लाख। यह चुने गए राज्य से तय होता है।")}</p>
-            <Toggle label={L("Owns a refrigerator", "रेफ्रिजरेटर है")} checked={!!p.refrigerator} onChange={(v) => setP({ refrigerator: v })} />
-            <Toggle label={L("Owns a landline phone", "लैंडलाइन फ़ोन है")} checked={!!p.landline} onChange={(v) => setP({ landline: v })} />
             <Toggle label={L("Owns motorised 3/4-wheeler", "मोटर 3/4 पहिया वाहन")} checked={p.motorVehicle} onChange={(v) => setP({ motorVehicle: v })} />
-            <Toggle label={L("Owns mechanised farm equipment", "मशीनी कृषि उपकरण")} checked={p.mechanisedFarmEquip} onChange={(v) => setP({ mechanisedFarmEquip: v })} />
+            <Toggle label={L("Owns mechanised farm equipment", "मशीनी तीन/चार पहिया कृषि उपकरण")} checked={p.mechanisedFarmEquip} onChange={(v) => setP({ mechanisedFarmEquip: v })} />
             <Toggle label={L("Government employee in family", "परिवार में सरकारी कर्मचारी")} checked={p.govtEmployee} onChange={(v) => setP({ govtEmployee: v })} />
             <Toggle label={L("Registered non-farm business", "पंजीकृत व्यवसाय")} checked={p.registeredEnterprise} onChange={(v) => setP({ registeredEnterprise: v })} />
             <Toggle label={L("Pays income / professional tax", "आयकर / व्यावसायिक कर")} checked={p.taxPayer} onChange={(v) => setP({ taxPayer: v })} />
@@ -113,6 +111,7 @@ export function SchemesModule() {
               </div>
             )}
             <a href={PMAY_SOURCE.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-xs text-muted-foreground underline">{PMAY_SOURCE.title} <ExternalLink className="h-3 w-3" /></a>
+            <a href={assistanceSource.sourceUrl} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-1 text-xs text-muted-foreground underline">{L("Assistance rate source", "सहायता राशि का स्रोत")}: {assistanceSource.sourceTitle} <ExternalLink className="h-3 w-3" /></a>
           </Panel>
         </div>
       </div>
