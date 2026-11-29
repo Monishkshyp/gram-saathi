@@ -179,7 +179,8 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
       return { c, fields, family, docs, convId: convId!, history, caseState };
     });
     // Grounding gate: a scheme-rule question with no matching official source is answered deterministically and never reaches the paid provider.
-    const entries = retrieve(message, ctx.history.filter(h => h.role === 'user').slice(-2).map(h => h.content).join(' ')); const refuse = isSchemeRuleQuestion(message) && entries.length === 0;
+    const recentUserText = ctx.history.filter(h => h.role === 'user').slice(-2).map(h => h.content).join(' ');
+    const entries = retrieve(message, recentUserText); const refuse = isSchemeRuleQuestion(message, recentUserText) && entries.length === 0;
     const state = String(ctx.c.jurisdiction_state ?? '');
     // Deterministic figures: computed by the shared domain functions on the stored case, never by the model.
     const topics = ctx.caseState ? detectTopics(message, ctx.history.filter(h => h.role === 'user').slice(-2).map(h => h.content).join(' ')) : [];

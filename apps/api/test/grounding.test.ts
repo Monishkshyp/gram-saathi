@@ -10,7 +10,7 @@ test('knowledge pack stays consistent with the web fact table (amounts, hill/NE 
   assert.equal(HILL_NE_STATES.length, 12);
   for (const e of KNOWLEDGE_PACK) { assert.match(e.url, /^https:\/\//); assert.ok(e.title && e.date && e.text.length > 40, e.id); }
   assert.ok(KNOWLEDGE_PACK.filter(e => e.status === 'official').every(e => /pib\.gov\.in/.test(e.url)), 'official entries come from PIB');
-  assert.equal(KNOWLEDGE_PACK.find(e => e.id === 'S5')!.status, 'draft');
+  assert.equal(KNOWLEDGE_PACK.find(e => e.id === 'S5')!.status, 'official');
   assert.ok(PMAY_FACTS.some(f => f.id === 'instalments.count' && f.status === 'not-found'));
   assert.match(KNOWLEDGE_PACK[0]!.text, /1\.20 lakh/); assert.match(KNOWLEDGE_PACK[0]!.text, /1\.30 lakh/);
 });
