@@ -82,6 +82,12 @@ ok(px.dark > 500 && px.dark < px.total * 0.9, 'PDF preview canvas contains visib
 ok(csp.length === cspBefore, 'PDF preview (pdf.js + same-origin worker) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
 await page.screenshot({ path: process.env.SHOT_DIR ? path.join(process.env.SHOT_DIR, 'pdf-preview.png') : path.join(os.tmpdir(), 'pdf-preview.png') });
 await page.setInputFiles('input[type=file]:not([capture])', { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nnot really a pdf\n%%EOF') });
+// --- Guided record review (ported from the live site): one step at a time, nothing lost
+await page.getByRole('button', { name: /^guided review$/i }).click();
+const rec = page.locator('[data-testid=guided-review]').locator('xpath=ancestor::section[1]'); await page.waitForTimeout(200);
+ok(await page.getByText(/step 1 of 4/i).isVisible() && await rec.getByLabel(/^village$/i).count() > 0 && await rec.getByLabel(/khasra/i).count() === 0, 'guided review shows only the location fields in step 1');
+await page.getByRole('button', { name: /^next$/i }).click(); ok(await rec.getByLabel(/khasra/i).count() > 0 && await rec.getByLabel(/^village$/i).count() === 0, 'step 2 shows the record numbers');
+await page.getByRole('button', { name: /show all fields/i }).click(); ok(await rec.getByLabel(/^village$/i).count() > 0 && await rec.getByLabel(/khasra/i).count() > 0, '"Show all fields" restores every field');
 await page.waitForSelector('[data-testid=pdf-preview][data-status=error]', { timeout: 20000 }); await page.waitForTimeout(1500); ok(await page.getByRole('link', { name: /open it in a new tab/i }).isVisible(), 'unreadable PDF shows an error and an open-in-new-tab link (never a silent blank)');
 const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
 // --- Multi-case switching: separate records per case; deleting removes only the chosen one
@@ -106,7 +112,8 @@ ok((await api('GET', `/api/cases/${cid2}`)).status === 404, 'deleted case is gon
 await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
 await page.getByRole('button', { name: /log ?out/i }).click(); await page.waitForTimeout(800);
 ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
-const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 3 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 3 scans (original, Rescue, PDF) and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
+const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 4 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-4 scans (original, Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
 // --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
 {

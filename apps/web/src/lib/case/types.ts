@@ -93,6 +93,8 @@ export type CaseState = {
     registeredEnterprise: boolean;
     highestMonthlyIncome: number;
     taxPayer: boolean;
+    refrigerator?: boolean;
+    landline?: boolean;
     irrigatedAcres: number;
     unirrigatedAcres: number;
     onAwaasList: "" | "yes" | "no" | "unknown";

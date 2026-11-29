@@ -63,9 +63,11 @@ export async function api<T = unknown>(method: "GET" | "POST" | "PUT" | "PATCH" 
   return (await res.json()) as T;
 }
 
+export type Citation = { id: string; title: string; url: string; date: string; status: "official" | "draft" };
 export type StreamHandlers = {
   onMeta?: (m: { conversationId: string; language: string }) => void;
   onDelta: (text: string) => void;
+  onSources?: (s: { grounding: { status: string; unverifiedFigures: string[] }; citations: Citation[] }) => void;
   onDone?: (d: { messageId: string; degraded: boolean }) => void;
 };
 
@@ -99,6 +101,7 @@ export async function streamChat(caseId: string, body: { message: string; langua
       }
       if (ev === "meta") h.onMeta?.(j);
       else if (ev === "delta") h.onDelta(String(j.text ?? ""));
+      else if (ev === "sources") h.onSources?.(j);
       else if (ev === "done") h.onDone?.(j);
       else if (ev === "error") throw new ApiError(500, String(j.code ?? "stream_error"), "The reply could not be saved. Please try again.");
     }

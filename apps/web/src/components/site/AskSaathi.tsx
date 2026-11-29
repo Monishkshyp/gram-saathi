@@ -3,10 +3,10 @@ import { Briefcase, MessageSquarePlus, Mic, Send, Square, Volume2, VolumeX, X } 
 import { useCase } from "@/lib/case/store";
 import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
 import { cn } from "@/lib/utils";
-import { ApiError, api, streamChat } from "@/lib/api";
+import { ApiError, api, streamChat, type Citation } from "@/lib/api";
 import { AiConsentCard } from "@/components/app/AiConsent";
 
-type Msg = { role: "user" | "assistant"; content: string; degraded?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; degraded?: boolean; citations?: Citation[]; grounding?: string; figures?: string[] };
 const SAATHI_LANGS = ["Auto", "Hindi", "English", "Hinglish"] as const;
 type Lang = (typeof SAATHI_LANGS)[number];
 const API_LANG: Record<Lang, string> = { Auto: "auto", Hindi: "hi", English: "en", Hinglish: "hinglish" };
@@ -141,6 +141,7 @@ export function AskSaathi() {
               return copy;
             });
           },
+          onSources: (g) => setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, citations: g.citations, grounding: g.grounding.status, figures: g.grounding.unverifiedFigures } : x))),
           onDone: (d) => { if (d.degraded) setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, degraded: true } : x))); },
         },
         ctrl.signal,
@@ -258,6 +259,16 @@ export function AskSaathi() {
                     m.content ? (
                       <>
                         <Rich text={m.content} />
+                        {m.citations && m.citations.length > 0 && (
+                          <div className="mt-2 border-t border-border pt-2 text-[11px]" data-testid="sources">
+                            <p className="font-semibold text-muted-foreground">Official sources</p>
+                            {m.citations.map((c) => (
+                              <p key={c.id}>[{c.id}] <a href={c.url} target="_blank" rel="noreferrer noopener" className="underline">{c.title}</a>{c.status === "draft" ? " — draft guidance, not confirmed" : ""}</p>
+                            ))}
+                          </div>
+                        )}
+                        {(m.grounding === "uncited" || m.grounding === "unverified_figures") && <p className="mt-2 text-[11px] font-medium text-destructive" data-testid="unverified">Not verified: this answer {m.grounding === "unverified_figures" ? `contains figures (${(m.figures ?? []).join(", ")}) that are not in our official sources` : "does not cite an official source"}. Please confirm with your gram panchayat or the official portal.</p>}
+                        {m.grounding === "refused" && <p className="mt-2 text-[11px] text-muted-foreground">No verified official source for this question.</p>}
                         {m.degraded && <p className="mt-2 text-[11px] text-muted-foreground">The AI service was unavailable, so this is a basic answer. Please check important details with an official source.</p>}
                       </>
                     ) : (

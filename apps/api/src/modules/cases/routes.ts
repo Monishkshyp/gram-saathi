@@ -119,7 +119,7 @@ export const caseRoutes = (db: Database, session: SessionApi, storage?: BlobStor
     return r ?? { data: {}, version: 0, schema_version: 1 };
   });
   app.put('/:id/inputs/:module', { bodyLimit: 64 * 1024, schema: { params: Type.Object({ id: Type.String({ format: 'uuid' }), module: lit(MODULES) }),
-    body: Type.Object({ version: Type.Integer({ minimum: 0 }), data: Type.Record(Type.String({ maxLength: 100 }), Type.Any()) }, { additionalProperties: false }) } }, async (req) =>
+    body: Type.Object({ version: Type.Integer({ minimum: 0 }), data: Type.Record(Type.String({ pattern: '^[^\\n]{1,100}$' }), Type.Any(), { additionalProperties: false }) }, { additionalProperties: false }) } }, async (req) =>
     as<any>(req, async q => {
       if (!(await q.query('select 1 from public.cases where id = $1', [req.params.id])).rows[0]) throw notFound();
       const json = JSON.stringify(req.body.data);

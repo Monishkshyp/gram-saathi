@@ -50,7 +50,7 @@ export function ValueModule() {
               <button onClick={() => setV({ comparables: comps.filter((_, k) => k !== i) })} aria-label="Remove sale" className="grid h-12 w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
-          {!comps.length && <p className="text-sm text-muted-foreground">{L("No sales added yet.", "अभी कोई सौदा नहीं।")}</p>}
+          {!comps.length && <li className="list-none text-sm text-muted-foreground">{L("No sales added yet.", "अभी कोई सौदा नहीं।")}</li>}
         </ul>
       </Panel>
       <Disclaimer>{L("Not a certified valuation. Banks and courts need a registered valuer. The circle rate and the market price are different numbers on purpose.", "यह प्रमाणित मूल्यांकन नहीं है। बैंक के लिए पंजीकृत मूल्यांकक चाहिए।")}</Disclaimer>

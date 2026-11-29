@@ -1,4 +1,5 @@
 import { PdfPreview } from "./PdfPreview";
+import { GuidedReview, keysForStep } from "./GuidedReview";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, FileText, Loader2, ScanLine, Trash2, Upload, AlertTriangle } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
@@ -53,6 +54,7 @@ export function ScanModule() {
 
   const canScan = mode === "account" && ai.granted === true;
   const keys = RECORD_KEYS.filter((k) => !st.hidden.includes(k));
+  const [reviewStep, setReviewStep] = useState(-1); // -1 = all fields; 0..3 = guided review
 
   const run = async (blob: Blob, name: string) => {
     if (!caseId || ai.granted !== true) return;
@@ -272,8 +274,9 @@ export function ScanModule() {
       )}
 
       <Panel title={L(`${st.recordName} in your case`, `आपके केस में ${st.recordName}`)} action={<span className="hidden text-xs text-muted-foreground sm:block">{L("Edit any value · confirm what the AI read", "कोई भी मान बदलें · AI वाले पुष्ट करें")}</span>}>
+        <GuidedReview step={reviewStep} setStep={setReviewStep} L={L} />
         <div className="grid gap-3 md:grid-cols-2">
-          {keys.map((k) => {
+          {keysForStep(reviewStep, keys).map((k) => {
             const f = c.record[k];
             const shaky = f.source === "extracted" && (f.confidence ?? 1) < 0.8;
             return (
@@ -283,7 +286,7 @@ export function ScanModule() {
                   <ProvBadge p={f.source} confidence={f.confidence} />
                 </div>
                 <div className="mt-1.5 flex gap-2">
-                  <input value={f.value} onChange={(e) => update((d) => ({ ...d, record: { ...d.record, [k]: { value: e.target.value, source: e.target.value ? "self" : "empty" } } }))} className="h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus:border-primary" />
+                  <input value={f.value} onChange={(e) => update((d) => ({ ...d, record: { ...d.record, [k]: { value: e.target.value, source: e.target.value ? "self" : "empty" } } }))} aria-label={labelFor(c.jurisdiction, k)} className="h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus:border-primary" />
                   {f.source === "extracted" && (
                     <button onClick={() => update((d) => ({ ...d, record: { ...d.record, [k]: { value: f.value, source: "confirmed" } } }))} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
                       <Check className="h-3.5 w-3.5" /> {L("Confirm", "पुष्टि")}

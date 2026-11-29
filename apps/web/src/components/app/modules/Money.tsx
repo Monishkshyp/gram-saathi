@@ -74,7 +74,7 @@ export function MoneyModule() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm font-medium">{L("PMAY-G instalments arrive in month", "PMAY-G किस्तें इस महीने")}</p>
+          <p className="mt-4 text-sm font-medium">{L("PMAY-G instalments arrive in month (illustrative equal split — your State sets the real stages)", "PMAY-G किस्तें इस महीने (उदाहरण: बराबर विभाजन — असली चरण राज्य तय करता है)")}</p>
           <div className="mt-1.5 grid grid-cols-3 gap-2">
             {m.instalmentMonths.map((mo, i) => (
               <NumInput key={i} label={`#${i + 1} · ${formatINR(plan.instalment)}`} value={mo} onChange={(v) => { const next = [...m.instalmentMonths] as M["instalmentMonths"]; next[i] = Math.max(1, Math.round(v)); setM({ instalmentMonths: next }); }} />

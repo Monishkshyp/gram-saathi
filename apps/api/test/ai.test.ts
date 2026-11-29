@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeApp, signup, type Client } from './helpers.ts';
+import { makeApp, signup, client, type Client } from './helpers.ts';
 import { GeminiProvider, OpenAIProvider, ProviderError, type AiProvider } from '../src/ai/provider.ts';
 import { normalizeDocumentScan } from '../src/ai/prompts.ts';
 
@@ -216,7 +216,7 @@ test('streaming endpoint: security checks happen before any byte is streamed; de
   while (!/Hello/.test(text)) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
   assert.match(text, /event: delta/); assert.doesNotMatch(text, /event: done/, 'first chunk must arrive while the provider is still running');
   gate.release!(); for (;;) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
-  const ev = parseSse(text); assert.deepEqual(ev.map(e => e.event), ['meta', 'delta', 'delta', 'done']); assert.equal(ev.filter(e => e.event === 'delta').map(e => e.data.text).join(''), 'Hello world'); assert.equal(ev.at(-1)!.data.degraded, false);
+  const ev = parseSse(text); assert.deepEqual(ev.map(e => e.event), ['meta', 'delta', 'delta', 'sources', 'done']); assert.equal(ev.filter(e => e.event === 'delta').map(e => e.data.text).join(''), 'Hello world'); assert.equal(ev.at(-1)!.data.degraded, false);
   const msgs = ((await s.a.get(`/api/cases/${s.caseId}/conversations/${ev[0]!.data.conversationId}/messages`)).json() as any).messages; assert.deepEqual(msgs.map((m: any) => [m.role, m.content]), [['user', 'stream please'], ['assistant', 'Hello world']]);
   await done(s);
 });
@@ -225,9 +225,9 @@ test('streaming failures: nothing streamed -> honest local fallback; partial the
   const mk = (gen: () => AsyncGenerator<string>) => ({ name: 'fake', model: 'f', chat: async () => 'x', scan: async () => '{}', chatStream: gen }) as AiProvider;
   const run = async (prov: AiProvider, message: string) => { const s = await setup(prov); await consent(s.a); const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message }); const out = { status: r.statusCode, ev: parseSse(r.body), body: r.body }; await done(s); return out; };
   const a = await run(mk(async function* () { throw new Error('upstream sk-SECRET'); }), 'pmay scheme?');
-  assert.deepEqual(a.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(a.ev[2]!.data.degraded, true); assert.match(a.ev[1]!.data.text, /scheme screening/); assert.doesNotMatch(a.body, /SECRET|upstream/);
+  assert.deepEqual(a.ev.map(e => e.event), ['meta', 'delta', 'sources', 'done']); assert.equal(a.ev.at(-1)!.data.degraded, true); assert.match(a.ev[1]!.data.text, /scheme screening/); assert.doesNotMatch(a.body, /SECRET|upstream/);
   const b = await run(mk(async function* () { yield 'Partial answer'; throw new Error('boom sk-SECRET'); }), 'hello');
-  assert.deepEqual(b.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(b.ev[2]!.data.degraded, true); assert.equal(b.ev[1]!.data.text, 'Partial answer'); assert.doesNotMatch(b.body, /SECRET|boom/);
+  assert.deepEqual(b.ev.map(e => e.event), ['meta', 'delta', 'sources', 'done']); assert.equal(b.ev.at(-1)!.data.degraded, true); assert.equal(b.ev[1]!.data.text, 'Partial answer'); assert.doesNotMatch(b.body, /SECRET|boom/);
   const c = await run(mk(async function* () { for (let i = 0; i < 20; i++) yield 'x'.repeat(1000); }), 'long');
   assert.equal(c.ev.filter(e => e.event === 'delta').map(e => e.data.text).join('').length, 6000); assert.equal(c.ev.at(-1)!.data.degraded, true);
 });
@@ -237,5 +237,27 @@ test('streaming respects the daily quota and the per-user limits exactly like th
   assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'one' })).statusCode, 200);
   const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message: 'two' }); assert.equal(r.statusCode, 429); assert.ok(r.headers['retry-after']);
   assert.equal((await s.a.post(`/api/cases/${s.caseId}/chat`, { message: 'three' })).statusCode, 429, 'plain and streaming endpoints share one quota');
+  await done(s);
+});
+
+test('global AI cap: shared by all users, atomic under concurrency, survives an app restart, clear error, provider never called past the cap', async () => {
+  const { p, calls } = fake(); const s = await setup(p, { aiGlobalChatDailyLimit: 3, aiGlobalScanDailyLimit: 100 }); await consent(s.a); await consent(s.b);
+  await s.ctx.db.asService((q: any) => q.query("delete from public.rate_limits where bucket like 'ai_%_global_day'"));
+  const bCase = ((await s.b.post('/api/cases', { name: 'B case', jurisdictionState: 'UP' })).json() as any).id;
+  // 10 concurrent requests from two different users: exactly 3 may pass, whoever they are
+  const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => i % 2 ? s.a.post(`/api/cases/${s.caseId}/chat`, { message: `q${i}` }) : s.b.post(`/api/cases/${bCase}/chat`, { message: `q${i}` })));
+  assert.equal(rs.filter(r => r.statusCode === 200).length, 3, rs.map(r => r.statusCode).join(','));
+  assert.equal(rs.filter(r => r.statusCode === 429).length, 7);
+  assert.equal(calls.chat.length, 3, 'provider (paid) was called exactly 3 times');
+  const blocked = rs.find(r => r.statusCode === 429)!; const body = blocked.json() as any;
+  assert.equal(body.error ?? body.code, 'ai_budget_reached'); assert.match(body.message, /usage limit for today/i); assert.ok(blocked.headers['retry-after']);
+  // "restart": the counter lives in Postgres, not process memory. A brand-new limiter (what a restarted process would build) sees the same count.
+  const stored = ((await s.ctx.db.asService((q: any) => q.query("select hits from public.rate_limits where bucket='ai_chat_global_day' and key='all'")) as any).rows[0]) as { hits: number } | undefined;
+  assert.ok(stored && stored.hits >= 10, 'global counter is persisted in the database');
+  const { RateLimiter } = await import('../src/plugins/rate-limit.ts');
+  assert.equal((await new RateLimiter(s.ctx.db).hit({ bucket: 'ai_chat_global_day', max: 3, windowSec: 86400 }, 'all')).allowed, false);
+  assert.equal(calls.chat.length, 3);
+  // scan has its own global budget and non-AI endpoints keep working
+  assert.equal((await s.a.get(`/api/cases/${s.caseId}`)).statusCode, 200);
   await done(s);
 });
