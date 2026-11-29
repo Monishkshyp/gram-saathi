@@ -12,13 +12,13 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 | Security log ≤ 400 days, AI counters ≤ 180 days, rate-limit counters about a day | `private.purge_operational` (never below 30 days), run every `RETENTION_INTERVAL_HOURS` (default 6) in-process; dry-run CLI `npm run retention`, `--apply` to run | `privacy.test.ts` |
 | Host backups may keep deleted data until they expire | stated honestly; the app cannot reach backups | — |
 | Delete one case: record, family, documents, readings, conversations removed immediately | `DELETE /api/cases/:id` (cascade) then files removed | `cases.test.ts`, `documents.test.ts` |
-| Delete account: type password again and the word DELETE; irreversible | `POST /api/account/delete`: re-authenticate → inventory → delete the Auth user (cascade removes all rows atomically) → revoke tokens → delete files, queueing failures in `pending_blob_deletions` (retried by the retention job) → anonymise audit references → write an audit record | `privacy.test.ts` (fake Auth provider); UI: `scripts/e2e/ui.mjs` |
-| If the file store is unreachable, removal is queued and retried | `pending_blob_deletions` | `privacy.test.ts` |
+| Delete account: type password again and the word DELETE; irreversible | `POST /api/account/delete`: re-authenticate → inventory → **record every file key in `pending_blob_deletions` first** (if that fails nothing is deleted) → delete the Auth user (cascade removes all rows atomically) → revoke tokens → delete files, dropping each queue row once its file is gone (failures stay queued; a crash anywhere after the first step is finished by the retention job) → anonymise audit references → write an audit record | `privacy.test.ts` (fake Auth provider); UI: `scripts/e2e/ui.mjs` |
+| If the file store is unreachable or the server stops mid-deletion, removal is queued and retried (daily once ten tries have failed, and reported); a file whose document still exists is never removed | `pending_blob_deletions`, `private.storage_key_in_use` | `privacy.test.ts` |
 | Earlier security-log entries remain only without your account id | `private.erase_audit_references` | `privacy.test.ts` |
 
 ## Not verified
 - The real Supabase admin delete and real Storage removal have not been run end to end (needs a synthetic staging account; owner's go-ahead).
-- Migration 0005 (needed by account deletion and retention) is not applied to staging Supabase.
+- Migrations 0005 and 0007 (needed by account deletion and retention) is not applied to staging Supabase.
 - The length of Supabase's own backups is set by the host and was not confirmed.
 
 ## Operating it

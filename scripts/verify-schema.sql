@@ -21,8 +21,8 @@ actual_grants as (
   select table_name::text tbl, grantee::text role, privilege_type::text priv from information_schema.role_table_grants
   where table_schema = 'public' and grantee in ('anon', 'authenticated', 'gs_api', 'PUBLIC')),
 checks(name, ok, detail) as (
-  select 'ledger has 0001..0006 in order',
-    (select array_agg(name order by name) from public.schema_migrations) = array['0001_core.sql','0002_security.sql','0003_default_privileges.sql','0004_extraction_quality.sql','0005_privacy_retention.sql','0006_revoke_sequence_grants.sql'],
+  select 'ledger has 0001..0007 in order',
+    (select array_agg(name order by name) from public.schema_migrations) = array['0001_core.sql','0002_security.sql','0003_default_privileges.sql','0004_extraction_quality.sql','0005_privacy_retention.sql','0006_revoke_sequence_grants.sql','0007_blob_deletion_guard.sql'],
     (select string_agg(name, ', ' order by name) from public.schema_migrations)
   union all select 'every public table except the ledger has RLS enabled',
     not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity and c.relname <> 'schema_migrations'),
@@ -41,8 +41,10 @@ checks(name, ok, detail) as (
   union all select 'documents.uploaded_by cascades with the user',
     (select confdeltype from pg_constraint where conname = 'documents_uploaded_by_fkey') = 'c', (select pg_get_constraintdef(oid) from pg_constraint where conname = 'documents_uploaded_by_fkey')
   union all select 'pending_blob_deletions exists with RLS', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.pending_blob_deletions')), false), null
-  union all select 'gs_api may execute exactly the two privacy functions',
-    to_regprocedure('private.purge_operational(integer,integer,boolean)') is not null and to_regprocedure('private.erase_audit_references(uuid,uuid[])') is not null
+  union all select 'gs_api may execute exactly the three privacy functions (0005, 0007)',
+    to_regprocedure('private.purge_operational(integer,integer,boolean)') is not null and to_regprocedure('private.erase_audit_references(uuid,uuid[])') is not null and to_regprocedure('private.storage_key_in_use(text)') is not null
+    and has_function_privilege('gs_api', to_regprocedure('private.storage_key_in_use(text)'), 'EXECUTE') and not has_function_privilege('authenticated', to_regprocedure('private.storage_key_in_use(text)'), 'EXECUTE')
+    and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pending_blob_deletions' and column_name = 'last_attempt_at')
     and has_function_privilege('gs_api', to_regprocedure('private.purge_operational(integer,integer,boolean)'), 'EXECUTE')
     and has_function_privilege('gs_api', to_regprocedure('private.erase_audit_references(uuid,uuid[])'), 'EXECUTE')
     and not has_function_privilege('authenticated', to_regprocedure('private.purge_operational(integer,integer,boolean)'), 'EXECUTE')

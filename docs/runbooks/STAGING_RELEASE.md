@@ -1,4 +1,4 @@
-# Staging release: migrations 0005 + 0006, then deploy — and the live checks that follow
+# Staging release: migrations 0005 + 0006 + 0007, then deploy — and the live checks that follow
 
 Status: **prepared, nothing applied.** Written 2026-11-29 from the live staging state (read-only queries) and the repository. Do not start until the owner confirms manual testing is finished.
 
@@ -7,7 +7,7 @@ Status: **prepared, nothing applied.** Written 2026-11-29 from the live staging 
 |---|---|
 | Supabase project | `gram-saathi-v2` (`ijulntuscdgmtgvwtbwi`), connected as `postgres` (owner) through the Supabase MCP |
 | Applied migrations | 0001–0004; the `public.schema_migrations` checksums equal `sha256sum` of the repo files (so the runner will accept them) |
-| Pending | 0005 `5f5d2da7…daf1`, 0006 `ee99f44a…e5934` |
+| Pending | 0005 `5f5d2da7…daf1`, 0006 `ee99f44a…e5934`, 0007 `286f5a5d…c980d9` |
 | Baseline `scripts/verify-schema.sql` on staging | fails exactly the checks 0005/0006 fix (ledger, policy count 42≠43, `pending_blob_deletions` missing, FK not cascade, `conversations:UPDATE`, sequence USAGE) and passes the other four |
 | Data that must survive | 9 auth users, 5 cases, 4 documents, 1 conversation, 83 audit rows, 23 ai_usage rows, 4 stored files (bucket `case-documents`) |
 | Render | `srv-dc5llq49v7es73b2co8g`, free plan, branch `staging`, auto-deploy; last deploy 2026-11-29 00:39 UTC. Staging branch is behind `main` |
@@ -31,6 +31,7 @@ The web service's `DATABASE_URL` (role `gs_api`) must **not** be used: it cannot
    `insert into public.schema_migrations(name, checksum) values ('0005_privacy_retention.sql','5f5d2da7a9f535ec8f41cc36bc9f27857245bce7c3399054f55b1f018028daf1');`
    The file runs in one transaction; if the FK swap fails everything rolls back.
 3. **Apply 0006** the same way (`0006_revoke_sequence_grants`, checksum `ee99f44a5407d994804a4ae4198decfc41727a8e5db9d50467fe813aae2c5934`).
+3b. **Apply 0007** the same way (`0007_blob_deletion_guard`, checksum `286f5a5dccc227267fee7edd33316ce8081e71357a24b855e47fc59bbcc980d9`). It adds one column and one yes/no function; nothing existing changes.
 4. **Verify**: run `scripts/verify-schema.sql` — **every row must have `ok = true`** (12 checks). Re-run the step-1 snapshot: identical. Run Supabase advisors (`get_advisors` security): no new findings versus before.
 5. **Deploy**: merge `main` into `staging` (merge commit, no force-push), push; Render auto-deploys. Watch: Render deploy `live`, `GET /api/health` → `{"ok":true}` (the first request may take ~1 min on the free plan), logs show `retention run` about 90 s after boot with all counts 0 (all data is younger than the 30-day floor).
 6. **Smoke** (owner or a demo account): sign in, open a case, reload, Ask Saathi, sign out; then the live checks in section 5.
@@ -38,9 +39,9 @@ The web service's `DATABASE_URL` (role `gs_api`) must **not** be used: it cannot
 ## 4. Recovery
 | Situation | Action |
 |---|---|
-| 0005/0006 fails to apply | Nothing to do: each file is one transaction and rolls back; fix and retry |
+| 0005/0006/0007 fails to apply | Nothing to do: each file is one transaction and rolls back; fix and retry |
 | Verification fails after apply | Do **not** deploy. Fix forward with a new numbered migration (never edit an applied file). Old code keeps working with the new schema |
-| Deploy unhealthy | Render dashboard → previous deploy → redeploy (or `git revert` on `staging`). Schema stays; old code is compatible with 0005/0006 |
+| Deploy unhealthy | Render dashboard → previous deploy → redeploy (or `git revert` on `staging`). Schema stays; old code is compatible with 0005/0006/0007 |
 | Last resort: undo 0006 | `grant usage, select on sequence public.audit_log_id_seq, public.ai_usage_id_seq to authenticated; grant update on public.conversations to authenticated; delete from public.schema_migrations where name='0006_revoke_sequence_grants.sql';` |
 | Last resort: undo 0005 (only if `pending_blob_deletions` is empty) | `begin; alter table public.documents drop constraint documents_uploaded_by_fkey; alter table public.documents add constraint documents_uploaded_by_fkey foreign key (uploaded_by) references public.profiles(id); drop function private.erase_audit_references(uuid, uuid[]); drop function private.purge_operational(integer, integer, boolean); drop table public.pending_blob_deletions; revoke usage on schema private from gs_api; delete from public.schema_migrations where name='0005_privacy_retention.sql'; commit;` — account deletion then stops working until re-applied |
 

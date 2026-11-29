@@ -91,7 +91,7 @@ test('definer functions: every SECURITY DEFINER function pins search_path; only 
   assert.deepEqual(fns.filter(f => !f.d).map(f => f.f), ['private.set_updated_at'], 'only the updated_at trigger is SECURITY INVOKER');
   const exec = await q(db, `select routine_schema||'.'||routine_name f, grantee from information_schema.routine_privileges where routine_schema in ('private','public') and grantee in ('anon','authenticated','gs_api','PUBLIC') order by 1,2`);
   assert.ok(!exec.some(e => e.grantee === 'anon' || e.grantee === 'PUBLIC'), 'anon/PUBLIC may not execute anything');
-  assert.deepEqual(exec.filter(e => e.grantee === 'gs_api').map(e => e.f), ['private.erase_audit_references', 'private.purge_operational']);
+  assert.deepEqual(exec.filter(e => e.grantee === 'gs_api').map(e => e.f), ['private.erase_audit_references', 'private.purge_operational', 'private.storage_key_in_use']);
   // the two trigger functions authenticated can nominally execute fail when called directly
   for (const f of ['private.handle_new_user', 'private.add_case_owner_member']) await assert.rejects(db.lite.query(`select ${f}()`), /trigger/i, f);
   // helper functions return false/empty for a stranger and cannot be used to probe existence

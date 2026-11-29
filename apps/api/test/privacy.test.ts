@@ -124,3 +124,75 @@ test('retention: purges only old operational records, dry run changes nothing, w
   await assert.rejects(ctx.db.asService((q: any) => q.query('delete from public.audit_log')), /permission denied/);
   await ctx.app.close();
 });
+
+// --- Durability of file cleanup (the keys are recorded BEFORE the irreversible deletion) ---
+const cfg = { retentionAuditDays: 400, retentionAiUsageDays: 180, retentionIntervalHours: 6 };
+const age = (ctx: any, minutes: number) => ctx.db.lite.query("update public.pending_blob_deletions set created_at = now() - make_interval(mins => $1), last_attempt_at = null", [minutes]);
+
+test('file keys are queued before the account is deleted, and a crash right after the deletion is finished by retention', async () => {
+  const storage = new MemoryStorage(); const ctx = await makeApp({ storage, aiProvider: fakeAi } as any);
+  const a = await populate(ctx, 'dur-a@example.test'); const b = await populate(ctx, 'dur-b@example.test');
+  const seen: { queued: number; accountExists: number }[] = []; const real = ctx.provider.deleteUser.bind(ctx.provider);
+  ctx.provider.deleteUser = async (id: string) => {
+    seen.push({ queued: await count(ctx, "select count(*)::int n from public.pending_blob_deletions where storage_key=$1 and reason='account_deletion_pending'", a.docKey), accountExists: await count(ctx, 'select count(*)::int n from auth.users where id=$1', id) });
+    await real(id);
+    throw new Error('process died right after the account was erased'); // nothing after this line runs: no file deletion, no audit record
+  };
+  const r = await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' }); assert.equal(r.statusCode, 500);
+  assert.deepEqual(seen, [{ queued: 1, accountExists: 1 }], 'the key was already durable while the account still existed');
+  assert.equal(await count(ctx, 'select count(*)::int n from auth.users where id=$1', a.uid), 0, 'account is gone');
+  assert.ok(storage.m.has(a.docKey), 'the orphaned file is still there');
+  assert.equal(await count(ctx, 'select count(*)::int n from public.pending_blob_deletions where storage_key=$1', a.docKey), 1, 'and it is remembered');
+  // while the request could still be running, retention leaves it alone; later it finishes the job
+  assert.equal((await runRetention(ctx.db, storage, cfg, true)).blobsRemoved, 0); assert.ok(storage.m.has(a.docKey));
+  await age(ctx, 30);
+  const done = await runRetention(ctx.db, storage, cfg, true);
+  assert.equal(done.blobsRemoved, 1); assert.equal(done.blobsStillPending, 0); assert.equal(storage.m.has(a.docKey), false);
+  assert.ok(storage.m.has(b.docKey), 'another user\'s file is untouched'); assert.equal(await count(ctx, 'select count(*)::int n from public.documents where case_id=$1', b.caseId), 1);
+  await ctx.app.close();
+});
+
+test('if the key cannot be recorded, nothing is deleted at all', async () => {
+  const storage = new MemoryStorage(); const ctx = await makeApp({ storage, aiProvider: fakeAi } as any); const a = await populate(ctx, 'dur-c@example.test');
+  await ctx.db.lite.exec('alter table public.pending_blob_deletions rename to pending_blob_deletions_off');
+  try {
+    const before = await footprint(ctx, a.uid, a.caseId); let deleteCalled = false; const real = ctx.provider.deleteUser.bind(ctx.provider);
+    ctx.provider.deleteUser = async (id: string) => { deleteCalled = true; await real(id); };
+    const r = await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' });
+    assert.equal(r.statusCode, 503); assert.equal((r.json() as any).error, 'deletion_not_started');
+    assert.equal(deleteCalled, false); assert.deepEqual(await footprint(ctx, a.uid, a.caseId), before); assert.ok(storage.m.has(a.docKey));
+    assert.equal((await a.c.get('/api/cases')).statusCode, 200, 'the person is still signed in');
+  } finally { await ctx.db.lite.exec('alter table public.pending_blob_deletions_off rename to pending_blob_deletions'); }
+  await ctx.app.close();
+});
+
+test('a failed provider deletion keeps the queued keys, and retention never removes a live account\'s file', async () => {
+  const storage = new MemoryStorage(); const ctx = await makeApp({ storage, aiProvider: fakeAi } as any); const a = await populate(ctx, 'dur-d@example.test');
+  const real = ctx.provider.deleteUser.bind(ctx.provider);
+  ctx.provider.deleteUser = async () => { throw new AppError(502, 'auth_unavailable', 'down'); };
+  assert.equal((await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' })).statusCode, 502);
+  assert.equal(await count(ctx, "select count(*)::int n from public.pending_blob_deletions where reason='account_deletion_pending'"), 1, 'we cannot know the account survived, so the key stays queued');
+  assert.equal((await runRetention(ctx.db, storage, cfg, true)).blobsKeptInUse, 0, 'too young to judge');
+  await age(ctx, 60);
+  const r = await runRetention(ctx.db, storage, cfg, true);
+  assert.equal(r.blobsRemoved, 0); assert.equal(r.blobsKeptInUse, 1); assert.equal(r.blobsStillPending, 0);
+  assert.ok(storage.m.has(a.docKey), 'the live account\'s file is still stored'); assert.equal(await count(ctx, 'select count(*)::int n from public.documents where case_id=$1', a.caseId), 1);
+  ctx.provider.deleteUser = real;
+  const ok = await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' }); assert.equal(ok.statusCode, 200); assert.equal(storage.m.has(a.docKey), false);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.pending_blob_deletions'), 0, 'successful file deletion leaves no queue row behind');
+  await ctx.app.close();
+});
+
+test('files that keep failing are retried daily instead of being forgotten, and are reported', async () => {
+  const storage = new MemoryStorage(); const ctx = await makeApp({ storage, aiProvider: fakeAi } as any); const a = await populate(ctx, 'dur-e@example.test');
+  const realDelete = storage.delete.bind(storage); storage.delete = async () => { throw new Error('storage unreachable'); };
+  assert.equal(((await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' })).json() as any).filesQueuedForRetry, 1);
+  await ctx.db.lite.query("update public.pending_blob_deletions set attempts = 10, last_attempt_at = now()");
+  let r = await runRetention(ctx.db, storage, cfg, true);
+  assert.equal(r.blobsRetried, 0, 'given up for now'); assert.equal(r.blobsStuck, 1, 'but reported');
+  await ctx.db.lite.query("update public.pending_blob_deletions set last_attempt_at = now() - interval '2 days'");
+  storage.delete = realDelete;
+  r = await runRetention(ctx.db, storage, cfg, true);
+  assert.equal(r.blobsRemoved, 1); assert.equal(r.blobsStuck, 0); assert.equal(storage.m.has(a.docKey), false);
+  await ctx.app.close();
+});

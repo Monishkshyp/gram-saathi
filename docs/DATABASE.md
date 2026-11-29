@@ -11,8 +11,9 @@ Postgres on Supabase (project `gram-saathi-v2`); PGlite (embedded Postgres) for 
 | `0004_extraction_quality.sql` | Readability / detected-kind / language columns on `document_extractions` |
 | `0005_privacy_retention.sql` | `pending_blob_deletions`, `private.purge_operational`, `private.erase_audit_references`, FK changes for account deletion |
 | `0006_revoke_sequence_grants.sql` | Removes unused sequence grants and a dead `UPDATE` grant on `conversations` |
+| `0007_blob_deletion_guard.sql` | `pending_blob_deletions.last_attempt_at`; `private.storage_key_in_use(text)` (true/false only) so retention never removes a file whose document still exists |
 
-**Applied state (checked 2026-11-29 on staging Supabase):** 0001–0004 applied; **0005 and 0006 are not applied** (waiting for the owner's go-ahead, so a running staging test is not disturbed). The deployed staging code predates 0005.
+**Applied state (checked 2026-11-29 on staging Supabase):** 0001–0004 applied; **0005, 0006 and 0007 are not applied** (waiting for the owner's go-ahead, so a running staging test is not disturbed). The deployed staging code predates 0005.
 
 Runner (`apps/api/src/db/migrate.ts`): applies files in name order, each in one transaction, records name + SHA-256 in `public.schema_migrations`. Re-running applies nothing; editing an applied file is an error ("modified after it was applied"). Both are tested in `migrations.test.ts`. Never edit an applied file: add a new one.
 
@@ -22,7 +23,7 @@ Apply: `npm run db:migrate` — with `MIGRATION_DATABASE_URL` set it uses that (
 Types: `?` = nullable. All primary keys are `uuid` unless noted. Timestamps are `timestamptz`.
 | Table | Columns |
 |---|---|
-| `ai_usage` | id bigint, user_id uuid?, case_id uuid?, kind text, provider text?, model text?, input_tokens integer?, output_tokens integer?, latency_ms integer?, status text, created_at timestamptz |
+| `ai_usage` | id bigint, user_id uuid?, case_id uuid?, kind text, provider text?, model text?, input_tokens integer?, output_tokens integer?, latency_ms integer?, status text, created_at timestamptz, last_attempt_at timestamptz? |
 | `audit_log` | id bigint, at timestamptz, actor_id uuid?, case_id uuid?, action text, details jsonb |
 | `case_inputs` | case_id uuid, module text, schema_version integer, data jsonb, version integer, updated_at timestamptz |
 | `case_members` | case_id uuid, user_id uuid, role text, is_active boolean, created_at timestamptz |

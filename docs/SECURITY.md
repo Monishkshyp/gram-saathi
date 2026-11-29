@@ -80,7 +80,7 @@ The API makes outbound requests only to fixed hosts: Supabase (URL validated aga
 
 ## Not verified / open
 - Real Supabase Storage and Auth admin end-to-end (audit #11, #52) — needs MK's go-ahead for a synthetic staging account.
-- Migration 0005 and 0006 not yet applied to staging Supabase.
+- Migrations 0005, 0006 and 0007 not yet applied to staging Supabase.
 - Safari/iOS behaviour; manual screen-reader audit (axe only: `scripts/e2e/a11y.mjs`).
 - Live Sahayak evaluation (`npm run eval:sahayak`) — MK.
 

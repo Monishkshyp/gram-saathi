@@ -6,7 +6,7 @@ import { limitBy, type RateLimiter } from '../../plugins/rate-limit.ts';
 import type { SessionApi } from '../../plugins/session.ts';
 import type { Database } from '../../db/types.ts';
 import type { BlobStorage } from '../../storage/storage.ts';
-import { badRequest, forbidden } from '../../errors.ts';
+import { AppError, badRequest, forbidden } from '../../errors.ts';
 import { audit } from '../../audit.ts';
 
 export interface AccountDeps { db: Database; provider: AuthProvider; session: SessionApi; limiter: RateLimiter; storage: BlobStorage }
@@ -16,9 +16,13 @@ export const DELETION_SCOPE = ['your sign-in account', 'every case, land record 
 
 /**
  * Permanent account deletion. Requires the current password again (a stolen or left-open session cannot erase an account) and the typed word DELETE.
- * Order matters: the auth user is deleted first. Every table references it with ON DELETE CASCADE, so the database part is one atomic step;
- * if that step fails nothing has been removed and the request can simply be repeated. Stored files are removed afterwards; any that cannot be
- * removed are queued in pending_blob_deletions and retried by the retention job.
+ * Order matters:
+ *  1. every stored-file key is written to pending_blob_deletions BEFORE anything irreversible (if that fails, nothing is deleted);
+ *  2. the auth user is deleted. Every table references it with ON DELETE CASCADE, so the database part is one atomic step; if it fails
+ *     nothing has been removed and the request can simply be repeated (the queued keys stay; retention ignores them while the documents exist);
+ *  3. the files are removed; each queue row is dropped once its file is gone, the rest stay queued and are retried by the retention job.
+ * If the process dies between steps 1 and 3 the keys are still queued, and retention finishes the job once it sees the account is gone
+ * (and never touches a file whose document still exists).
  */
 export const accountRoutes = (d: AccountDeps): FastifyPluginAsyncTypebox => async (app) => {
   app.addHook('preHandler', d.session.needAuth);
@@ -47,16 +51,31 @@ export const accountRoutes = (d: AccountDeps): FastifyPluginAsyncTypebox => asyn
         documents: keys.length,
       };
     });
+    // 1. Remember every file BEFORE the account disappears. Failing here is safe: nothing has been deleted yet.
+    if (inventory.keys.length) {
+      try {
+        await (d.db.asService(q => q.query<{ storage_key: string }>("insert into public.pending_blob_deletions(storage_key, reason, last_error) select k, 'account_deletion_pending', 'queued before account deletion' from unnest($1::text[]) k on conflict (storage_key) do nothing returning storage_key", [inventory.keys])));
+      } catch (e) {
+        req.log.error({ err: (e as Error).message }, 'account deletion not started: could not record stored files');
+        throw new AppError(503, 'deletion_not_started', 'We could not start the deletion safely. Nothing was deleted; please try again in a moment.');
+      }
+    }
+    // 2. The irreversible step.
+    // If this call fails we cannot tell whether the user was erased (a lost reply or timeout looks the same as a refusal), so the queued keys are NOT withdrawn:
+    // after a short grace period retention decides per file, from the database itself (account gone: remove the file; document still there: keep the file, drop the row).
     await d.provider.deleteUser(uid); // one atomic cascade: profile, cases, family, documents (also those uploaded into other cases), extractions, chats, consents
 
     d.session.revoke(uid);
     d.session.clear(reply);
+    // 3. Files. The account is confirmed gone, so rows left behind become ordinary retries.
     let failed = 0;
     for (const key of inventory.keys) {
-      try { await d.storage.delete(key); }
-      catch (e) {
+      try {
+        await d.storage.delete(key);
+        await d.db.asService(q => q.query('delete from public.pending_blob_deletions where storage_key = $1', [key])).catch(() => {}); // a leftover row is harmless: retention finds the file already gone
+      } catch (e) {
         failed++;
-        await d.db.asService(q => q.query("insert into public.pending_blob_deletions(storage_key, last_error) values ($1,$2) on conflict (storage_key) do nothing", [key, String((e as Error).message).slice(0, 200)])).catch(() => {});
+        await d.db.asService(q => q.query("insert into public.pending_blob_deletions(storage_key, reason, last_error) values ($1,'account_deleted',$2) on conflict (storage_key) do update set reason = 'account_deleted', last_error = excluded.last_error", [key, String((e as Error).message).slice(0, 200)])).catch(() => {});
       }
     }
     // Earlier security-log rows stop pointing at the erased user and cases (pseudonymous ids would otherwise outlive the account).
