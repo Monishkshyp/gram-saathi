@@ -384,3 +384,17 @@ All of the below is on `main`. **Nothing was deployed to staging or applied to S
 - **Source check:** MK confirmed the PIB 3 Dec 2024 link opens the exclusion-criteria notice.
 - **Issues:** #83 and #84 closed on MK's manual evidence (user-reported); #27 stays open until the new auth code is verified on real Supabase and Safari/iPhone.
 - **Not yet verified live:** logout/refresh with real Supabase, two tabs, lost refresh response, disposable-account deletion across Auth/DB/Storage, retention retry, measured cold start, three full journeys, iPhone Safari on the new auth code.
+
+## Status — 2026-11-29 night (after live verification)
+Open issues: 34 (was 42 this afternoon). Closed today with evidence: #8 (coverage measured, 95.9% lines), #14 (old-production baseline), #16 (schema, live privilege and policy query), #21 (offline dev command, verified on a clean clone), #23, #31 (headers and same-origin deploy), #39, #51 (rules and evaluation). Evidence files: `docs/evidence/JOURNEYS.md`, `COVERAGE.md`, `PRODUCTION_BASELINE.md`.
+
+**Verified live on real staging today:** renewal and rotation; two concurrent renewals; stale-CSRF refusal; logout after the access token expired (revoked, 0 sessions left); iPhone Safari (reported by MK); account deletion across Auth, database and private Storage (disposable account); three complete journeys with invented documents.
+
+**Real remaining work, in order of importance**
+1. *Needs MK:* leaked-password protection (#3, Supabase dashboard; may need a paid plan, otherwise record the accepted risk); review of the claims-table wording (#12); demo rehearsals and a backup recording (#13); approval of cutover and rollback (#22, only when he decides to cut over).
+2. *Measurement still missing:* real Render cold start (needs the health-check path cleared in the Render dashboard for about 20 idle minutes, then restored); lost-refresh-response behaviour against real Supabase; live retry of a file whose removal failed (code-tested only).
+3. *Engineering, small:* #29 and #30 need five-screen screenshot comparisons with the old site (or the acceptance wording changed to "documented parity", see `docs/inventory/LEGACY_PARITY.md`); demo reset has never been run live (the direct database host is IPv6-only on the free Supabase plan, unverified on MK's network); a narrow race where a stale CSRF header on a renewal can sign one tab out (noted, not fixed).
+4. *Product gaps, deliberate:* only PMAY-G is screened; the other nine schemes need official sources (#66); languages beyond English and Hindi are labels only (#59); grounding checks are keyword heuristics.
+5. *Not blockers for the hackathon:* the P3 and "post-hackathon" items (#70, #71, #73, #75–#77, #81, #82).
+
+**Not a blocker but worth saying:** CI green and 125 passing tests show the code works; they do not prove the service is production-ready. No legal and privacy review (#67) has happened, and no real family has used the product.
