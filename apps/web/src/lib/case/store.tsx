@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { emptyCase } from "./defaults";
+import { applyLand, caseFromRows, INPUT_MODULES, type CaseRow, type FamRow, type InputModule, type InputRow, type LandRow } from "@gram-saathi/domain/from-rows";
 import { isLang, translate, type DictKey, type Lang } from "./i18n";
 import { sampleCase } from "./sample";
 import { RECORD_KEYS, type CaseState, type DocKind, type Heir, type Provenance, type ScannedDoc } from "./types";
@@ -41,50 +42,30 @@ const LANG_KEY = "gram-saathi-lang"; // a UI preference only; no case data ever 
 const Ctx = createContext<Store | null>(null);
 
 // ---------- server <-> UI mapping ----------
-type CaseRow = { id: string; name: string; version: number; jurisdiction_state: string; applicant_name: string; applicant_id_name: string; applicant_relation: string; applicant_phone: string; owner_deceased: boolean; deceased_name: string; death_date: string | null };
-type FamRow = { id: string; parent_id: string | null; name: string; relation: string; alive: boolean; away: boolean; doc_status: "missing" | "have" | "verified"; claimant: boolean; phone: string };
+type CaseRowFull = CaseRow & { id: string; name: string; version: number };
 type DocRow = { id: string; title: string; kind: DocKind; detected_kind: DocKind | null; created_at: string; summary: string | null; facts: Record<string, string> | null; synthetic: boolean };
-type LandRow = { key: string; value: string; source: Provenance; confidence: number | null };
 
-const INPUT_MODULES = ["housing", "pmay", "money", "value", "consents", "checks"] as const;
-type InputModule = (typeof INPUT_MODULES)[number];
-
-const toHeir = (m: FamRow): Heir => ({ id: m.id, name: m.name, relation: m.relation, alive: m.alive, away: m.away, docStatus: m.doc_status, claimant: m.claimant, ...(m.parent_id ? { parentId: m.parent_id } : {}), ...(m.phone ? { phone: m.phone } : {}) });
 const toDoc = (d: DocRow): ScannedDoc => ({ id: d.id, name: d.title, kind: d.kind !== "other" ? d.kind : (d.detected_kind ?? "other"), addedAt: d.created_at, summary: d.summary ?? "", facts: d.facts ?? {}, synthetic: d.synthetic });
-
-function applyLand(c: CaseState, rows: LandRow[]) {
-  for (const r of rows) {
-    if (!(RECORD_KEYS as readonly string[]).includes(r.key)) continue;
-    const k = r.key as (typeof RECORD_KEYS)[number];
-    c.record[k] = r.value ? { value: r.value, source: r.source, ...(r.confidence != null ? { confidence: Number(r.confidence) } : {}) } : { value: "", source: "empty" };
-  }
-}
 
 type Loaded = { c: CaseState; version: number; inputVersions: Partial<Record<InputModule, number>> };
 
 async function loadCase(id: string): Promise<Loaded> {
   const [row, land, fam, docs, ...inputs] = await Promise.all([
-    api<CaseRow>("GET", `/api/cases/${id}`),
+    api<CaseRowFull>("GET", `/api/cases/${id}`),
     api<{ fields: LandRow[] }>("GET", `/api/cases/${id}/land`),
     api<{ members: FamRow[] }>("GET", `/api/cases/${id}/family`),
     api<{ documents: DocRow[] }>("GET", `/api/cases/${id}/documents`),
     ...INPUT_MODULES.map((m) => api<{ data: Record<string, unknown>; version: number }>("GET", `/api/cases/${id}/inputs/${m}`)),
   ]);
-  const c = emptyCase();
-  c.jurisdiction = row.jurisdiction_state as CaseState["jurisdiction"];
-  c.applicant = { name: row.applicant_name, idName: row.applicant_id_name, relation: row.applicant_relation, phone: row.applicant_phone };
-  c.ownerDeceased = row.owner_deceased;
-  c.deceasedName = row.deceased_name;
-  c.deathDate = row.death_date ? String(row.death_date).slice(0, 10) : "";
-  applyLand(c, land.fields);
-  c.heirs = fam.members.map(toHeir);
-  c.docs = docs.documents.map(toDoc);
+  const inputRows: Partial<Record<InputModule, InputRow>> = {};
   const versions: Partial<Record<InputModule, number>> = {};
   INPUT_MODULES.forEach((m, i) => {
-    const r = inputs[i]!;
-    versions[m] = r.version;
-    if (r.version > 0) (c as any)[m] = { ...(c as any)[m], ...r.data };
+    inputRows[m] = inputs[i]!;
+    versions[m] = inputs[i]!.version;
   });
+  // Same mapping the Sahayak backend uses (packages/domain/src/from-rows.ts), so both always calculate from identical state.
+  const c = caseFromRows(row, land.fields, fam.members, inputRows);
+  c.docs = docs.documents.map(toDoc);
   return { c, version: row.version, inputVersions: versions };
 }
 
@@ -212,7 +193,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       const a = core(prev), b = core(next);
       const changed = Object.fromEntries(Object.entries(b).filter(([k, v]) => !same((a as any)[k], v)));
       if (Object.keys(changed).length) {
-        const r = await api<CaseRow>("PATCH", `/api/cases/${id}`, { version: caseVersion.current, ...changed });
+        const r = await api<CaseRowFull>("PATCH", `/api/cases/${id}`, { version: caseVersion.current, ...changed });
         caseVersion.current = r.version;
         prev.jurisdiction = next.jurisdiction; prev.applicant = next.applicant; prev.ownerDeceased = next.ownerDeceased; prev.deceasedName = next.deceasedName; prev.deathDate = next.deathDate;
       }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { emptyCase as defaultCase } from "./defaults";
-import { screenPmayG, pmayAssistance } from "./pmay";
-import { HILL_NE_STATES, PMAY_FACTS, assistanceFor, isHillOrNeState } from "./pmay-facts";
-import { planMoney } from "./money";
-import type { CaseState, StateCode } from "./types";
+import { emptyCase as defaultCase } from "./defaults.ts";
+import { screenPmayG, pmayAssistance } from "./pmay.ts";
+import { HILL_NE_STATES, PMAY_FACTS, assistanceFor, isHillOrNeState } from "./pmay-facts.ts";
+import { planMoney } from "./money.ts";
+import type { CaseState, StateCode } from "./types.ts";
 
 // Expected values below are written from the OFFICIAL texts (PIB 9 Aug 2024 / 19 Nov 2024), not copied from code output.
 const ALL: StateCode[] = ["AN","AP","AR","AS","BR","CH","CG","GA","GJ","HR","HP","JK","JH","KA","KL","LA","LD","MP","MH","MN","ML","MZ","NL","DL","OD","PY","PB","RJ","SK","TN","TG","DD","TR","UK","UP","WB"];

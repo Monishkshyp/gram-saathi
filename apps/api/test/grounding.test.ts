@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeApp, signup, type Client } from './helpers.ts';
 import { KNOWLEDGE_PACK, checkGrounding, isSchemeRuleQuestion, pmayUnitAssistanceInr, refusalText, retrieve } from '../src/ai/knowledge.ts';
-import { HILL_NE_STATES, assistanceFor, PMAY_FACTS } from '../../web/src/lib/case/pmay-facts.ts';
+import { HILL_NE_STATES, assistanceFor, PMAY_FACTS } from '@gram-saathi/domain';
 import type { AiProvider } from '../src/ai/provider.ts';
 
 test('knowledge pack stays consistent with the web fact table (amounts, hill/NE list) and every entry is sourced', () => {

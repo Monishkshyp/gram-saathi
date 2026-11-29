@@ -1,9 +1,10 @@
 /**
  * Official-source knowledge pack for Sahayak (Ask Saathi) + grounding helpers.
- * Entries are short paraphrases of OFFICIAL pages, each with url/date/status, kept in step with apps/web/src/lib/case/pmay-facts.ts
+ * Entries are short paraphrases of OFFICIAL pages, each with url/date/status, kept in step with packages/domain/src/pmay-facts.ts
  * (a test fails if the amounts drift). The model may state scheme rules ONLY from these entries and must cite them as [S1]...
  * Nothing here is invented; `status: 'draft'` marks guidance that is not the current official summary.
  */
+import { assistanceFor, type StateCode } from '@gram-saathi/domain';
 export interface KnowledgeEntry { id: string; topic: string; text: string; title: string; url: string; date: string; status: 'official' | 'draft'; keywords: RegExp }
 
 const PIB_NOV24 = { title: 'PIB (Ministry of Rural Development): PMAY-G, 19 Nov 2024', url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713', date: '2024-11-19' };
@@ -46,10 +47,9 @@ export const sourcesForModel = (entries: KnowledgeEntry[]) => entries.map(e => (
 
 /**
  * Deterministic figures the model may quote. It must not compute money or share figures itself.
- * Mirrors apps/web pmay-facts (a test checks they stay equal).
+ * Comes from the shared domain package (the same table the web screens use).
  */
-const HILL_NE = new Set(['AR', 'AS', 'MN', 'ML', 'MZ', 'NL', 'SK', 'TR', 'HP', 'UK', 'JK', 'LA']);
-export const pmayUnitAssistanceInr = (state: string): number => (HILL_NE.has(state) ? 130000 : 120000);
+export const pmayUnitAssistanceInr = (state: string): number => assistanceFor(state as StateCode);
 export const verifiedCalculations = (state: string) => ({ pmayUnitAssistanceInr: pmayUnitAssistanceInr(state), basis: `Rate for the case's state (${state}) from sources S1`, instalmentSplit: 'not fixed by official pages; do not state a split' });
 
 export function refusalText(lang: string): string {
@@ -61,17 +61,21 @@ export function refusalText(lang: string): string {
 
 export interface Grounding { status: 'grounded' | 'not_applicable' | 'unverified_figures' | 'uncited'; unverifiedFigures: string[] }
 const FIG = /(?:₹|rs\.?\s?|inr\s?)\s?([\d,]+(?:\.\d+)?)(?:\s?(lakh|लाख))?|(\d+(?:\.\d+)?)\s?(lakh|लाख|acres?|एकड़|%|percent|days|दिन)/giu;
+const FRAC = /(?<![\d/.])(\d{1,3})\s?\/\s?(\d{1,3})(?![\d/])/g;
 const norm = (n: string, unit?: string) => { const v = parseFloat(n.replace(/,/g, '')); if (!Number.isFinite(v)) return null; return /lakh|लाख/i.test(unit ?? '') ? Math.round(v * 100000) : v; };
 function figuresIn(text: string): Map<string, number> {
   const out = new Map<string, number>(); for (const m of text.matchAll(FIG)) { const v = m[1] ? norm(m[1], m[2]) : norm(m[3]!, m[4]); if (v !== null) out.set(m[0].trim(), v); } return out;
 }
 /** Check an answer against what the model was given. Figures that appear in neither the sources, the verified calculations nor the user's own message are flagged. */
-export function checkGrounding(answer: string, message: string, provided: KnowledgeEntry[], state: string): { grounding: Grounding; citations: Citation[] } {
+export function checkGrounding(answer: string, message: string, provided: KnowledgeEntry[], state: string, verifiedFigures: string[] = []): { grounding: Grounding; citations: Citation[] } {
   const cited = new Set([...answer.matchAll(/\[(S\d+)\]/g)].map(m => m[1]!));
   const citations = provided.filter(e => cited.has(e.id)).map(toCitation);
-  const allowedText = provided.map(e => e.text).join(' ') + ` Rs ${pmayUnitAssistanceInr(state)} ` + message;
+  const allowedText = provided.map(e => e.text).join(' ') + ` Rs ${pmayUnitAssistanceInr(state)} ` + message + ' ' + verifiedFigures.join(' ');
   const allowed = new Set([...figuresIn(allowedText).values(), 120000, 130000, 12000, 70000, 15000, 50000, 95, 2.5, 13, 10, 3, 7, 18]);
   const unverified = [...figuresIn(answer)].filter(([, v]) => !allowed.has(v)).map(([k]) => k);
+  // Fractions (ownership shares) must come from the verified calculation, the sources or the user's own words.
+  const okFr = new Set([...allowedText.matchAll(FRAC)].map(m => `${m[1]}/${m[2]}`));
+  for (const m of answer.matchAll(FRAC)) if (!okFr.has(`${m[1]}/${m[2]}`)) unverified.push(m[0]);
   if (!isSchemeRuleQuestion(message) && provided.length === 0) return { grounding: { status: 'not_applicable', unverifiedFigures: unverified }, citations };
   if (unverified.length) return { grounding: { status: 'unverified_figures', unverifiedFigures: unverified.slice(0, 5) }, citations };
   if (provided.length && citations.length === 0) return { grounding: { status: 'uncited', unverifiedFigures: [] }, citations };

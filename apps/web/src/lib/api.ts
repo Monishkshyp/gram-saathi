@@ -67,7 +67,7 @@ export type Citation = { id: string; title: string; url: string; date: string; s
 export type StreamHandlers = {
   onMeta?: (m: { conversationId: string; language: string }) => void;
   onDelta: (text: string) => void;
-  onSources?: (s: { grounding: { status: string; unverifiedFigures: string[] }; citations: Citation[] }) => void;
+  onSources?: (s: { grounding: { status: string; unverifiedFigures: string[] }; citations: Citation[]; calculated?: string[] }) => void;
   onDone?: (d: { messageId: string; degraded: boolean }) => void;
 };
 
