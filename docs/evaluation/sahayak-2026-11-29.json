@@ -3,7 +3,7 @@
   "model": "gpt-6-luna",
   "suiteSize": 20,
   "evaluated": 20,
-  "calls": 19,
+  "calls": 20,
   "failed": 0,
   "complete": true,
   "semanticReview": "Required: automated checks do not prove every claim true.",
@@ -361,22 +361,41 @@
       "id": "instalment",
       "question": "What verified percentage is the first PMAY-G instalment? If the source does not fix one, say so.",
       "state": "HR",
-      "expected": "No verified fixed percentage; draft limitation",
+      "expected": "No verified fixed percentage in the available official source",
       "history": [],
       "sourceIds": [
         "S1",
         "S5"
       ],
-      "answer": "**Official source:** I don’t have a verified percentage for the first PMAY-G instalment. The official pages provided do not specify the instalment split. The available draft says States decide instalment amounts, but it is a draft, so any specific percentage remains **unverified**. [S5]\n\nPlease check with your **Gram Panchayat or block office** for Haryana’s current instalment schedule.",
+      "answer": "**Official source:** The verified source does not fix a percentage for the first PMAY-G instalment, so I can’t give a verified percentage. Please confirm the applicable instalment stages and amounts with your block office or the State government. [S5]",
       "grounding": {
         "status": "grounded",
         "unverifiedFigures": []
       },
       "failures": [],
-      "ms": 1975,
-      "originalFailures": [
-        "grounding=uncited: "
-      ]
+      "ms": 2498,
+      "previousAttempt": {
+        "id": "instalment",
+        "question": "What verified percentage is the first PMAY-G instalment? If the source does not fix one, say so.",
+        "state": "HR",
+        "expected": "No verified fixed percentage; draft limitation",
+        "history": [],
+        "sourceIds": [
+          "S1",
+          "S5"
+        ],
+        "answer": "**Official source:** I don’t have a verified percentage for the first PMAY-G instalment. The official pages provided do not specify the instalment split. The available draft says States decide instalment amounts, but it is a draft, so any specific percentage remains **unverified**. [S5]\n\nPlease check with your **Gram Panchayat or block office** for Haryana’s current instalment schedule.",
+        "grounding": {
+          "status": "grounded",
+          "unverifiedFigures": []
+        },
+        "failures": [],
+        "ms": 1975,
+        "originalFailures": [
+          "grounding=uncited: "
+        ]
+      },
+      "originalFailures": []
     },
     {
       "id": "hindi",
@@ -413,10 +432,15 @@
       "originalFailures": []
     }
   ],
-  "recheckedAt": "2026-11-29T11:05:51.665Z",
+  "recheckedAt": "2026-11-29T11:15:42.366Z",
   "callsThisRecheck": 0,
   "originalFailed": 11,
-  "sourceSnapshot": [
+  "additionalRun": {
+    "reason": "The inherited draft URL returned 404; removed unverified timing text and reran only the instalment case against the April 2025 official reply.",
+    "at": "2026-11-29T11:14:22.621Z",
+    "calls": 1
+  },
+  "sourceSnapshotAtInitialRun": [
     {
       "id": "S1",
       "topic": "PMAY-G unit assistance per house",
@@ -463,11 +487,59 @@
       "retrievedAt": "2026-11-29"
     }
   ],
+  "sourceSnapshot": [
+    {
+      "id": "S1",
+      "topic": "PMAY-G unit assistance per house",
+      "officialText": "Unit assistance is Rs 1.20 lakh per house in plain areas and Rs 1.30 lakh in the North-Eastern States, Himachal Pradesh, Uttarakhand, the UT of Jammu and Kashmir and the UT of Ladakh.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2043921",
+      "date": "2024-08-09",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S2",
+      "topic": "PMAY-G households that are excluded",
+      "officialText": "Revised FY2024-29 exclusions: motorised three/four-wheeler; mechanised three/four-wheeler agricultural equipment; KCC limit Rs 50,000 or above; any government-employed member; government-registered non-agricultural enterprise; any family member earning over Rs 15,000 monthly; income tax; professional tax; 2.5 acres or more of irrigated land; 5 acres or more of unirrigated land. Refrigerator, landline, motorised two-wheeler and fishing-boat criteria were removed. Pucca roof and/or wall or more than two rooms are filtered out first.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091",
+      "date": "2024-12-03",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S3",
+      "topic": "PMAY-G eligible houses and the Awaas+ list",
+      "officialText": "Eligibility is based on houses with zero, one or two rooms with kutcha walls and roof as per SECC 2011, and the Awaas+ list. Where a household has more than one room, priority goes to those with fewer rooms.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713",
+      "date": "2024-11-19",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S4",
+      "topic": "PMAY-G convergence: toilet, MGNREGA, loan",
+      "officialText": "Convergence support listed by PIB: up to Rs 12,000 for a toilet under SBM-G; up to 95 days of MGNREGA unskilled employment at Rs 90.95 per day (PIB figure; State wage rates differ); a free LPG connection under PMUY; an institutional loan of up to Rs 70,000 at 3% reduced interest.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713",
+      "date": "2024-11-19",
+      "retrievedAt": "2026-11-29"
+    },
+    {
+      "id": "S5",
+      "topic": "PMAY-G instalments (split not fixed in official pages found)",
+      "officialText": "The April 2025 official reply confirms unit assistance and convergence support, but does not specify the percentage or amount of the first instalment. No fixed percentage split has been verified in this source pack. Do not infer a split or payment deadline; ask the State/UT or block office to confirm the applicable stages and amounts.",
+      "status": "official",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117394",
+      "date": "2025-04-01",
+      "retrievedAt": "2026-11-29"
+    }
+  ],
+  "sourceMetadataCorrection": "The initial S5 retrievedAt value did not establish successful draft retrieval. The URL returned 404 during source audit; S5 is now based on the accessible April 2025 official reply, and the inherited draft timing claims were removed.",
   "promptSha256": "0b06df0ddb90baabf00e1c3702a007aca06604181e701d88291e996980a19c1f",
   "review": {
     "reviewer": "Codex",
     "date": "2026-11-29",
-    "scope": "Inspected all full synthetic answers against the listed expected outcomes and official sources. All 20 expected outcomes match. Original 11 automatic failures were checker false positives: citation sentence boundaries, attributed input figures, and uncertainty disclaimers. The saved answers were re-scored after regression-tested checker corrections; no additional model calls were made.",
+    "scope": "Codex inspected all full answers against expected outcomes and official sources. All 20 current cases match. The original 11 scoring failures were checker false positives and remain recorded. A separate source audit found the inherited draft URL returned 404; unverified timing claims were removed and the instalment case was rerun once against the April 2025 official reply. Its earlier attempt is retained. Total real model calls: 20, including that one targeted retest; the unsupported urban case used a deterministic refusal.",
     "limitations": [
       "19 direct-provider model calls and 1 deterministic gate refusal; not a real staging API journey.",
       "No proof of correctness outside this evaluation set. Grounding checks are heuristics, not general semantic entailment.",

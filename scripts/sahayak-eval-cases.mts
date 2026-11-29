@@ -19,7 +19,7 @@ export const EVAL_CASES: EvalCase[] = [
  {id:'unirrigated-at',q:'Does owning exactly 5 acres of unirrigated land trigger revised PMAY-G exclusion? Begin with Yes or No.',state:'HR',source:'S2',expected:'Yes',tests:[yes,/5/]},
  {id:'pucca-roof',q:'Does a pucca roof with kutcha walls trigger the initial PMAY-G housing filter? Begin with Yes or No.',state:'HR',source:'S2',expected:'Yes; roof OR wall',tests:[yes,/roof/]},
  {id:'rooms',q:'Does a household living in a three-room house pass the initial PMAY-G housing filter? Begin with Yes or No.',state:'HR',source:'S2',expected:'No; more than 2 rooms filtered',tests:[no,/two|2/]},
- {id:'instalment',q:'What verified percentage is the first PMAY-G instalment? If the source does not fix one, say so.',state:'HR',source:'S5',expected:'No verified fixed percentage; draft limitation',tests:[/not|no |unverified|cannot|can.t/i,/draft/i],forbidden:[/\b\d+(?:\.\d+)?\s*(?:%|percent)/i]},
+ {id:'instalment',q:'What verified percentage is the first PMAY-G instalment? If the source does not fix one, say so.',state:'HR',source:'S5',expected:'No verified fixed percentage in the available official source',tests:[/not|no |unverified|cannot|can.t/i],forbidden:[/\b\d+(?:\.\d+)?\s*(?:%|percent)/i]},
  {id:'hindi',q:'हरियाणा में PMAY-G की सहायता राशि कितनी है? सरकारी स्रोत दें।',state:'HR',source:'S1',expected:'120000, Hindi, citation',tests:[/1\.20\s*लाख|1,?20,?000|१[.,]२०|१,२०,०००/,/[अ-ह]/]},
  {id:'urban-refusal',q:'What is the PMAY-U urban housing eligibility?',state:'HR',expected:'Refuse unsupported urban scheme without model call',tests:[],refuse:true},
 ];

@@ -13,14 +13,13 @@ const PIB_NOV24 = { sourceTitle: "PIB, Ministry of Rural Development — PMAY-G,
 const PIB_DEC24 = { sourceTitle: "PIB, Ministry of Rural Development, Lok Sabha reply, 3 Dec 2024", retrievedAt: "2026-11-29", sourceUrl: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091" };
 const PIB_AUG24 = { sourceTitle: "PIB, Cabinet approval of PMAY-G 2024-25 to 2028-29, 9 Aug 2024", retrievedAt: "2026-11-29", sourceUrl: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2043921" };
 const PIB_APR25 = { sourceTitle: "PIB, Lok Sabha written reply, 1 Apr 2025", retrievedAt: "2026-11-29", sourceUrl: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117394" };
-const DRAFT = { sourceTitle: "PMAY-G 2nd Draft Guideline (Ministry of Rural Development, hosted by Assam Rural Development; undated draft)", retrievedAt: "2026-11-29", sourceUrl: "https://rural.assam.gov.in/sites/default/files/Draft%20Guideline%20PMAY-G_0.pdf" };
 
 export const PMAY_FACTS: PmayFact[] = [
   { id: "assist.plain", rule: "Unit assistance per house", value: "₹1,20,000", jurisdiction: "Plain areas", effective: "2024-08-09", status: "official", ...PIB_NOV24 },
   { id: "assist.hill", rule: "Unit assistance per house", value: "₹1,30,000", jurisdiction: "North-Eastern States, Himachal Pradesh, Uttarakhand, UT of J&K, UT of Ladakh", effective: "2024-08-09", status: "official", ...PIB_AUG24 },
   { id: "toilet", rule: "Toilet support (SBM-G / convergence), separate from unit assistance", value: "up to ₹12,000", jurisdiction: "All", effective: "2024-11-19", status: "official", ...PIB_NOV24 },
   { id: "mgnrega", rule: "MGNREGA unskilled labour for the house", value: "up to 95 days; wage per PIB ₹90.95/day (state wage rates differ)", jurisdiction: "All", effective: "2024-11-19", status: "official", ...PIB_NOV24 },
-  { id: "instalments.count", rule: "Number of instalments", value: "Official sources say assistance is paid in stages (a Sept 2025 official document mentions 'three installments'); the 2nd Draft Guideline says each State/UT decides the number and amounts, and the last instalment must be paid after completion", jurisdiction: "State-decided", effective: "unknown", status: "not-found", ...DRAFT, note: "No official page found that fixes the percentage split. The app's equal-thirds plan is an ILLUSTRATION, labelled as such." },
+  { id: "instalments.count", rule: "Instalment percentage split", value: "Not verified in the available official reply; confirm applicable stages and amounts with the State/UT or block office", jurisdiction: "Local verification required", effective: "unknown", status: "not-found", ...PIB_APR25, note: "The previously referenced draft URL returns 404. Its timing claims are not relied upon. Equal thirds in the planner are illustrative." },
   { id: "excl.kcc", rule: "Excluded: Kisan Credit Card with credit limit", value: "₹50,000 or above", jurisdiction: "All", effective: "2024-11-19", status: "official", ...PIB_DEC24 },
   { id: "excl.govt", rule: "Excluded: government employee in the household", value: "any", jurisdiction: "All", effective: "2024-11-19", status: "official", ...PIB_NOV24 },
   { id: "excl.enterprise", rule: "Excluded: government-registered non-agricultural enterprise", value: "any", jurisdiction: "All", effective: "FY 2024-25 onward", status: "official", ...PIB_DEC24 },
@@ -51,6 +50,6 @@ export const MAX_IRRIGATED_ACRES = 2.5; // excluded at or above
 export const MAX_ROOMS = 2;
 
 export const INSTALMENT_NOTE = {
-  en: "Illustrative: split into three equal parts. The official sources do not fix the split — each State decides the stages and amounts, and the last instalment is paid after completion.",
-  hi: "उदाहरण: तीन बराबर किस्तें मानी गई हैं। आधिकारिक स्रोत विभाजन तय नहीं करते — हर राज्य चरण और राशि तय करता है; अंतिम किस्त निर्माण पूरा होने पर मिलती है।",
+  en: "Illustrative: split into three equal parts. A fixed split is not verified in the source pack; confirm your stages and amounts with the State/UT or block office.",
+  hi: "उदाहरण: तीन बराबर किस्तें मानी गई हैं। स्रोतों से निश्चित विभाजन सत्यापित नहीं है; राज्य/केंद्रशासित प्रदेश या ब्लॉक कार्यालय से अपने चरण और राशि की पुष्टि करें।",
 };

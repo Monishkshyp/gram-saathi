@@ -92,7 +92,7 @@ export function SchemesModule() {
             <h2 className="mt-2 font-display text-2xl font-bold">{verdict.t}</h2>
             <p className="mt-2 text-sm opacity-90">{verdict.d}</p>
             {s.status !== "excluded" && (
-              <p className="mt-4 font-display text-4xl font-bold">{formatINR(s.assistance)} <span className="text-sm font-normal opacity-80">{L("assistance, paid in stages (split set by your State)", "सहायता, चरणों में (विभाजन राज्य तय करता है)")}</span></p>
+              <p className="mt-4 font-display text-4xl font-bold">{formatINR(s.assistance)} <span className="text-sm font-normal opacity-80">{L("assistance; confirm payment stages locally", "सहायता; भुगतान के चरणों की स्थानीय पुष्टि करें")}</span></p>
             )}
           </section>
           <Panel title={L("Exclusion checklist", "बहिष्करण सूची")}>

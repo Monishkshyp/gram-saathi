@@ -1,6 +1,6 @@
 # PMAY-G verified fact inventory
 
-Retrieved 29 November 2026. Eligibility uses the detailed Ministry of Rural Development reply of 3 December 2024, which supersedes conflicting exclusion wording in the 19 November summary for the revised FY2024–29 phase. Values below are generated from packages/domain/src/pmay-facts.ts.
+Official sources retrieved 29 November 2026. Eligibility uses the detailed Ministry reply of 3 December 2024 rather than conflicting exclusion wording in the 19 November summary. This table is generated from packages/domain/src/pmay-facts.ts.
 
 | ID | Rule | Value | Status | Retrieved | Source |
 |---|---|---|---|---|---|
@@ -8,7 +8,7 @@ Retrieved 29 November 2026. Eligibility uses the detailed Ministry of Rural Deve
 | assist.hill | Unit assistance per house | ₹1,30,000 | official | 2026-11-29 | [PIB, Cabinet approval of PMAY-G 2024-25 to 2028-29, 9 Aug 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2043921) |
 | toilet | Toilet support (SBM-G / convergence), separate from unit assistance | up to ₹12,000 | official | 2026-11-29 | [PIB, Ministry of Rural Development — PMAY-G, 19 Nov 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713) |
 | mgnrega | MGNREGA unskilled labour for the house | up to 95 days; wage per PIB ₹90.95/day (state wage rates differ) | official | 2026-11-29 | [PIB, Ministry of Rural Development — PMAY-G, 19 Nov 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713) |
-| instalments.count | Number of instalments | Official sources say assistance is paid in stages (a Sept 2025 official document mentions 'three installments'); the 2nd Draft Guideline says each State/UT decides the number and amounts, and the last instalment must be paid after completion | not-found | 2026-11-29 | [PMAY-G 2nd Draft Guideline (Ministry of Rural Development, hosted by Assam Rural Development; undated draft)](https://rural.assam.gov.in/sites/default/files/Draft%20Guideline%20PMAY-G_0.pdf) |
+| instalments.count | Instalment percentage split | Not verified in the available official reply; confirm applicable stages and amounts with the State/UT or block office | not-found | 2026-11-29 | [PIB, Lok Sabha written reply, 1 Apr 2025](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117394) |
 | excl.kcc | Excluded: Kisan Credit Card with credit limit | ₹50,000 or above | official | 2026-11-29 | [PIB, Ministry of Rural Development, Lok Sabha reply, 3 Dec 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091) |
 | excl.govt | Excluded: government employee in the household | any | official | 2026-11-29 | [PIB, Ministry of Rural Development — PMAY-G, 19 Nov 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2074713) |
 | excl.enterprise | Excluded: government-registered non-agricultural enterprise | any | official | 2026-11-29 | [PIB, Ministry of Rural Development, Lok Sabha reply, 3 Dec 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091) |
@@ -24,8 +24,8 @@ Retrieved 29 November 2026. Eligibility uses the detailed Ministry of Rural Deve
 | excl.unirrigated | Excluded: unirrigated land | 5 acres or more | official | 2026-11-29 | [PIB, Ministry of Rural Development, Lok Sabha reply, 3 Dec 2024](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091) |
 | funding | Centre:State cost sharing (not used for the beneficiary's amount) | NE and Himalayan States 90:10, other States 60:40, UTs without legislature 100% Centre | official | 2026-11-29 | [PIB, Lok Sabha written reply, 1 Apr 2025](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117394) |
 
-Reconciliation: refrigerator and landline criteria were removed; motorised three/four-wheelers, specified farm equipment and the unirrigated-land threshold remain exclusions. The income test concerns any member, not aggregate household income. The irrigated cutoff includes equality. The tax input covers income OR professional tax.
+Reconciliation: refrigerator/landline criteria were removed. Specified motorised vehicles/farm equipment and the unirrigated-land cutoff remain exclusions. Income is per member; irrigated land includes equality. The tax input covers income OR professional tax.
 
-Housing: pucca wall and/or roof or more than two rooms is filtered out. The current semi-pucca input does not specify wall/roof materials, so it remains unknown pending official assessment; no approval is inferred. Removed-asset fields in older saved cases are ignored for exclusion.
+Housing: pucca wall and/or roof, or more than two rooms, is filtered out. The semi-pucca input does not specify wall/roof materials and remains unknown pending official assessment. Removed-asset fields in older cases do not exclude.
 
-Instalment splits remain illustrative. Draft timing guidance is marked draft; no fixed first-instalment percentage is asserted. Screening is not approval or verification of beneficiary-list inclusion.
+Instalments: the April 2025 reply does not establish a percentage split. The earlier Assam draft URL returned 404 on retrieval; its timing claims were removed. Planner thirds remain explicitly illustrative; confirm the applicable stages locally. Screening is not official approval.
