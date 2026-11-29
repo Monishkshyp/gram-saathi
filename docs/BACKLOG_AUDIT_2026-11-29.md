@@ -376,3 +376,11 @@ All of the below is on `main`. **Nothing was deployed to staging or applied to S
 - **#15, #16, #18, #24, #25, #36, #28/#46, #32** — implemented + tested: `route-matrix.test.ts`, `hardening.test.ts`, `migrations.test.ts`, two-account and stale-tab browser tests. Defects found and fixed: one-time email-link tokens were logged; read-only member writes returned 500; JSON limit was 1 MB; conflict notice was dispatched but never shown; unused sequence/UPDATE grants (migration 0006, **not applied to staging**; staging currently has `authenticated` USAGE on two sequences). Accepted deviation: non-member collection reads return an empty 200, not 404.
 - **Docs (#23)** — DATABASE, API_REFERENCE, AUTHENTICATION, DEPLOYMENT, PRIVACY written from the code; `npm run db:seed` removed (it never worked).
 - **Still needs MK:** apply migrations 0005/0006 + merge `main` → `staging` once his testing is done; real-Supabase deletion check with a synthetic account; Safari/iOS; live Sahayak eval.
+
+## Release log — 2026-11-29 evening (owner approved at 18:10 IST)
+- **Released to staging:** PR #85 (auth: logout revokes after token expiry, honest `revoked` response, per-session limits, UI notice), PR #86 (PMAY-G exclusions per PIB 3 Dec 2024, Sahayak grounding), PR #87 (deletion durability, migration 0007). Combined CI (#88) green: 125 API, 44 domain, 19 web tests, 89-check Chromium journey, axe.
+- **Database:** 0005, 0006, 0007 applied; 12/12 verification checks true; data snapshot identical before and after (10 users, 5 cases, 5 documents, 5 stored files, 87 audit rows). Supabase advisor: only the known ledger-without-policy note and leaked-password protection (dashboard setting, MK).
+- **Deploy:** Render deploy live; the served bundle is the one built from the release commit; `/api/health` 200; forged logout refused (403); no error/warn logs since start.
+- **Source check:** MK confirmed the PIB 3 Dec 2024 link opens the exclusion-criteria notice.
+- **Issues:** #83 and #84 closed on MK's manual evidence (user-reported); #27 stays open until the new auth code is verified on real Supabase and Safari/iPhone.
+- **Not yet verified live:** logout/refresh with real Supabase, two tabs, lost refresh response, disposable-account deletion across Auth/DB/Storage, retention retry, measured cold start, three full journeys, iPhone Safari on the new auth code.

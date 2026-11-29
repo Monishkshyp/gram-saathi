@@ -18,7 +18,7 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 
 ## Not verified
 - The real Supabase admin delete and real Storage removal have not been run end to end (needs a synthetic staging account; owner's go-ahead).
-- Migrations 0005 and 0007 (needed by account deletion and retention) is not applied to staging Supabase.
+- Migrations 0005 and 0007 are applied to staging Supabase (2026-11-29). Real-Supabase account deletion, Storage removal and the retention retry have **not yet been exercised with a disposable account**.
 - The length of Supabase's own backups is set by the host and was not confirmed.
 
 ## Operating it
