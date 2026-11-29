@@ -21,7 +21,7 @@ Describes the implemented HTTP API as of 2026-11-29 (generated from the route sc
 | `POST /api/auth/signup` | `email`, `password` (≤128), `fullName?` | 202 `{ verified:false, … }` identical for new and existing addresses (verification email sent); 201 only if the provider returns a session immediately |
 | `POST /api/auth/login` | `email`, `password` | sets cookies; no tokens in body |
 | `POST /api/auth/refresh` | none (refresh cookie) | new cookies |
-| `POST /api/auth/logout` | none | clears cookies |
+| `POST /api/auth/logout` | CSRF proof (access token optional) | always clears cookies; `{ ok, localCleared, revoked, limited? }` |
 | `POST /api/auth/recover` | `email` | always 202 |
 | `GET /api/auth/callback` | query `token_hash`, `type` = `signup\|recovery\|email` | exchanges the one-time token, sets cookies, redirects to `/auth/verified`, `/auth/reset` or `/auth/invalid` |
 | `POST /api/auth/password` | `password` — **signed in** | changes password (5/hour) |

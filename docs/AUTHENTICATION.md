@@ -32,7 +32,9 @@ Every non-GET request must carry (a) an `Origin` equal to `PUBLIC_ORIGIN` and (b
 ## Rate limits (durable, in table `rate_limits`)
 | Bucket | Limit | Key |
 |---|---|---|
-| `auth_ip` | 30 / 10 min | IP |
+| `auth_ip` | 30 / 10 min | IP (sign-in, sign-up, recovery, callback only) |
+| `refresh_session` / `refresh_ip` | 60 / 10 min · 300 / 10 min | refresh-cookie digest · IP |
+| `logout_session` / `logout_ip` | 20 / 10 min · 300 / 10 min | refresh-cookie digest (IP if no cookie) · IP |
 | `signup_email` | 5 / hour | email |
 | `login_email` | 8 / 10 min | email |
 | `recover_email` | 3 / hour | email |
@@ -40,11 +42,13 @@ Every non-GET request must carry (a) an `Origin` equal to `PUBLIC_ORIGIN` and (b
 | `account_delete_user` | 5 / hour | user |
 Exceeding returns `429` with `Retry-After`. The client IP honours `TRUST_PROXY_HOPS` (3 on Render: socket → Render router → Cloudflare → client, measured on staging).
 
-## What logout does and does not guarantee (verified by probe tests on 2026-11-29)
-1. **Local sign-out is certain, provider revocation is best effort.** `POST /api/auth/logout` clears the cookies in the browser and then asks Supabase to revoke the user's sessions (`/logout?scope=global`, which ends the user's sessions on **all** devices). If Supabase is unreachable or refuses, the error is swallowed and the response is still `{ "ok": true }`: the response does not say whether revocation happened.
-2. **Logout after the access token expired does not revoke the refresh token.** Supabase's logout call needs a currently valid access token. The access cookie lives 7 days but the token inside it expires after the project's JWT lifetime (Supabase default 1 hour; the staging value was not checked), so anyone who signs out after being idle longer than that clears their cookies but leaves the refresh token valid at Supabase (up to 30 days) for anyone who copied it earlier. Reproduced with a provider that behaves like Supabase (`PROBE 1`).
+## What logout does and does not guarantee
+1. **Local sign-out is certain.** `POST /api/auth/logout` always clears this browser's cookies (access, refresh, CSRF proof, expiry hint), even if the provider is down, the request was rate limited, or the refresh cookie is missing.
+2. **Provider revocation is attempted properly and reported honestly.** The server asks Supabase to end the user's sessions (`/logout?scope=global`: this signs the user out on **all** devices). Supabase needs a currently valid access token for that, so if the one in the cookie has expired the server first renews it with the refresh token, then revokes. The response is `{ "ok": true, "localCleared": true, "revoked": true|false }` (plus `"limited": true` when the per-session logout budget was used up). `revoked: false` means the server-side session may still be live; the web app then tells the person so. A refresh token the provider already rejects counts as revoked (nothing is left to end). Provider failures are logged without tokens.
 3. **An access token stays valid until it expires.** The API verifies tokens offline against the project's keys and keeps no list of revoked tokens, so a copied access token keeps working for the rest of its lifetime (about an hour) after logout, password change, or sign-out on another device. The only exception is accounts deleted through this API: their tokens are refused immediately by the process that handled the deletion (memory only, two hours; another instance would accept them until expiry, but the user's data is gone).
-4. **Rate limit on logout:** a request refused by a limiter does not clear cookies.
+4. **Rate limits:** renewal and logout are limited per session (a digest of the refresh cookie: 60 renewals / 20 logouts per 10 minutes) with a high per-address ceiling (300 per 10 minutes) so many people behind one shared address do not block each other. They no longer draw on the sign-in/sign-up budget.
+5. **Web app behaviour:** if the logout request cannot reach the server, the app stays signed in and says so (cookies are still there; showing a signed-out screen would be false). If the server answers `revoked: false`, the app signs the screen out and shows a lasting notice. A dropped connection while renewing a session is never treated as being signed out.
+6. **Sessions older than this release** have no refresh-bound CSRF proof; they keep working until renewed or until the access token lapses, then must sign in again.
 These are properties of stateless JWTs; shortening the lifetime (Supabase dashboard → Auth → JWT expiry) narrows items 2–3 at the cost of more refreshes.
 
 ## Known gaps
