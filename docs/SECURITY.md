@@ -11,7 +11,7 @@ Every row names the test or artefact that proves it. **Done** means an automated
 | Logout always clears cookies, renews an expired access token to revoke the session, and reports whether revocation succeeded; refresh only from the refresh cookie | Done | `auth-logout.test.ts`, `auth-session-csrf.test.ts`, `ui.mjs` |
 | Password recovery / email links single-use; callback token never logged | Done | `auth.test.ts` (recovery journey), `hardening.test.ts` (log test) |
 | Re-authentication before account deletion; every attempt rate limited | Done (fake Auth provider) | `privacy.test.ts` |
-| Leaked-password protection (Supabase Auth) | **Not enabled** — dashboard setting, MK (advisor WARN) | audit #3 |
+| Leaked-password protection (Supabase Auth) | **Not available on the free plan** (confirmed by MK 2026-11-29). **Accepted risk** for the hackathon, compensated by: minimum 10 characters enforced by our API (`Password` schema), email confirmation required, signup/login/recovery rate limits, identical responses for new and existing addresses. The advisor WARN stays by design. Revisit on a paid plan, or add our own breached-password check | audit #3 |
 
 ## Access control
 | Control | Status | Evidence |
