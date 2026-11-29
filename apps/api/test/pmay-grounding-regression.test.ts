@@ -33,6 +33,8 @@ test('units and cited source matter; a valid source elsewhere cannot cover an un
 
 test('PMAY-U is refused even after a PMAY-G conversation; follow-ups retain sources',()=>{
  assert.deepEqual(retrieve('Am I eligible for PMAY-U urban housing?','PMAY-G eligibility?'),[]);
+ assert.deepEqual(retrieve('What is the assistance amount?','PMAY-U urban housing eligibility?'),[]);
+ assert.ok(retrieve('How much does PMAY-G give?','PMAY-U urban housing eligibility?').some(e=>e.id==='S1'));
  assert.ok(retrieve('And in Himachal Pradesh?','How much does PMAY-G give?').some(e=>e.id==='S1'));
 });
 

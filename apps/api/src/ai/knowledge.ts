@@ -35,9 +35,11 @@ const SCHEME_Q = /pmay|awaas|awas|आवास|yojana|योजना|scheme|sub
 export const isSchemeRuleQuestion = (message: string, recentUserText = ''): boolean => SCHEME_Q.test(message) || (PMAY_TOPIC.test(recentUserText) && KNOWLEDGE_PACK.some(e => e.keywords.test(message)));
 /** The pack only covers PMAY-G. An entry is offered only when the conversation is about PMAY-G, so another scheme's question can never be answered with PMAY-G rules. */
 const PMAY_TOPIC = /pmay|awaas|awas\b|आवास|pradhan mantri awa|indira awa|\biay\b|awaas\+/i;
+const OTHER_TOPIC = /pmay[- ]?u\b|pmay.*urban|urban.*pmay|शहरी|pm[- ]?kisan|ladli behna/i;
 const OWN_TOPIC = /toilet|शौचालय|mgnrega|nrega|मनरेगा/i; // convergence entry S4 is also useful on its own
 export const retrieve = (message: string, recentUserText = ''): KnowledgeEntry[] => {
-  if (/pmay[- ]?u\b|pmay.*urban|urban.*pmay|शहरी|pm[- ]?kisan|ladli behna/i.test(message)) return [];
+  if (OTHER_TOPIC.test(message)) return [];
+  if (OTHER_TOPIC.test(recentUserText) && !/pmay[- ]?g\b|gramin|ग्रामीण/i.test(message)) return [];
   const onTopic = PMAY_TOPIC.test(message) || PMAY_TOPIC.test(recentUserText);
   return KNOWLEDGE_PACK.filter(e => e.keywords.test(message) && (onTopic || (e.id === 'S4' && OWN_TOPIC.test(message))));
 };
