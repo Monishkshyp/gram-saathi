@@ -6,7 +6,7 @@
   "calls": 20,
   "failed": 0,
   "complete": true,
-  "semanticReview": "Required: automated checks do not prove every claim true.",
+  "semanticReview": "Completed by Codex for the 20 specified outcomes only; no general semantic correctness guarantee.",
   "results": [
     {
       "id": "plain",
@@ -541,7 +541,7 @@
     "date": "2026-11-29",
     "scope": "Codex inspected all full answers against expected outcomes and official sources. All 20 current cases match. The original 11 scoring failures were checker false positives and remain recorded. A separate source audit found the inherited draft URL returned 404; unverified timing claims were removed and the instalment case was rerun once against the April 2025 official reply. Its earlier attempt is retained. Total real model calls: 20, including that one targeted retest; the unsupported urban case used a deterministic refusal.",
     "limitations": [
-      "19 direct-provider model calls and 1 deterministic gate refusal; not a real staging API journey.",
+      "20 direct-provider model calls in total, including one targeted source-correction retest, plus one deterministic urban-scheme refusal; not a real staging API journey.",
       "No proof of correctness outside this evaluation set. Grounding checks are heuristics, not general semantic entailment.",
       "Provider wrapper exposes text only; token counts and monetary cost were not recorded.",
       "Calculation/streaming/consent/memory integration is covered separately by automated API tests using mocked providers."
