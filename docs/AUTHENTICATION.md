@@ -40,6 +40,13 @@ Every non-GET request must carry (a) an `Origin` equal to `PUBLIC_ORIGIN` and (b
 | `account_delete_user` | 5 / hour | user |
 Exceeding returns `429` with `Retry-After`. The client IP honours `TRUST_PROXY_HOPS` (3 on Render: socket → Render router → Cloudflare → client, measured on staging).
 
+## What logout does and does not guarantee (verified by probe tests on 2026-11-29)
+1. **Local sign-out is certain, provider revocation is best effort.** `POST /api/auth/logout` clears the cookies in the browser and then asks Supabase to revoke the user's sessions (`/logout?scope=global`, which ends the user's sessions on **all** devices). If Supabase is unreachable or refuses, the error is swallowed and the response is still `{ "ok": true }`: the response does not say whether revocation happened.
+2. **Logout after the access token expired does not revoke the refresh token.** Supabase's logout call needs a currently valid access token. The access cookie lives 7 days but the token inside it expires after the project's JWT lifetime (Supabase default 1 hour; the staging value was not checked), so anyone who signs out after being idle longer than that clears their cookies but leaves the refresh token valid at Supabase (up to 30 days) for anyone who copied it earlier. Reproduced with a provider that behaves like Supabase (`PROBE 1`).
+3. **An access token stays valid until it expires.** The API verifies tokens offline against the project's keys and keeps no list of revoked tokens, so a copied access token keeps working for the rest of its lifetime (about an hour) after logout, password change, or sign-out on another device. The only exception is accounts deleted through this API: their tokens are refused immediately by the process that handled the deletion (memory only, two hours; another instance would accept them until expiry, but the user's data is gone).
+4. **Rate limit on logout:** a request refused by a limiter does not clear cookies.
+These are properties of stateless JWTs; shortening the lifetime (Supabase dashboard → Auth → JWT expiry) narrows items 2–3 at the cost of more refreshes.
+
 ## Known gaps
 - Supabase "leaked password protection" is a dashboard setting and is **not enabled** (MK).
 - Email is sent through the Brevo SMTP account configured in Supabase (decision D-9); its sending limits are Brevo's and Supabase's, not enforced by this app.
