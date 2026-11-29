@@ -366,3 +366,13 @@ Remaining:
 - Unresolved P0 work is about 5.75 engineering-days, of which roughly 1.3 days need MK (accounts, dashboard, phone, recording). P1 adds about 9.75 days. P0+P1 together is more than the days left, so P1 must be triaged: the highest-value P1s are #64 golden tests, #52 privacy, #58 accessibility, #59 languages, #23/#32 docs and checklist, #25/#28/#36 small verification tests.
 - Not countable: the correctness of PMAY-G rules until sources are found, and native-language review (external people). These are the main schedule risks.
 - Exams start 7 Dec: anything MK must do by hand should be front-loaded to 30 Nov-2 Dec.
+
+## Progress log — 2026-11-29 (autonomous run while MK tested; evidence labels: implemented / tested / deployed / unverified)
+All of the below is on `main`. **Nothing was deployed to staging or applied to Supabase** (MK was testing). Details and test names are in the commit messages and `docs/SECURITY.md`.
+- **#64 shared logic** — implemented + tested: `packages/domain`; Sahayak gets every figure from `calculationReport`; web and Sahayak map rows with the same `caseFromRows` (consistency test in `calc.test.ts`). Found and fixed: inconsistent acre constant (₹9,99,999 instead of ₹10,00,000).
+- **#52 privacy** — implemented + tested with a fake Auth provider; **unverified:** real Supabase admin delete/Storage; migration 0005 not applied. See `docs/PRIVACY.md`.
+- **#66 legacy map** — implemented + tested (unit, Playwright, axe). Nine non-PMAY-G schemes deliberately not restored (rules unverified).
+- **#5 cold start** — implemented + tested with simulated outages; **unverified:** real Render wake time.
+- **#15, #16, #18, #24, #25, #36, #28/#46, #32** — implemented + tested: `route-matrix.test.ts`, `hardening.test.ts`, `migrations.test.ts`, two-account and stale-tab browser tests. Defects found and fixed: one-time email-link tokens were logged; read-only member writes returned 500; JSON limit was 1 MB; conflict notice was dispatched but never shown; unused sequence/UPDATE grants (migration 0006, **not applied to staging**; staging currently has `authenticated` USAGE on two sequences). Accepted deviation: non-member collection reads return an empty 200, not 404.
+- **Docs (#23)** — DATABASE, API_REFERENCE, AUTHENTICATION, DEPLOYMENT, PRIVACY written from the code; `npm run db:seed` removed (it never worked).
+- **Still needs MK:** apply migrations 0005/0006 + merge `main` → `staging` once his testing is done; real-Supabase deletion check with a synthetic account; Safari/iOS; live Sahayak eval.

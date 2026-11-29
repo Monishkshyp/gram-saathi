@@ -35,7 +35,8 @@ Rehearse twice. Do not show: AI chat for non-PMAY schemes (refused by design), u
 | Works on iPhone/Safari | NOT verified | do not claim |
 
 ## 4. Cold-start / slow-network plan
-- Symptom: first request after idle is slow or times out. Mitigation: warm-up step above; if the page still hangs after 20 s, switch to the original live site tab and narrate the same flow, then return.
-- The UI shows a loading state and surfaces API errors in plain language; the AI cap and consent errors have friendly messages.
-- Bad Wi-Fi: use a phone hotspot; the PDF/image processing is client-side so only the AI call needs the network.
-- Decision rule: if the staging health URL has not answered within 30 s at T-10 min, demo from the recording.
+Full procedure: `docs/DEPLOYMENT.md` ("Demo-day startup procedure"). Short form:
+- T-30 and T-10 min: `npm run warm -- https://gram-saathi-staging.onrender.com`; during the session `… --keep 90`.
+- If the app does not answer within 30 s at T-10 min, or the page hangs during the demo: switch to the original live site tab / the recording and narrate the same flow.
+- If the server sleeps mid-demo the app shows a "server is waking" banner, keeps what was typed and retries by itself; say so rather than reloading (reloading loses unsaved edits).
+- Bad Wi-Fi: use a phone hotspot; image processing is client-side so only the AI calls need the network.
