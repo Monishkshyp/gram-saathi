@@ -1,5 +1,6 @@
 import { CheckCircle2, ExternalLink, HelpCircle, Home, Megaphone, XCircle } from "lucide-react";
 import { PMAY_SOURCE, screenPmayG } from "@/lib/case/pmay";
+import { KCC_LIMIT_EXCLUDES_AT, MAX_INCOME_MONTHLY, MAX_IRRIGATED_ACRES, MAX_ROOMS } from "@/lib/case/pmay-facts";
 import { STATES } from "@/lib/case/states";
 import { useCase } from "@/lib/case/store";
 import { formatINR } from "@/lib/case/text";
@@ -18,17 +19,19 @@ export function SchemesModule() {
   const setH = (patch: Partial<CaseState["housing"]>) => update((d) => ({ ...d, housing: { ...d.housing, ...patch } }));
   const p = c.pmay;
 
-  const checks: { label: string; bad: boolean }[] = [
-    { label: L("Pucca house, or more than two rooms", "पक्का घर या दो से ज़्यादा कमरे"), bad: c.housing.currentHouse === "pucca" || (c.housing.currentHouse !== "houseless" && c.housing.rooms > 2) },
-    { label: L("Motorised 3/4-wheeler", "मोटर वाला 3/4 पहिया वाहन"), bad: p.motorVehicle },
-    { label: L("Mechanised 3/4-wheeler farm equipment", "मशीनी 3/4 पहिया कृषि उपकरण"), bad: p.mechanisedFarmEquip },
-    { label: L("Kisan Credit Card limit ₹50,000 or more", "KCC सीमा ₹50,000 या अधिक"), bad: p.kccLimit >= 50000 },
+  const checks: { label: string; bad: boolean; caution?: boolean }[] = [
+    { label: L("Pucca house, or more than two rooms", "पक्का घर या दो से ज़्यादा कमरे"), bad: c.housing.currentHouse === "pucca" || (c.housing.currentHouse !== "houseless" && c.housing.rooms > MAX_ROOMS) },
+    { label: L("Kisan Credit Card limit ₹50,000 or more", "KCC सीमा ₹50,000 या अधिक"), bad: p.kccLimit >= KCC_LIMIT_EXCLUDES_AT },
     { label: L("Government employee in the family", "परिवार में सरकारी कर्मचारी"), bad: p.govtEmployee },
-    { label: L("Registered non-farm enterprise", "पंजीकृत गैर-कृषि उद्यम"), bad: p.registeredEnterprise },
-    { label: L("Any member earns over ₹15,000 a month", "कोई सदस्य ₹15,000/माह से अधिक कमाता है"), bad: p.highestMonthlyIncome > 15000 },
-    { label: L("Pays income tax or professional tax", "आयकर या व्यावसायिक कर देते हैं"), bad: p.taxPayer },
-    { label: L("2.5 acres+ irrigated land", "2.5 एकड़+ सिंचित ज़मीन"), bad: p.irrigatedAcres >= 2.5 },
-    { label: L("5 acres+ unirrigated land", "5 एकड़+ असिंचित ज़मीन"), bad: p.unirrigatedAcres >= 5 },
+    { label: L("Non-agricultural enterprise", "गैर-कृषि उद्यम"), bad: p.registeredEnterprise },
+    { label: L("Monthly income above ₹15,000", "मासिक आय ₹15,000 से अधिक"), bad: p.highestMonthlyIncome > MAX_INCOME_MONTHLY },
+    { label: L("Pays income tax", "आयकर देते हैं"), bad: p.taxPayer },
+    { label: L("Owns a refrigerator", "रेफ्रिजरेटर है"), bad: !!p.refrigerator },
+    { label: L("Owns a landline phone", "लैंडलाइन फ़ोन है"), bad: !!p.landline },
+    { label: L("More than 2.5 acres of irrigated land", "2.5 एकड़ से अधिक सिंचित ज़मीन"), bad: p.irrigatedAcres > MAX_IRRIGATED_ACRES },
+    { label: L("Motorised 3/4-wheeler — older rule, not confirmed in the Nov 2024 official summary", "मोटर 3/4 पहिया वाहन — पुराना नियम, नवंबर 2024 के सरकारी सार में पुष्टि नहीं"), bad: false, caution: p.motorVehicle },
+    { label: L("Mechanised farm equipment — older rule, not confirmed", "मशीनी कृषि उपकरण — पुराना नियम, पुष्टि नहीं"), bad: false, caution: p.mechanisedFarmEquip },
+    { label: L("5+ acres of land — older rule, not confirmed", "5+ एकड़ ज़मीन — पुराना नियम, पुष्टि नहीं"), bad: false, caution: p.unirrigatedAcres >= 5 },
   ];
 
   const verdict =
@@ -74,7 +77,9 @@ export function SchemesModule() {
             />
           </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Toggle label={L("Hilly / NE / special area", "पहाड़ी / पूर्वोत्तर क्षेत्र")} checked={c.housing.hilly} onChange={(v) => setH({ hilly: v })} hint="₹1.30 lakh" />
+            <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground sm:col-span-2" data-testid="pmay-rate">{s.hillRate ? L("Your state is on the official North-East / hill list: ₹1.30 lakh per house.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में है: प्रति घर ₹1.30 लाख।") : L("Your state is not on the North-East / hill list: ₹1.20 lakh per house (plain-area rate). Set from the state you chose, not by hand.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में नहीं है: प्रति घर ₹1.20 लाख। यह चुने गए राज्य से तय होता है।")}</p>
+            <Toggle label={L("Owns a refrigerator", "रेफ्रिजरेटर है")} checked={!!p.refrigerator} onChange={(v) => setP({ refrigerator: v })} />
+            <Toggle label={L("Owns a landline phone", "लैंडलाइन फ़ोन है")} checked={!!p.landline} onChange={(v) => setP({ landline: v })} />
             <Toggle label={L("Owns motorised 3/4-wheeler", "मोटर 3/4 पहिया वाहन")} checked={p.motorVehicle} onChange={(v) => setP({ motorVehicle: v })} />
             <Toggle label={L("Owns mechanised farm equipment", "मशीनी कृषि उपकरण")} checked={p.mechanisedFarmEquip} onChange={(v) => setP({ mechanisedFarmEquip: v })} />
             <Toggle label={L("Government employee in family", "परिवार में सरकारी कर्मचारी")} checked={p.govtEmployee} onChange={(v) => setP({ govtEmployee: v })} />
@@ -89,7 +94,7 @@ export function SchemesModule() {
             <h2 className="mt-2 font-display text-2xl font-bold">{verdict.t}</h2>
             <p className="mt-2 text-sm opacity-90">{verdict.d}</p>
             {s.status !== "excluded" && (
-              <p className="mt-4 font-display text-4xl font-bold">{formatINR(s.assistance)} <span className="text-sm font-normal opacity-80">{L("assistance in instalments", "किस्तों में सहायता")}</span></p>
+              <p className="mt-4 font-display text-4xl font-bold">{formatINR(s.assistance)} <span className="text-sm font-normal opacity-80">{L("assistance, paid in stages (split set by your State)", "सहायता, चरणों में (विभाजन राज्य तय करता है)")}</span></p>
             )}
           </section>
           <Panel title={L("Exclusion checklist", "बहिष्करण सूची")}>
@@ -97,7 +102,7 @@ export function SchemesModule() {
               {checks.map((x) => (
                 <li key={x.label} className="flex items-start gap-2">
                   {x.bad ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" />}
-                  <span className={cn(x.bad && "font-semibold text-destructive")}>{x.label}</span>
+                  <span className={cn(x.bad && "font-semibold text-destructive", x.caution && "font-semibold text-warn-foreground")}>{x.label}{x.caution ? " ⚠" : ""}</span>
                 </li>
               ))}
             </ul>

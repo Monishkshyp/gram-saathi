@@ -24,6 +24,8 @@ export function emptyCase(): CaseState {
       registeredEnterprise: false,
       highestMonthlyIncome: 0,
       taxPayer: false,
+      refrigerator: false,
+      landline: false,
       irrigatedAcres: 0,
       unirrigatedAcres: 0,
       onAwaasList: "",
