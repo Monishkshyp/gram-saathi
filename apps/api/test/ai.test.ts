@@ -216,7 +216,7 @@ test('streaming endpoint: security checks happen before any byte is streamed; de
   while (!/Hello/.test(text)) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
   assert.match(text, /event: delta/); assert.doesNotMatch(text, /event: done/, 'first chunk must arrive while the provider is still running');
   gate.release!(); for (;;) { const c = await reader.read(); if (c.done) break; text += dec.decode(c.value); }
-  const ev = parseSse(text); assert.deepEqual(ev.map(e => e.event), ['meta', 'delta', 'delta', 'done']); assert.equal(ev.filter(e => e.event === 'delta').map(e => e.data.text).join(''), 'Hello world'); assert.equal(ev.at(-1)!.data.degraded, false);
+  const ev = parseSse(text); assert.deepEqual(ev.map(e => e.event), ['meta', 'delta', 'delta', 'sources', 'done']); assert.equal(ev.filter(e => e.event === 'delta').map(e => e.data.text).join(''), 'Hello world'); assert.equal(ev.at(-1)!.data.degraded, false);
   const msgs = ((await s.a.get(`/api/cases/${s.caseId}/conversations/${ev[0]!.data.conversationId}/messages`)).json() as any).messages; assert.deepEqual(msgs.map((m: any) => [m.role, m.content]), [['user', 'stream please'], ['assistant', 'Hello world']]);
   await done(s);
 });
@@ -225,9 +225,9 @@ test('streaming failures: nothing streamed -> honest local fallback; partial the
   const mk = (gen: () => AsyncGenerator<string>) => ({ name: 'fake', model: 'f', chat: async () => 'x', scan: async () => '{}', chatStream: gen }) as AiProvider;
   const run = async (prov: AiProvider, message: string) => { const s = await setup(prov); await consent(s.a); const r = await s.a.post(`/api/cases/${s.caseId}/chat/stream`, { message }); const out = { status: r.statusCode, ev: parseSse(r.body), body: r.body }; await done(s); return out; };
   const a = await run(mk(async function* () { throw new Error('upstream sk-SECRET'); }), 'pmay scheme?');
-  assert.deepEqual(a.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(a.ev[2]!.data.degraded, true); assert.match(a.ev[1]!.data.text, /scheme screening/); assert.doesNotMatch(a.body, /SECRET|upstream/);
+  assert.deepEqual(a.ev.map(e => e.event), ['meta', 'delta', 'sources', 'done']); assert.equal(a.ev.at(-1)!.data.degraded, true); assert.match(a.ev[1]!.data.text, /scheme screening/); assert.doesNotMatch(a.body, /SECRET|upstream/);
   const b = await run(mk(async function* () { yield 'Partial answer'; throw new Error('boom sk-SECRET'); }), 'hello');
-  assert.deepEqual(b.ev.map(e => e.event), ['meta', 'delta', 'done']); assert.equal(b.ev[2]!.data.degraded, true); assert.equal(b.ev[1]!.data.text, 'Partial answer'); assert.doesNotMatch(b.body, /SECRET|boom/);
+  assert.deepEqual(b.ev.map(e => e.event), ['meta', 'delta', 'sources', 'done']); assert.equal(b.ev.at(-1)!.data.degraded, true); assert.equal(b.ev[1]!.data.text, 'Partial answer'); assert.doesNotMatch(b.body, /SECRET|boom/);
   const c = await run(mk(async function* () { for (let i = 0; i < 20; i++) yield 'x'.repeat(1000); }), 'long');
   assert.equal(c.ev.filter(e => e.event === 'delta').map(e => e.data.text).join('').length, 6000); assert.equal(c.ev.at(-1)!.data.degraded, true);
 });

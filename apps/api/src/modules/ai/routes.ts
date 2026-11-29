@@ -9,6 +9,7 @@ import { ProviderError, streamOf, type AiProvider, type ChatInput, type ChatTurn
 import { SCAN_RECORD_KEYS, ScanParseError, buildDocumentScanPrompt, buildSystemPrompt, detectLanguage, localFallback, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
 import { AppError, conflict, forbidden, notFound, tooMany, aiBudgetReached } from '../../errors.ts';
 import { audit } from '../../audit.ts';
+import { checkGrounding, isSchemeRuleQuestion, refusalText, retrieve, sourcesForModel, verifiedCalculations } from '../../ai/knowledge.ts';
 
 export const NOTICE_VERSION = '2026-11-v1';
 const Id = Type.Object({ id: Type.String({ format: 'uuid' }) });
@@ -175,11 +176,14 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
       await q.query("insert into public.messages(conversation_id, role, content) values ($1,'user',$2)", [convId, message]);
       return { c, fields, family, docs, convId: convId!, history };
     });
-    await dailyQuota(d, uid, 'chat');
-    const user = JSON.stringify({ message, language: lang, case: { name: ctx.c.name, state: ctx.c.jurisdiction_state, ownerDeceased: ctx.c.owner_deceased },
+    // Grounding gate: a scheme-rule question with no matching official source is answered deterministically and never reaches the paid provider.
+    const entries = retrieve(message, ctx.history.filter(h => h.role === 'user').slice(-2).map(h => h.content).join(' ')); const refuse = isSchemeRuleQuestion(message) && entries.length === 0;
+    const state = String(ctx.c.jurisdiction_state ?? '');
+    if (!refuse) await dailyQuota(d, uid, 'chat');
+    const user = JSON.stringify({ message, officialSources: sourcesForModel(entries), verifiedCalculations: verifiedCalculations(state), language: lang, case: { name: ctx.c.name, state: ctx.c.jurisdiction_state, ownerDeceased: ctx.c.owner_deceased },
       recordedLandFields: ctx.fields.map((f: any) => ({ key: f.key, value: String(f.value).slice(0, 160), source: f.source })), familyMembers: ctx.family.map((m: any) => ({ name: String(m.name).slice(0, 80), relation: m.relation, alive: m.alive })),
       documents: ctx.docs.map((x: any) => `${String(x.title).slice(0, 80)} (${x.kind}, ${x.status})`) });
-    return { uid, message, lang, convId: ctx.convId, input: { system: buildSystemPrompt(), history: ctx.history, user } as ChatInput };
+    return { uid, message, lang, convId: ctx.convId, entries, refuse, state, input: { system: buildSystemPrompt(), history: ctx.history, user } as ChatInput };
   }
   async function finish(req: any, p: { uid: string; convId: string; message: string; lang: string }, answer: string, degraded: boolean, fellBack: boolean, t0: number) {
     const mid = await d.db.asUser({ sub: p.uid }, async q => (await q.query("insert into public.messages(conversation_id, role, content, degraded, provider, model) values ($1,'assistant',$2,$3,$4,$5) returning id",
@@ -190,9 +194,11 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
 
   app.post('/chat', { schema: { params: Id, body: ChatBody }, preHandler: [minuteLimit] }, async (req) => {
     const p = await prepare(req); const t0 = Date.now(); let answer: string; let degraded = false;
-    try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch { answer = localFallback(p.message, p.lang); degraded = true; }
-    const messageId = await finish(req, p, answer, degraded, degraded, t0);
-    return { conversationId: p.convId, messageId, answer, degraded, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang };
+    if (p.refuse) answer = refusalText(p.lang === 'auto' ? detectLanguage(p.message) : p.lang);
+    else try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch { answer = localFallback(p.message, p.lang); degraded = true; }
+    const messageId = await finish(req, p, answer, degraded, degraded || p.refuse, t0);
+    const g = p.refuse ? { grounding: { status: 'refused' as const, unverifiedFigures: [] as string[] }, citations: [] } : checkGrounding(answer, p.message, p.entries, p.state);
+    return { conversationId: p.convId, messageId, answer, degraded, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang, grounding: g.grounding, citations: g.citations };
   });
 
   // Server-sent events over POST (consumed with fetch + ReadableStream so the CSRF header can be sent). Errors before the stream starts are ordinary JSON.
@@ -206,7 +212,8 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
     send('meta', { conversationId: p.convId, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang });
     let acc = ''; let degraded = false; let fellBack = false;
     try {
-      for await (const chunk of streamOf(d.provider, { ...p.input, signal: ac.signal })) {
+      if (p.refuse) { acc = refusalText(p.lang === 'auto' ? detectLanguage(p.message) : p.lang); fellBack = true; send('delta', { text: acc }); }
+      else for await (const chunk of streamOf(d.provider, { ...p.input, signal: ac.signal })) {
         const room = MAX_ANSWER - acc.length; if (room <= 0) { ac.abort(); degraded = true; break; }
         const piece = chunk.slice(0, room); acc += piece; send('delta', { text: piece });
       }
@@ -215,7 +222,11 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
       if (!acc && !ac.signal.aborted) { acc = localFallback(p.message, p.lang); fellBack = true; send('delta', { text: acc }); } // nothing was streamed: answer honestly with the local fallback
     }
     if (!acc) { raw.end(); return reply; } // client left before any text arrived: nothing to store
-    try { const messageId = await finish(req, p, acc, degraded, fellBack, t0); send('done', { messageId, degraded }); }
+    try {
+      const messageId = await finish(req, p, acc, degraded, fellBack, t0);
+      const g = p.refuse ? { grounding: { status: 'refused', unverifiedFigures: [] as string[] }, citations: [] } : checkGrounding(acc, p.message, p.entries, p.state);
+      send('sources', g); send('done', { messageId, degraded });
+    }
     catch { send('error', { code: 'store_failed' }); }
     raw.end();
   });

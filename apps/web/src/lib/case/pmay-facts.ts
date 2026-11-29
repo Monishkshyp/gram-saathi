@@ -1,4 +1,4 @@
-import type { StateCode } from "./types";
+type StateCode = string;
 
 /**
  * PMAY-G fact table. EVERY number the app uses for PMAY-G rules comes from here, with its source.
