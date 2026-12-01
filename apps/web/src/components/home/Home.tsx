@@ -6,10 +6,10 @@ import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
 import { useReveal } from "@/hooks/use-reveal";
 import { HomeNav } from "./HomeNav";
-import { StoryVideo } from "./StoryVideo";
 
 // The map carries ~70 KB of state outlines; load it only when the home page is shown.
 const HeroMap = lazy(() => import("./HeroMap").then((m) => ({ default: m.HeroMap })));
+const HeroScene = lazy(() => import("./HeroScene").then((m) => ({ default: m.HeroScene })));
 const IndiaMap = lazy(() => import("./IndiaMap").then((m) => ({ default: m.IndiaMap })));
 
 const COPY = {
@@ -45,7 +45,8 @@ export function Home() {
 
       {/* HERO */}
       <section id="top" className="hero-green relative flex flex-col justify-end overflow-hidden pb-14 pt-36">
-        <Suspense fallback={null}><HeroMap /></Suspense>
+        <Suspense fallback={null}><HeroMap dim /></Suspense>
+        <Suspense fallback={null}><HeroScene /></Suspense>
 
         <div className="relative mx-auto w-full max-w-[1400px] px-5 md:px-8">
           <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.25em] text-primary">{c.kicker}</p>
@@ -72,8 +73,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
-      <StoryVideo />
 
       {/* WHAT DO YOU NEED TODAY */}
       <section id="start" className="mx-auto max-w-[1400px] px-5 pt-20 md:px-8 md:pt-28" aria-labelledby="start-h">

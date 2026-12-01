@@ -33,4 +33,4 @@ To restore it safely, per scheme: (1) read the official source named in the regi
 
 ## Media added 2 Dec 2026
 - `apps/web/public/img/land-clarity.jpg`, `land-to-home.jpg`: the two card photos from the old Wix site, cropped from a screenshot MK supplied (the originals sit on Wix servers that the build environment cannot reach). They look AI-generated; MK to confirm he is happy to use them publicly.
-- `apps/web/public/media/gramsaathi-story.mp4` (+ poster): MK's 10-second film (file name says it was made with Gemini), recompressed to 960p. The home page labels it "illustrative film made with AI". The sound track has not been reviewed by me; it plays muted unless the visitor turns sound on.
+- Hero animation (`HeroScene.tsx`): a 12-second looping SVG/CSS story drawn in code (unsure farmer, Sahayak arrives, paper scanned, fields appear, next step, GramSaathi mark). It follows the storyline of MK's AI-made film but contains none of its footage; the film itself is not on the site. All values in it are made-up sample data.
