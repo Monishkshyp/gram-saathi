@@ -28,7 +28,7 @@ Normalized: profiles, cases, case_members, land_records, family_members, documen
 Local first on the Mac; synthetic data only; no purchases without approval. Free staging candidates, from vendor pages read 28 Nov: Supabase free (2 active projects, 500 MB DB, 1 GB files, pauses after a week idle), Render free web (sleeps after 15 min, 750 h/month), Neon free (1 GB, scale-to-zero). Plan: **new Supabase project** = staging *and* demo backend (free slot #2; the old project occupies #1); Render free service on a **non-production branch**; no Neon needed.
 
 ## D-7 GitHub
-`Monishkshyp/gram-saathi` (private) is the source of truth. Issues are generated from `scripts/tracker/issues.json` so the checklist and tracker cannot drift. Close an issue only when its acceptance criteria have verification evidence recorded in the issue.
+`Monishkshyp/gram-saathi` is the source of truth. Issues are generated from `scripts/tracker/issues.json` so the checklist and tracker cannot drift. Close an issue only when its acceptance criteria have verification evidence recorded in the issue.
 
 ## D-8 Scope and priority (MoSCoW)
 MUST = secure vertical slice by 6 Dec. SHOULD = remaining existing functionality, by 12 Dec as time allows. POST-HACKATHON = hardening and nice-to-haves. **Fallback:** the existing live site stays the submission vehicle unless the new journey passes its gate on 5 Dec. See `docs/DEVELOPMENT_ROADMAP.md`.

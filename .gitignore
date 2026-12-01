@@ -18,3 +18,7 @@ uploads/
 *.zip
 *.tar.gz
 apps/web/dist
+
+# python
+__pycache__/
+*.pyc
