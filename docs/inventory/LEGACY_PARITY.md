@@ -30,3 +30,7 @@ To restore it safely, per scheme: (1) read the official source named in the regi
 ## Overlay mechanics that were deliberately not reproduced
 
 `india-network.js`, `homepage-refresh.js`, `guided-record.js` and `document-rescue.js` all worked by watching the page with a `MutationObserver` and editing React-owned DOM by class name and text. The rebuilt components render the same information from state, so a React re-render can no longer undo them.
+
+## Media added 2 Dec 2026
+- `apps/web/public/img/land-clarity.jpg`, `land-to-home.jpg`: the two card photos from the old Wix site, cropped from a screenshot MK supplied (the originals sit on Wix servers that the build environment cannot reach). They look AI-generated; MK to confirm he is happy to use them publicly.
+- `apps/web/public/media/gramsaathi-story.mp4` (+ poster): MK's 10-second film (file name says it was made with Gemini), recompressed to 960p. The home page labels it "illustrative film made with AI". The sound track has not been reviewed by me; it plays muted unless the visitor turns sound on.

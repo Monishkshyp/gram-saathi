@@ -23,59 +23,45 @@ const BY_TAB: Record<string, Msgs> = {
   approve: { en: ["Ready to print? Ask me what to carry."], hi: ["प्रिंट के लिए तैयार? पूछें क्या ले जाना है।"] },
 };
 
-/** Hand-drawn helper in the spirit of the "paheli" corner characters: an original figure, not a copy of any existing mascot. */
-function Doodle({ waving }: { waving: boolean }) {
-  const ink = "#1a3e2d";
+/** A friendly, formal helper drawn for GramSaathi (flat style; an original figure, not a copy of any existing mascot). */
+function Doodle({ waving, looking }: { waving: boolean; looking: boolean }) {
+  const ink = "#1c2b24";
   return (
-    <svg viewBox="0 0 140 170" className="sah-svg" aria-hidden="true" focusable="false">
-      <g stroke={ink} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-        {/* kurta */}
-        <path d="M22 170 C22 128 40 112 70 112 C100 112 118 128 118 170 Z" fill="#8fd16b" />
-        <path d="M70 112 L70 150" fill="none" strokeWidth="2.4" />
-        <circle cx="70" cy="126" r="2.2" fill={ink} stroke="none" />
-        <circle cx="70" cy="140" r="2.2" fill={ink} stroke="none" />
-        {/* gamchha scarf */}
-        <path d="M44 114 C58 126 82 126 96 114 L100 124 C84 138 56 138 40 124 Z" fill="#f4b73f" />
-        {/* paper in the left hand */}
-        <g className="sah-paper">
-          <rect x="6" y="104" width="30" height="38" rx="3" fill="#fffdf3" transform="rotate(-12 21 123)" />
-          <path d="M12 116 H30 M12 124 H30 M12 132 H24" fill="none" strokeWidth="2" transform="rotate(-12 21 123)" />
-        </g>
-        {/* waving arm */}
-        <g className={cn("sah-arm", waving && "is-waving")}>
-          <path d="M104 126 C118 112 124 96 120 80" fill="none" strokeWidth="9" stroke={ink} />
-          <path d="M104 126 C118 112 124 96 120 80" fill="none" strokeWidth="4" stroke="#8fd16b" />
-          <circle cx="120" cy="76" r="9" fill="#f2b98a" />
-        </g>
-        {/* neck + head */}
-        <path d="M62 106 H78 V116 H62 Z" fill="#f2b98a" />
-        <ellipse cx="70" cy="70" rx="36" ry="38" fill="#f2b98a" />
-        {/* ears */}
-        <circle cx="34" cy="74" r="6" fill="#f2b98a" />
-        <circle cx="106" cy="74" r="6" fill="#f2b98a" />
-        {/* turban */}
-        <path d="M32 58 C30 30 52 16 72 16 C94 16 110 32 108 58 C96 48 80 44 70 44 C58 44 44 48 32 58 Z" fill="#f4b73f" />
-        <path d="M40 50 C56 34 86 32 102 48 M46 38 C62 28 84 28 98 38" fill="none" strokeWidth="2.2" />
-        <path d="M104 40 C122 36 128 52 120 62 C114 56 110 52 104 52" fill="#f4b73f" />
-        {/* face */}
-        <g className="sah-eyes">
-          <ellipse cx="55" cy="72" rx="4.6" ry="6" fill={ink} stroke="none" />
-          <ellipse cx="85" cy="72" rx="4.6" ry="6" fill={ink} stroke="none" />
-          <circle cx="56.6" cy="69.8" r="1.5" fill="#fff" stroke="none" />
-          <circle cx="86.6" cy="69.8" r="1.5" fill="#fff" stroke="none" />
-        </g>
-        <path d="M54 88 C60 100 80 100 86 88 C78 92 62 92 54 88 Z" fill="#fff" />
-        <path d="M48 62 C52 58 58 58 61 61 M79 61 C82 58 88 58 92 62" fill="none" strokeWidth="2.4" />
-        <circle cx="46" cy="84" r="5" fill="#ef8a6b" stroke="none" opacity=".55" />
-        <circle cx="94" cy="84" r="5" fill="#ef8a6b" stroke="none" opacity=".55" />
-        {/* moustache */}
-        <path d="M58 82 C64 78 68 80 70 83 C72 80 76 78 82 82" fill="none" strokeWidth="2.6" />
+    <svg viewBox="0 0 100 124" className="sah-svg" aria-hidden="true" focusable="false">
+      {/* jacket */}
+      <path d="M6 124 C6 96 26 84 50 84 C74 84 94 96 94 124 Z" fill="#245b40" />
+      <path d="M36 85 L50 104 L64 85 Z" fill="#fffdf3" />
+      <path d="M50 104 L50 124" stroke="#1a4a33" strokeWidth="2" />
+      <circle cx="70" cy="103" r="6" fill="#d5ee8e" />
+      <text x="70" y="106.6" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#1a3e2d" fontFamily="Mukta, sans-serif">स</text>
+      {/* waving arm */}
+      <g className={cn("sah-arm", waving && "is-waving")}>
+        <path d="M82 104 C94 96 98 84 95 70" fill="none" stroke="#245b40" strokeWidth="11" strokeLinecap="round" />
+        <circle cx="95" cy="64" r="7.5" fill="#e3ab80" />
       </g>
+      {/* neck, head */}
+      <rect x="43" y="72" width="14" height="16" rx="5" fill="#d99c70" />
+      <ellipse cx="50" cy="52" rx="21" ry="24" fill="#e8b48a" />
+      <circle cx="29.5" cy="54" r="4.5" fill="#e3ab80" />
+      <circle cx="70.5" cy="54" r="4.5" fill="#e3ab80" />
+      {/* hair */}
+      <path d="M28 50 C26 27 40 20 52 20 C67 20 75 31 72 50 C69 41 60 36 50 36 C41 36 33 41 28 50 Z" fill={ink} />
+      {/* glasses */}
+      <g fill="none" stroke={ink} strokeWidth="1.7">
+        <circle cx="41.5" cy="53" r="7" />
+        <circle cx="58.5" cy="53" r="7" />
+        <path d="M48.5 52.5 H51.5" />
+      </g>
+      <g className={cn("sah-pupils", looking && "is-looking")}>
+        <circle cx="41.5" cy="53.5" r="2.5" fill={ink} />
+        <circle cx="58.5" cy="53.5" r="2.5" fill={ink} />
+      </g>
+      <path d="M43 64 Q50 70 57 64" fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
-const SEEN = "gs-sahayak-quiet";
+const MAX_APPEARANCES = 6;
 
 export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   const { user, mode, lang } = useCase();
@@ -90,54 +76,76 @@ export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => v
   }, [signedIn, loc.pathname, tab]);
   const texts = hi ? list.hi : list.en;
 
-  const [pop, setPop] = useState(false);
+  const [pop, setPop] = useState(false); // fully out with a speech bubble
+  const [gone, setGone] = useState(true); // completely off-screen
+  const [still, setStill] = useState(true); // no sliding while it is moved to the other side
   const [side, setSide] = useState<"right" | "left">("right");
+  const [sneak, setSneak] = useState(false);
   const [idx, setIdx] = useState(0);
-  const [quiet, setQuiet] = useState(() => {
-    try { return sessionStorage.getItem(SEEN) === "1"; } catch { return false; }
-  });
-  const rounds = useRef(0);
+  const timers = useRef<number[]>([]);
+  const appearances = useRef(0);
+  const sideRef = useRef<"right" | "left">("right");
 
-  // Pop out, talk for a while, tuck back in; a few rounds only, then it just peeks and waits to be clicked.
+  const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
+  const clearAll = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
+
+  // Slide out of sight on the current side, hop to the other side unseen, then come back in (slowly, "sneaking", after the first time).
+  const appear = (after: number, withSneak: boolean) => {
+    later(after, () => {
+      if (appearances.current >= MAX_APPEARANCES) { setGone(false); setPop(false); return; }
+      appearances.current += 1;
+      setPop(false);
+      setGone(true);
+      later(850, () => {
+        const next = appearances.current === 1 ? "right" : sideRef.current === "right" ? "left" : "right";
+        sideRef.current = next;
+        setStill(true);
+        setSide(next);
+        setSneak(withSneak);
+        setIdx((i) => i + 1);
+        later(80, () => {
+          setStill(false);
+          setGone(false);
+          later(withSneak ? 1300 : 0, () => setPop(true));
+          later((withSneak ? 1300 : 0) + 10000, () => { setPop(false); appear(18000, true); });
+        });
+      });
+    });
+  };
+
   useEffect(() => {
-    if (open || quiet) { setPop(false); return; }
-    let t1: number, t2: number, alive = true;
-    const cycle = (delay: number) => {
-      t1 = window.setTimeout(() => {
-        if (!alive || rounds.current >= 4) return;
-        rounds.current += 1;
-        setIdx((i) => (i + 1) % Math.max(texts.length, 1));
-        setSide((s) => (rounds.current % 2 === 0 ? (s === "right" ? "left" : "right") : s));
-        setPop(true);
-        t2 = window.setTimeout(() => { setPop(false); cycle(28000); }, 10000);
-      }, delay);
-    };
-    cycle(rounds.current === 0 ? 3000 : 12000);
-    return () => { alive = false; window.clearTimeout(t1); window.clearTimeout(t2); };
-  }, [open, quiet, texts.length, loc.pathname, tab]);
+    clearAll();
+    if (open) { setPop(false); return; }
+    appear(3000, false);
+    return clearAll;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, loc.pathname, tab]);
 
   if (open) return null;
   const msg = texts[idx % texts.length] ?? texts[0];
-  const shut = () => { setQuiet(true); setPop(false); try { sessionStorage.setItem(SEEN, "1"); } catch { /* private mode */ } };
+  const shut = () => { clearAll(); setPop(false); setGone(true); appear(5100 + Math.random() * 2000, true); };
 
   return (
-    <div className={cn("sah print:hidden", side === "left" ? "sah-left" : "sah-right", pop && "is-pop")} data-testid="sahayak-doodle">
+    <div
+      className={cn("sah print:hidden", side === "left" ? "sah-left" : "sah-right", pop && "is-pop", gone && "is-gone", sneak && "is-sneak", still && "is-still")}
+      data-testid="sahayak-doodle"
+    >
       <div className="sah-bubble" role="status" aria-live="off" hidden={!pop}>
         <span>{msg}</span>
-        <button type="button" onClick={shut} className="sah-x" aria-label={hi ? "सहायक को शांत करें" : "Stop Sahayak popping up"}>
+        <button type="button" onClick={shut} className="sah-x" aria-label={hi ? "बंद करें" : "Close this message"}>
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
       <button
         type="button"
         onClick={onOpen}
-        onMouseEnter={() => !quiet && setPop(true)}
-        onFocus={() => setPop(true)}
+        onFocus={() => { if (!gone) setPop(true); }}
         className="sah-btn"
         aria-label="Open Sahayak"
         title={hi ? "सहायक से पूछें" : "Ask Sahayak"}
+        tabIndex={gone ? -1 : 0}
       >
-        <Doodle waving={pop} />
+        <Doodle waving={pop} looking={sneak && !pop} />
       </button>
     </div>
   );

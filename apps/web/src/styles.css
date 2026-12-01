@@ -315,42 +315,46 @@
   .hm-line, .hm-hub-ring { animation: none; }
 }
 
-/* Sahayak: a doodle that peeks in from the screen edge (no fixed round button) */
-.sah { position: fixed; bottom: 9.5rem; z-index: 50; width: 150px; pointer-events: none; }
+/* Sahayak: a small helper that peeks in from the screen edge (no fixed round button) */
+.sah { position: fixed; bottom: 7rem; z-index: 50; width: 92px; pointer-events: none; transition: transform 0.7s cubic-bezier(0.34, 1.6, 0.5, 1); }
 .sah > * { pointer-events: auto; }
-.sah-right { right: 0; transform: translateX(62%) rotate(-4deg); transform-origin: bottom right; }
-.sah-left { left: 0; transform: translateX(-62%) rotate(4deg); transform-origin: bottom left; }
+.sah.is-still { transition: none; }
+.sah.is-sneak:not(.is-still) { transition: transform 1.3s cubic-bezier(0.45, 0, 0.25, 1); }
+.sah-right { right: 0; transform: translateX(58%) rotate(-3deg); transform-origin: bottom right; }
+.sah-left { left: 0; transform: translateX(-58%) rotate(3deg); transform-origin: bottom left; }
 .sah-left .sah-btn { transform: scaleX(-1); }
-.sah { transition: transform 0.7s cubic-bezier(0.34, 1.7, 0.5, 1); }
-.sah-right.is-pop { transform: translateX(-4px) rotate(-2deg); }
-.sah-left.is-pop { transform: translateX(4px) rotate(2deg); }
-.sah-right:hover, .sah-right:focus-within { transform: translateX(34%) rotate(-3deg); }
-.sah-left:hover, .sah-left:focus-within { transform: translateX(-34%) rotate(3deg); }
-.sah-right.is-pop:hover, .sah-right.is-pop:focus-within { transform: translateX(-4px) rotate(-2deg); }
-.sah-left.is-pop:hover, .sah-left.is-pop:focus-within { transform: translateX(4px) rotate(2deg); }
-.sah-btn { display: block; width: 100%; cursor: pointer; background: none; border: 0; padding: 0; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.18)); border-radius: 40px; }
-.sah-btn:focus-visible { outline: 3px solid #d5ee8e; outline-offset: 2px; }
+.sah-right.is-pop { transform: translateX(-2px) rotate(-2deg); }
+.sah-left.is-pop { transform: translateX(2px) rotate(2deg); }
+.sah-right:not(.is-pop):hover, .sah-right:not(.is-pop):focus-within { transform: translateX(30%) rotate(-3deg); }
+.sah-left:not(.is-pop):hover, .sah-left:not(.is-pop):focus-within { transform: translateX(-30%) rotate(3deg); }
+.sah-right.is-gone { transform: translateX(130%); }
+.sah-left.is-gone { transform: translateX(-130%); }
+.sah-btn { display: block; width: 100%; cursor: pointer; background: none; border: 0; padding: 0; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.2)); }
+.sah-btn:focus-visible { outline: 3px solid #d5ee8e; outline-offset: 2px; border-radius: 16px; }
 .sah-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sah-bubble {
-  position: absolute; bottom: 104%; right: 44px; width: max-content; max-width: min(250px, 62vw);
-  padding: 12px 34px 12px 16px; border: 3px solid #1a3e2d; border-radius: 22px 22px 6px 22px;
-  background: #fffdf3; color: #1a3e2d; font: 600 14px/1.35 var(--font-sans); box-shadow: 4px 4px 0 #1a3e2d;
-  transform-origin: bottom right; animation: sah-bubble 0.45s cubic-bezier(0.34, 1.7, 0.5, 1) both;
+  position: absolute; bottom: 100%; right: 30px; width: max-content; max-width: min(215px, 58vw);
+  margin-bottom: 4px; padding: 9px 30px 9px 13px; border-radius: 16px 16px 4px 16px;
+  background: #fffdf3; color: #1a3e2d; font: 600 13px/1.35 var(--font-sans);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 0 0 0 1px rgb(26 62 45 / 0.12);
+  transform-origin: bottom right; animation: sah-bubble 0.4s cubic-bezier(0.34, 1.6, 0.5, 1) both;
 }
 .sah-bubble[hidden] { display: none; }
-.sah-left .sah-bubble { right: auto; left: 38px; transform-origin: bottom left; border-radius: 22px 22px 22px 6px; }
-.sah-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #1a3e2d; opacity: 0.6; background: none; border: 0; cursor: pointer; }
+.sah-left .sah-bubble { right: auto; left: 30px; transform-origin: bottom left; border-radius: 16px 16px 16px 4px; }
+.sah-x { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #1a3e2d; opacity: 0.55; background: none; border: 0; cursor: pointer; }
 .sah-x:hover { opacity: 1; background: rgb(26 62 45 / 0.1); }
-.sah-arm { transform-origin: 104px 126px; }
-.sah-arm.is-waving { animation: sah-wave 0.7s ease-in-out infinite alternate; }
-.sah-eyes { transform-origin: 70px 72px; animation: sah-blink 4.5s infinite; }
-.sah-paper { transform-origin: 21px 123px; }
-.is-pop .sah-svg { animation: sah-bob 1.6s ease-in-out infinite; }
-@keyframes sah-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
-@keyframes sah-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-@keyframes sah-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-@keyframes sah-bubble { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
-@media (max-width: 640px) { .sah { width: 104px; bottom: 5rem; } }
+.sah-arm { transform-origin: 82px 104px; }
+.sah-arm.is-waving { animation: sah-wave 0.75s ease-in-out infinite alternate; }
+.sah-pupils.is-looking { animation: sah-look 1.6s ease-in-out infinite alternate; }
+@keyframes sah-wave { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes sah-look { from { transform: translateX(-2.2px); } to { transform: translateX(2.2px); } }
+@keyframes sah-bubble { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 640px) { .sah { width: 76px; bottom: 5.5rem; } .sah-bubble { font-size: 12.5px; } }
 @media (prefers-reduced-motion: reduce) {
-  .sah, .sah-bubble, .sah-arm, .sah-eyes, .sah-svg { transition: none !important; animation: none !important; }
+  .sah, .sah-bubble, .sah-arm, .sah-pupils { transition: none !important; animation: none !important; }
 }
+
+/* Scroll reveal: content below the fold slides up (no fade, so text contrast is always final); everything is visible without JS or with reduced motion */
+.rv[data-rv="pre"] { transform: translateY(36px) scale(0.98); }
+.rv { transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .rv[data-rv="pre"] { transform: none; } .rv { transition: none; } }
