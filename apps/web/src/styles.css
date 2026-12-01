@@ -358,3 +358,48 @@
 .rv[data-rv="pre"] { transform: translateY(36px) scale(0.98); }
 .rv { transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .rv[data-rv="pre"] { transform: none; } .rv { transition: none; } }
+
+/* Hero animation: 12 s loop. Windows are shared percentages of the same timeline so the story always stays in step. */
+.hero-scene { position: absolute; inset: 6.5rem 2rem 11rem 49%; z-index: 1; pointer-events: none; display: flex; align-items: center; justify-content: flex-end; }
+.hero-scene .sc { width: 100%; height: 100%; max-height: 100%; filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.3)); }
+.sc * { transform-box: fill-box; }
+.sc-cloud { animation: sc-cloud 38s linear infinite; }
+.sc-cloud2 { animation-duration: 55s; animation-delay: -20s; }
+.sc-q, .sc-scan, .sc-chip1, .sc-chip2, .sc-chip3, .sc-card, .sc-logo, .sc-happy { opacity: 0; }
+.sc-q { animation: sc-q 12s infinite; }
+.sc-worry { animation: sc-worry 12s infinite; }
+.sc-happy { animation: sc-happy 12s infinite; }
+.sc-paper { animation: sc-paper 12s infinite cubic-bezier(0.5, 0, 0.2, 1); }
+.sc-helper { animation: sc-helper 12s infinite cubic-bezier(0.34, 1.3, 0.5, 1); transform: translateX(280px); }
+.sc-scan { animation: sc-scan 12s infinite linear; }
+.sc-chip1 { animation: sc-chip1 12s infinite; }
+.sc-chip2 { animation: sc-chip2 12s infinite; }
+.sc-chip3 { animation: sc-chip3 12s infinite; }
+.sc-card { animation: sc-card 12s infinite; }
+.sc-logo { animation: sc-logo 12s infinite; }
+@keyframes sc-cloud { to { transform: translateX(-720px); } }
+@keyframes sc-q { 0% { opacity: 0; transform: translateY(8px); } 6%, 24% { opacity: 1; transform: translateY(-4px); } 30%, 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes sc-worry { 0%, 30% { opacity: 1; } 32%, 96% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes sc-happy { 0%, 30% { opacity: 0; } 33%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes sc-paper { 0%, 30% { transform: none; } 40%, 88% { transform: translate(138px, -125px) scale(2.1); } 96%, 100% { transform: none; } }
+@keyframes sc-helper { 0%, 22% { transform: translateX(280px); } 32%, 90% { transform: translateX(0); } 97%, 100% { transform: translateX(280px); } }
+@keyframes sc-scan { 0%, 38% { opacity: 0; transform: translateY(0); } 40% { opacity: 1; } 50% { opacity: 1; transform: translateY(104px); } 52%, 100% { opacity: 0; transform: translateY(104px); } }
+@keyframes sc-chip1 { 0%, 42% { opacity: 0; transform: translateX(26px); } 46%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes sc-chip2 { 0%, 48% { opacity: 0; transform: translateX(26px); } 52%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes sc-chip3 { 0%, 54% { opacity: 0; transform: translateX(26px); } 58%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes sc-card { 0%, 62% { opacity: 0; transform: translateY(16px); } 67%, 92% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes sc-logo { 0%, 72% { opacity: 0; transform: scale(0.6); } 77%, 92% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(1); } }
+.hero-map-dim { opacity: 0.32; }
+.hero-map-dim .hero-map-badge { display: none; }
+@media (max-width: 1023px) {
+  .hero-scene { position: relative; inset: auto; height: auto; margin: 0 1.25rem 1.75rem; aspect-ratio: 640 / 480; max-height: 52svh; }
+  .hero-scene .sc { max-height: 52svh; }
+  .hero-map-dim { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-cloud, .sc-q, .sc-worry, .sc-happy, .sc-paper, .sc-helper, .sc-scan, .sc-chip1, .sc-chip2, .sc-chip3, .sc-card, .sc-logo { animation: none !important; }
+  .sc-q, .sc-worry, .sc-scan { opacity: 0; }
+  .sc-happy, .sc-chip1, .sc-chip2, .sc-chip3, .sc-card, .sc-logo { opacity: 1; }
+  .sc-helper { transform: none; }
+  .sc-paper { transform: translate(138px, -125px) scale(2.1); }
+}

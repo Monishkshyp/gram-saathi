@@ -9,7 +9,7 @@ import { MAP_STATES } from "./india-map-data";
 const VIEW = "40 30 800 600";
 const HUB = { x: 745, y: 250 };
 
-export function HeroMap() {
+export function HeroMap({ dim = false }: { dim?: boolean }) {
   const { lang } = useCase();
   const hi = lang === "hi";
   const researched = useMemo(
@@ -19,7 +19,7 @@ export function HeroMap() {
   const others = useMemo(() => MAP_STATES.filter((s) => !researched.includes(s) && s.code !== "AN" && s.code !== "LD"), [researched]);
   const line = (s: { cx: number; cy: number }) => `M${s.cx} ${s.cy} Q${(s.cx + HUB.x) / 2} ${Math.min(s.cy, HUB.y) - 60} ${HUB.x} ${HUB.y}`;
   return (
-    <div className="hero-map" data-testid="hero-map">
+    <div className={dim ? "hero-map hero-map-dim" : "hero-map"} data-testid="hero-map">
       <div className="hero-map-badge">
         <span>{hi ? "भारत नेटवर्क" : "INDIA NETWORK"}</span>
         <strong>{hi ? "28 राज्य · 8 केंद्र शासित प्रदेश" : "28 states · 8 UTs"}</strong>

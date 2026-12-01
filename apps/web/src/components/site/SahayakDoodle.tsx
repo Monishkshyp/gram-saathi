@@ -116,7 +116,7 @@ export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => v
   useEffect(() => {
     clearAll();
     if (open) { setPop(false); return; }
-    appear(3000, false);
+    appear(loc.pathname === "/" ? 15000 : 3000, false); // on the home page the film-like hero scene already shows Sahayak, so the edge doodle waits for one full loop
     return clearAll;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, loc.pathname, tab]);
