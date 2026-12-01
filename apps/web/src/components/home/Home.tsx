@@ -4,7 +4,9 @@ import { AppLink } from "@/components/nav";
 import { INDICATORS, MODULE_INFO, SOURCES, TRUST } from "@/components/site/data";
 import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
+import { useReveal } from "@/hooks/use-reveal";
 import { HomeNav } from "./HomeNav";
+import { StoryVideo } from "./StoryVideo";
 
 // The map carries ~70 KB of state outlines; load it only when the home page is shown.
 const HeroMap = lazy(() => import("./HeroMap").then((m) => ({ default: m.HeroMap })));
@@ -29,6 +31,7 @@ const COPY = {
 
 export function Home() {
   const { lang, t } = useCase();
+  useReveal();
   const c = COPY[lang === "hi" ? "hi" : "en"];
   const deva = lang === "hi";
   const [filter, setFilter] = useState<"all" | "land" | "registration">("all");
@@ -70,6 +73,8 @@ export function Home() {
         </div>
       </section>
 
+      <StoryVideo />
+
       {/* WHAT DO YOU NEED TODAY */}
       <section id="start" className="mx-auto max-w-[1400px] px-5 pt-20 md:px-8 md:pt-28" aria-labelledby="start-h">
         <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">{deva ? "शुरू करें" : "Start here"}</p>
@@ -83,7 +88,7 @@ export function Home() {
             { tab: "schemes", Icon: Landmark, en: "Can I get a house scheme?", hi: "क्या आवास योजना मिलेगी?", d: "First check against PMAY-G rules.", dh: "PMAY-G नियमों से पहली जाँच।" },
             { tab: "money", Icon: Wallet, en: "How much will it cost?", hi: "कितना खर्च आएगा?", d: "Spend, instalments and the gap.", dh: "खर्च, किस्तें और कमी।" },
           ] as const).map((x) => (
-            <li key={x.tab}>
+            <li key={x.tab} className="rv">
               <AppLink dest={{ to: "/app", tab: x.tab }} className="group flex h-full flex-col rounded-[1.5rem] border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary hover:shadow-soft">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><x.Icon className="h-6 w-6" /></span>
                 <span className={cn("mt-6 font-display text-2xl font-bold leading-tight", deva && "font-deva")}>{deva ? x.hi : x.en}</span>
@@ -120,11 +125,13 @@ export function Home() {
         </div>
         <div className="grid gap-5 lg:grid-cols-2">
           {([
-            { side: "clarity", title: t("landClarity"), lead: "Understand who owns the land, who should inherit, and what to fix.", Icon: Landmark },
-            { side: "home", title: t("landToHome"), lead: "Turn clear land into a home — schemes, money gaps and family approval.", Icon: HomeIcon },
+            { side: "clarity", title: t("landClarity"), lead: "Understand who owns the land, who should inherit, and what to fix.", Icon: Landmark, img: "/img/land-clarity.jpg", alt: "A farmer and his daughter going through land records together" },
+            { side: "home", title: t("landToHome"), lead: "Turn clear land into a home — schemes, money gaps and family approval.", Icon: HomeIcon, img: "/img/land-to-home.jpg", alt: "A rural house under construction with workers on the roof" },
           ] as const).map((p) => (
-            <article key={p.side} className="group relative overflow-hidden rounded-[2rem] border border-border bg-card">
-              <div className="relative h-64 overflow-hidden bg-secondary/20" />
+            <article key={p.side} className="rv group relative overflow-hidden rounded-[2rem] border border-border bg-card">
+              <div className="relative aspect-[1100/580] overflow-hidden bg-secondary/20">
+                <img src={p.img} alt={p.alt} width={1100} height={580} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
               <div className="p-8 pt-2">
                 <div className="flex items-center gap-3">
                   <p.Icon className="h-6 w-6 text-primary" />
@@ -158,7 +165,7 @@ export function Home() {
             { Icon: Volume2, k: "Reads aloud", v: "Roadmap and answers spoken in Hindi for families who prefer listening." },
             { Icon: Mic, k: "Listens", v: "Ask Saathi by voice — Hindi, English or Hinglish." },
           ].map((x) => (
-            <div key={x.k} className="bg-background p-8">
+            <div key={x.k} className="rv bg-background p-8">
               <x.Icon className="h-6 w-6 text-primary" strokeWidth={1.5} />
               <p className="mt-6 font-display text-xl font-semibold">{x.k}</p>
               <p className="mt-2 text-sm text-muted-foreground">{x.v}</p>
@@ -238,7 +245,7 @@ export function Home() {
       <section className="mx-auto max-w-[1400px] px-5 py-24 md:px-8">
         <div className="grid gap-4 md:grid-cols-4">
           {TRUST.map((x, i) => (
-            <div key={x.title} className="rounded-[1.5rem] border border-border p-7">
+            <div key={x.title} className="rv rounded-[1.5rem] border border-border p-7">
               <span className="font-mono text-xs text-primary">0{i + 1}</span>
               <p className="mt-8 font-display text-2xl font-semibold">{x.title}</p>
               <p className="mt-2 text-sm text-muted-foreground">{x.text}</p>
