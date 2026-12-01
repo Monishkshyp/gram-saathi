@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { HomeNav } from "./HomeNav";
 
 // The map carries ~70 KB of state outlines; load it only when the home page is shown.
+const HeroMap = lazy(() => import("./HeroMap").then((m) => ({ default: m.HeroMap })));
 const IndiaMap = lazy(() => import("./IndiaMap").then((m) => ({ default: m.IndiaMap })));
 
 const COPY = {
@@ -14,48 +15,17 @@ const COPY = {
     kicker: "Digital village assistant · Land records · Housing · India",
     l1: "Your land.",
     l2: "Your home.",
-    l3: "Your rights.",
     em: "made clear, in one place.",
     sub: "Scan a land record, see who it names, find what's blocking the family, and plan the path to a pucca house — in your preferred language.",
-    stat: "Records of Rights are digitised. Families still can't read them.",
   },
   hi: {
     kicker: "डिजिटल ग्राम सहायक · भूमि रिकॉर्ड · आवास · भारत",
     l1: "आपकी ज़मीन।",
     l2: "आपका घर।",
-    l3: "आपके अधिकार।",
     em: "सब साफ़, एक जगह।",
     sub: "भूमि रिकॉर्ड स्कैन करें, देखें उसमें किसका नाम है, परिवार की रुकावटें जानें और पक्के घर का रास्ता बनाएँ — अपनी भाषा में।",
-    stat: "रिकॉर्ड डिजिटल हो गए। परिवार अब भी उन्हें पढ़ नहीं पाते।",
   },
 };
-
-function PlotLines() {
-  return (
-    <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-70" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <g fill="none" stroke="var(--leaf)" strokeWidth="1.4" strokeDasharray="6 8">
-        <path d="M120 180 L520 120 L640 420 L260 520 Z">
-          <animate attributeName="stroke-dashoffset" from="0" to="-140" dur="6s" repeatCount="indefinite" />
-        </path>
-        <path d="M640 420 L1040 360 L1120 700 L700 760 Z">
-          <animate attributeName="stroke-dashoffset" from="0" to="140" dur="7s" repeatCount="indefinite" />
-        </path>
-        <path d="M1040 360 L1460 300 L1520 640 L1120 700 Z" />
-        <path d="M260 520 L700 760 L560 980 L140 900 Z" />
-      </g>
-      <g fill="var(--leaf)">
-        <circle cx="640" cy="420" r="5" />
-        <circle cx="1040" cy="360" r="5" />
-        <circle cx="1120" cy="700" r="5" />
-      </g>
-      <g fontFamily="IBM Plex Mono" fontSize="13" fill="var(--leaf)">
-        <text x="660" y="410">KHASRA 112//5/2</text>
-        <text x="1060" y="350">0.800 HA</text>
-        <text x="1140" y="690">MUTATION · PENDING</text>
-      </g>
-    </svg>
-  );
-}
 
 export function Home() {
   const { lang, t } = useCase();
@@ -67,30 +37,23 @@ export function Home() {
   const current = list[active] ?? list[0];
 
   return (
-    <div className="night min-h-screen">
+    <div className="paper min-h-screen">
       <HomeNav />
 
       {/* HERO */}
-      <section id="top" className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-10 pt-32">
-        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/40 to-background" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
-        <PlotLines />
+      <section id="top" className="hero-green relative flex flex-col justify-end overflow-hidden pb-14 pt-36">
+        <Suspense fallback={null}><HeroMap /></Suspense>
 
         <div className="relative mx-auto w-full max-w-[1400px] px-5 md:px-8">
           <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.25em] text-primary">{c.kicker}</p>
-          <div className="grid items-end gap-10 lg:grid-cols-[1fr_auto]">
-            <h1 className={cn("font-display font-extrabold uppercase leading-[0.85] tracking-[-0.04em]", deva ? "font-deva text-[clamp(3rem,9vw,8rem)] normal-case leading-[1]" : "text-[clamp(3.4rem,11vw,10.5rem)]")}>
+          <div>
+            <h1 className={cn("font-display font-extrabold uppercase leading-[0.85] tracking-[-0.04em]", deva ? "font-deva text-[clamp(2.8rem,6.4vw,6rem)] normal-case leading-[1]" : "text-[clamp(3.2rem,6.6vw,6.5rem)]")}>
               <span className="block animate-rise">{c.l1}</span>
               <span className="block animate-rise [animation-delay:120ms]">{c.l2}</span>
-              <span className="block animate-rise text-outline [animation-delay:240ms]">{c.l3}</span>
-              <span className={cn("mt-4 block animate-rise font-serif text-[0.42em] font-normal normal-case italic leading-none tracking-normal text-primary [animation-delay:360ms]", deva && "font-deva not-italic")}>
+              <span className={cn("mt-4 block animate-rise font-serif text-[0.42em] font-normal normal-case italic leading-none tracking-normal text-primary [animation-delay:240ms]", deva && "font-deva not-italic")}>
                 {c.em}
               </span>
             </h1>
-            <div className="hidden max-w-[260px] animate-rise text-right [animation-delay:500ms] lg:block">
-              <p className="font-display text-7xl font-bold leading-none text-primary">40.19<span className="text-3xl"> cr</span></p>
-              <p className={cn("mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-widest text-muted-foreground", deva && "font-deva normal-case tracking-normal text-sm")}>{c.stat}</p>
-            </div>
           </div>
 
           <div className="mt-12 grid gap-8 border-t border-border pt-8 md:grid-cols-[1.2fr_1fr] md:items-end">
@@ -248,16 +211,16 @@ export function Home() {
 
       {/* CTA */}
       <section className="px-5 pb-8 md:px-8">
-        <div className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.5rem] bg-primary px-8 py-20 text-primary-foreground md:px-16 md:py-28">
+        <div className="cta-green relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.5rem] px-8 py-20 md:px-16 md:py-28">
           <p className="font-deva text-2xl opacity-70">एक काग़ज़ से शुरू करें</p>
           <h2 className="mt-2 font-display text-6xl font-extrabold uppercase leading-[0.9] tracking-[-0.04em] md:text-[8rem]">
             Start with <span className="font-serif font-normal normal-case italic">one paper.</span>
           </h2>
           <div className="mt-10 flex flex-wrap gap-3">
-            <AppLink dest={{ to: "/login", guest: true }} className="inline-flex h-14 items-center gap-2 rounded-full bg-primary-foreground px-8 text-lg font-semibold text-primary transition-transform hover:-translate-y-0.5">
+            <AppLink dest={{ to: "/login", guest: true }} className="inline-flex h-14 items-center gap-2 rounded-full bg-[#d5ee8e] px-8 text-lg font-semibold text-[#1a3e2d] transition-transform hover:-translate-y-0.5">
               {t("guest")} <ArrowRight className="h-5 w-5" />
             </AppLink>
-            <AppLink dest={{ to: "/login" }} className="inline-flex h-14 items-center rounded-full border border-primary-foreground/40 px-8 text-lg font-semibold">
+            <AppLink dest={{ to: "/login" }} className="inline-flex h-14 items-center rounded-full border border-white/40 px-8 text-lg font-semibold">
               {t("login")}
             </AppLink>
           </div>

@@ -31,12 +31,12 @@ export function HomeNav() {
       <div
         className={cn(
           "mx-auto flex max-w-[1400px] items-center justify-between gap-3 rounded-full border px-3 py-2 transition-all duration-300",
-          scrolled ? "border-border bg-background/80 backdrop-blur-xl" : "border-transparent bg-transparent",
+          scrolled ? "border-border bg-background/85 shadow-soft backdrop-blur-xl" : "nav-dark border-white/10 bg-[#102f24]/40 text-foreground backdrop-blur",
         )}
       >
         <a href="#top" className="flex shrink-0 items-center gap-2 pl-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-primary font-display text-sm font-extrabold text-primary-foreground">
-            स
+          <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-[12px] border border-[#d5ee8e]/60 bg-gradient-to-br from-[#e7f5b8] to-[#bfe477] font-display text-[15px] font-black leading-none text-[#153c2d] shadow-sm">
+            Gस
           </span>
           <span className="font-display text-lg font-bold tracking-tight">GramSaathi</span>
         </a>
@@ -64,7 +64,7 @@ export function HomeNav() {
           <LanguageSelect />
           <AppLink
             dest={user ? { to: "/app" } : { to: "/login" }}
-            className="hidden h-10 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5 sm:inline-flex"
+            className="hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 sm:inline-flex"
           >
             {user ? t("workspace") : t("login")}
           </AppLink>
@@ -86,7 +86,7 @@ export function HomeNav() {
               </a>
             ),
           )}
-          <AppLink dest={user ? { to: "/app" } : { to: "/login" }} onClick={() => setOpen(false)} className="mt-3 flex h-12 items-center justify-center rounded-full bg-foreground font-semibold text-background">
+          <AppLink dest={user ? { to: "/app" } : { to: "/login" }} onClick={() => setOpen(false)} className="mt-3 flex h-12 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
             {user ? t("workspace") : t("login")}
           </AppLink>
         </nav>
