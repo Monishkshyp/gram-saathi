@@ -1,3 +1,4 @@
+import { SahayakDoodle } from "./SahayakDoodle";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Briefcase, MessageSquarePlus, Mic, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { useCase } from "@/lib/case/store";
@@ -194,14 +195,7 @@ export function AskSaathi() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen((o) => { if (o) stopSpeaking(); return !o; })}
-        className="fixed bottom-5 right-5 z-50 flex print:hidden items-center gap-3 rounded-full bg-forest py-2 pl-2 pr-5 text-forest-foreground shadow-soft transition-transform hover:-translate-y-0.5"
-        aria-label="Open Sahayak"
-      >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-leaf font-display text-lg font-semibold text-leaf-foreground">स</span>
-        <span className="font-semibold">Sahayak</span>
-      </button>
+      <SahayakDoodle open={open} onOpen={() => setOpen(true)} />
 
       {open && (
         <div className="fixed bottom-20 right-3 z-50 flex h-[min(780px,calc(100svh-6rem))] w-[min(560px,calc(100vw-1.5rem))] animate-rise flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft sm:bottom-24 sm:right-5">
