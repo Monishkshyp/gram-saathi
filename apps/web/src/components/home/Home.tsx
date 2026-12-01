@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, FileScan, Home as HomeIcon, Landmark, Mic, ShieldCheck, Volume2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Camera, ClipboardCheck, FileScan, Home as HomeIcon, Landmark, Mic, Route, ShieldCheck, Users, Volume2, Wallet } from "lucide-react";
 import { AppLink } from "@/components/nav";
 import { INDICATORS, MODULE_INFO, SOURCES, TRUST } from "@/components/site/data";
 import { useCase } from "@/lib/case/store";
@@ -68,6 +68,46 @@ export function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* WHAT DO YOU NEED TODAY */}
+      <section id="start" className="mx-auto max-w-[1400px] px-5 pt-20 md:px-8 md:pt-28" aria-labelledby="start-h">
+        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">{deva ? "शुरू करें" : "Start here"}</p>
+        <h2 id="start-h" className="mt-3 max-w-3xl font-display text-4xl font-bold leading-[1] tracking-tight md:text-6xl">
+          {deva ? "आज आपको क्या करना है?" : "What do you need today?"}
+        </h2>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            { tab: "scan", Icon: Camera, en: "Read my land record", hi: "ज़मीन का रिकॉर्ड पढ़ें", d: "Photo or PDF in, plain words out.", dh: "फ़ोटो या PDF दें, सरल भाषा में पाएँ।" },
+            { tab: "family", Icon: Users, en: "Who will inherit?", hi: "वारिस कौन होगा?", d: "Add the family, see each share.", dh: "परिवार जोड़ें, हर का हिस्सा देखें।" },
+            { tab: "schemes", Icon: Landmark, en: "Can I get a house scheme?", hi: "क्या आवास योजना मिलेगी?", d: "First check against PMAY-G rules.", dh: "PMAY-G नियमों से पहली जाँच।" },
+            { tab: "money", Icon: Wallet, en: "How much will it cost?", hi: "कितना खर्च आएगा?", d: "Spend, instalments and the gap.", dh: "खर्च, किस्तें और कमी।" },
+          ] as const).map((x) => (
+            <li key={x.tab}>
+              <AppLink dest={{ to: "/app", tab: x.tab }} className="group flex h-full flex-col rounded-[1.5rem] border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary hover:shadow-soft">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><x.Icon className="h-6 w-6" /></span>
+                <span className={cn("mt-6 font-display text-2xl font-bold leading-tight", deva && "font-deva")}>{deva ? x.hi : x.en}</span>
+                <span className={cn("mt-2 text-sm text-muted-foreground", deva && "font-deva")}>{deva ? x.dh : x.d}</span>
+                <span className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-primary">{deva ? "शुरू करें" : "Start"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+              </AppLink>
+            </li>
+          ))}
+        </ul>
+        <ol className="mt-10 grid gap-4 rounded-[1.5rem] bg-secondary/60 p-6 md:grid-cols-3 md:p-8" aria-label={deva ? "तीन कदम" : "How it works"}>
+          {[
+            { Icon: FileScan, en: "Add your paper", hi: "काग़ज़ डालें", d: "Upload a photo or type it in. Nothing is saved unless you agree.", dh: "फ़ोटो डालें या खुद लिखें। आपकी सहमति के बिना कुछ सेव नहीं होता।" },
+            { Icon: ClipboardCheck, en: "You check it", hi: "आप जाँचें", d: "Saathi reads it; you confirm every field.", dh: "साथी पढ़ता है; हर जानकारी आप पक्की करते हैं।" },
+            { Icon: Route, en: "Get your path", hi: "रास्ता पाएँ", d: "Problems, papers to carry and the office to visit.", dh: "रुकावटें, ले जाने के काग़ज़ और जाने का दफ़्तर।" },
+          ].map((x, i) => (
+            <li key={x.en} className="flex items-start gap-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display font-bold text-primary-foreground">{i + 1}</span>
+              <span>
+                <span className={cn("flex items-center gap-2 font-display text-xl font-semibold", deva && "font-deva")}><x.Icon className="h-5 w-5 text-primary" aria-hidden="true" /> {deva ? x.hi : x.en}</span>
+                <span className={cn("mt-1 block text-sm text-muted-foreground", deva && "font-deva")}>{deva ? x.dh : x.d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* TWO PATHS */}
