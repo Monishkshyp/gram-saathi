@@ -11,7 +11,7 @@ The original website (Wix) and the original Render/Supabase projects are untouch
 - `main`: development; CI (`.github/workflows/ci.yml`) runs typecheck, all tests, `npm audit --omit=dev --audit-level=high`, repository secret scan, web build, Playwright UI and accessibility checks. A new push cancels the in-flight run.
 - `staging`: what Render deploys. Updated by merging `main` into it **only after CI is green** and — while the owner is testing — only when the owner agrees. `render.yaml` (the blueprint) lives on this branch.
 - Build: `npm ci --include=dev && npm run build -w apps/web`. Start: `npm start`. Health check: `GET /api/health`.
-- **Current state:** `staging` is behind `main` (shared domain package, account deletion, state map, cold-start handling, security fixes are on `main` only). Deploying them also needs migrations 0005 and 0006 (below); apply the migrations first or the new account/retention code fails at runtime.
+- **Current state (2026-11-29):** `staging` was merged with `main` at a2abf32 after migrations 0005–0007 were applied; Render deployed it and the served web bundle matched the build. Always apply migrations first: the account/retention code needs them at runtime.
 
 ## Environment variables (names only; values live in the Render dashboard)
 | Variable | Required in production | Notes |
@@ -34,7 +34,7 @@ The original website (Wix) and the original Render/Supabase projects are untouch
 The server refuses to start in production if a required value is missing or malformed (`hardening.test.ts`); the error names the variable, never the value. The server also warns at startup if the database role is not the restricted one.
 
 ## Migrations
-`MIGRATION_DATABASE_URL=… npm run db:migrate` from a trusted machine (not from the web service). It is idempotent. **Pending on staging Supabase: `0005_privacy_retention.sql`, `0007_blob_deletion_guard.sql`, `0006_revoke_sequence_grants.sql`.** Apply them, then deploy the code. Verify with `select name from public.schema_migrations` and the privilege queries in `migrations.test.ts`.
+`MIGRATION_DATABASE_URL=… npm run db:migrate` from a trusted machine (not from the web service). It is idempotent. All of 0001–0007 are applied on staging Supabase. For any future migration: apply it, verify, then deploy the code. Verify with `select name from public.schema_migrations` and the privilege queries in `migrations.test.ts`.
 
 ## Cold starts (free plan)
 Render pauses an idle free service after about 15 minutes; the next request wakes it, which takes roughly a minute (Render's documented behaviour; the exact time on this service has not been measured). The web app copes by: retrying reads with back-off for about a minute; keeping unsaved edits on screen and re-trying the save automatically (about two minutes, then a manual "Retry"); showing a plain-language "server is waking" banner; and warning before the tab is closed with unsaved work. There is no browser-side copy of entries, so closing the tab during an outage loses unsaved edits (shown honestly in the UI).

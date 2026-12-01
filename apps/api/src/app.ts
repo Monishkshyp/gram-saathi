@@ -48,7 +48,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await security(app, config);
   await app.register(cookie);
   const provider = deps.provider ?? (config.supabaseUrl && config.supabasePublishableKey ? new SupabaseAuthProvider(config.supabaseUrl, config.supabasePublishableKey, fetch, config.supabaseSecretKey) : undefined);
-  if (!provider) throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required (or inject a provider in tests)');
+  if (!provider) throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required for real login (see docs/LOCAL_DEVELOPMENT.md). To try the app with no cloud account, run `npm run dev:offline` from the repository root.');
   const session = createSession({ config, provider, jwks: deps.jwks });
   const limiter = new RateLimiter(db);
 

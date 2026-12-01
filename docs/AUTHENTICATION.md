@@ -52,7 +52,7 @@ Exceeding returns `429` with `Retry-After`. The client IP honours `TRUST_PROXY_H
 These are properties of stateless JWTs; shortening the lifetime (Supabase dashboard → Auth → JWT expiry) narrows items 2–3 at the cost of more refreshes.
 
 ## Known gaps
-- Supabase "leaked password protection" is a dashboard setting and is **not enabled** (MK).
+- Supabase "leaked password protection" is **not available on the free plan** (confirmed 2026-11-29), so it is an accepted risk; the compensating controls are listed in SECURITY.md. The advisor will keep showing it as a WARN.
 - Email is sent through the Brevo SMTP account configured in Supabase (decision D-9); its sending limits are Brevo's and Supabase's, not enforced by this app.
 - The real Supabase admin `deleteUser` call used by account deletion has only been tested against a fake provider.
 - No multi-factor authentication.

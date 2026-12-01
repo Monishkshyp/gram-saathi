@@ -13,7 +13,7 @@ Postgres on Supabase (project `gram-saathi-v2`); PGlite (embedded Postgres) for 
 | `0006_revoke_sequence_grants.sql` | Removes unused sequence grants and a dead `UPDATE` grant on `conversations` |
 | `0007_blob_deletion_guard.sql` | `pending_blob_deletions.last_attempt_at`; `private.storage_key_in_use(text)` (true/false only) so retention never removes a file whose document still exists |
 
-**Applied state (checked 2026-11-29 on staging Supabase):** 0001–0004 applied; **0005, 0006 and 0007 are not applied** (waiting for the owner's go-ahead, so a running staging test is not disturbed). The deployed staging code predates 0005.
+**Applied state (staging Supabase, 2026-11-29 18:15 IST, owner-approved):** 0001–0007 applied through the MCP with ledger rows and checksums matching the repo; `scripts/verify-schema.sql` returned 12/12 true; a before/after snapshot of users, cases, documents, messages, audit rows and stored files was identical.
 
 Runner (`apps/api/src/db/migrate.ts`): applies files in name order, each in one transaction, records name + SHA-256 in `public.schema_migrations`. Re-running applies nothing; editing an applied file is an error ("modified after it was applied"). Both are tested in `migrations.test.ts`. Never edit an applied file: add a new one.
 

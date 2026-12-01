@@ -16,10 +16,10 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 | If the file store is unreachable or the server stops mid-deletion, removal is queued and retried (daily once ten tries have failed, and reported); a file whose document still exists is never removed | `pending_blob_deletions`, `private.storage_key_in_use` | `privacy.test.ts` |
 | Earlier security-log entries remain only without your account id | `private.erase_audit_references` | `privacy.test.ts` |
 
-## Not verified
-- The real Supabase admin delete and real Storage removal have not been run end to end (needs a synthetic staging account; owner's go-ahead).
-- Migrations 0005 and 0007 (needed by account deletion and retention) is not applied to staging Supabase.
-- The length of Supabase's own backups is set by the host and was not confirmed.
+## Verified live, and what is still not
+- **Verified live on staging, 2026-11-29:** deleting a disposable account removed the sign-in record, sessions, case, document rows and the stored file from the real private bucket; the retry queue stayed empty (`docs/evidence/JOURNEYS.md`, issue #52). Migrations 0001–0007 are applied to staging.
+- **Not exercised live:** the retry of a file whose removal failed (code-tested only), and the retention purge against real staging data.
+- **Not confirmed:** how long Supabase's own backups keep deleted data (set by the host; the free plan has no point-in-time restore).
 
 ## Operating it
 - Dry run: `npm run retention` (counts only). Apply: `npm run retention -- --apply`. Environment: `RETENTION_AUDIT_DAYS` (400), `RETENTION_AI_USAGE_DAYS` (180), `RETENTION_INTERVAL_HOURS` (6).

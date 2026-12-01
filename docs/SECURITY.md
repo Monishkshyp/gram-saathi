@@ -11,7 +11,7 @@ Every row names the test or artefact that proves it. **Done** means an automated
 | Logout always clears cookies, renews an expired access token to revoke the session, and reports whether revocation succeeded; refresh only from the refresh cookie | Done | `auth-logout.test.ts`, `auth-session-csrf.test.ts`, `ui.mjs` |
 | Password recovery / email links single-use; callback token never logged | Done | `auth.test.ts` (recovery journey), `hardening.test.ts` (log test) |
 | Re-authentication before account deletion; every attempt rate limited | Done (fake Auth provider) | `privacy.test.ts` |
-| Leaked-password protection (Supabase Auth) | **Not enabled** — dashboard setting, MK (advisor WARN) | audit #3 |
+| Leaked-password protection (Supabase Auth) | **Not available on the free plan** (confirmed by MK 2026-11-29). **Accepted risk** for the hackathon, compensated by: minimum 10 characters enforced by our API (`Password` schema), email confirmation required, signup/login/recovery rate limits, identical responses for new and existing addresses. The advisor WARN stays by design. Revisit on a paid plan, or add our own breached-password check | audit #3 |
 
 ## Access control
 | Control | Status | Evidence |
@@ -80,7 +80,7 @@ The API makes outbound requests only to fixed hosts: Supabase (URL validated aga
 
 ## Not verified / open
 - Real Supabase Storage and Auth admin end-to-end (audit #11, #52) — needs MK's go-ahead for a synthetic staging account.
-- Migrations 0005, 0006 and 0007 not yet applied to staging Supabase.
+- Migrations 0005–0007 applied to staging Supabase (2026-11-29, 12/12 schema checks); new auth/logout code deployed the same day but **not yet verified against real Supabase** (expired-token logout, two-tab renewal, lost refresh response, Safari/iPhone).
 - Safari/iOS behaviour; manual screen-reader audit (axe only: `scripts/e2e/a11y.mjs`).
 - Live Sahayak evaluation (`npm run eval:sahayak`) — MK.
 

@@ -222,3 +222,95 @@
     animation-iteration-count: 1 !important;
   }
 }
+/* Home: "paper" page with a deep-green hero (ported from the archived Wix site, see legacy/wix-live/homepage-refresh.css) */
+.paper {
+  --background: #f5f4ec;
+  --foreground: #193a2c;
+  --card: #fffefa;
+  --card-foreground: #193a2c;
+  --popover: #fffefa;
+  --popover-foreground: #193a2c;
+  --primary: #245b40;
+  --primary-foreground: #fffdf5;
+  --secondary: #e7eee4;
+  --secondary-foreground: #244a36;
+  --muted: #edf0e8;
+  --muted-foreground: #5d6e62;
+  --accent: #d5ed8c;
+  --accent-foreground: #183a2b;
+  --border: #dce4d8;
+  --input: #dce4d8;
+  --ring: #397b54;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.paper .hero-green,
+.paper .nav-dark {
+  --background: #153c2d;
+  --foreground: #fbf8ee;
+  --primary: #d5ee8e;
+  --primary-foreground: #1a3e2d;
+  --secondary: #254b38;
+  --secondary-foreground: #fffdf5;
+  --muted-foreground: #cad6c8;
+  --border: rgb(241 246 228 / 0.18);
+  color: #fbf8ee;
+}
+.paper .hero-green {
+  isolation: isolate;
+  min-height: max(820px, 100svh);
+  border-radius: 0 0 48px 48px;
+  background:
+    radial-gradient(ellipse at 80% 34%, rgb(138 171 91 / 0.2), transparent 33%),
+    radial-gradient(ellipse at 16% 90%, rgb(42 105 70 / 0.4), transparent 36%),
+    linear-gradient(128deg, #102f24 0%, #194631 56%, #1b4933 100%);
+  color: #fbf8ee;
+}
+.paper .cta-green {
+  --primary: #245b40;
+  --primary-foreground: #fffdf5;
+  background: linear-gradient(135deg, #1f5a3d, #2a6a49);
+  color: #fffdf5;
+}
+.paper .cta-green h2 span { color: #d5ee8e; }
+
+.hero-map {
+  position: absolute;
+  inset: 6.5rem 0 11rem 42%;
+  z-index: 0;
+  pointer-events: none;
+}
+.hero-map-svg { width: 100%; height: 100%; overflow: visible; }
+.hero-map-badge {
+  position: absolute; top: 3%; right: 1.5rem; z-index: 5;
+  padding: 10px 14px; border: 1px solid rgb(232 244 206 / 0.28); border-radius: 14px;
+  background: rgb(15 49 34 / 0.78); color: #f5f7e9; backdrop-filter: blur(12px);
+}
+.hero-map-badge span { display: block; margin-bottom: 4px; color: #d9ef9f; font: 500 8px var(--font-mono); letter-spacing: 0.17em; }
+.hero-map-badge strong { display: block; font: 700 13px/1.2 var(--font-sans); }
+.hero-map-foot {
+  position: absolute; right: 1.5rem; bottom: -2.5rem; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border: 1px solid rgb(232 244 206 / 0.24); border-radius: 999px;
+  background: rgb(15 49 34 / 0.72); color: rgb(248 250 235 / 0.85); font: 500 10px var(--font-mono);
+  pointer-events: auto;
+}
+.hero-map-foot i { width: 7px; height: 7px; border-radius: 50%; background: #d7f18e; box-shadow: 0 0 0 4px rgb(215 241 142 / 0.13); }
+.hero-map-foot a { text-decoration: underline; text-underline-offset: 3px; }
+.hm-state { fill: url(#hm-fill); fill-opacity: 0.55; stroke: rgb(39 75 49 / 0.7); stroke-width: 0.9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hm-state.on { fill: url(#hm-fill-on); fill-opacity: 1; stroke: rgb(239 250 205 / 0.95); stroke-width: 1.4; }
+.hm-line { fill: none; stroke: rgb(210 237 151 / 0.2); stroke-width: 1; stroke-dasharray: 3 8; vector-effect: non-scaling-stroke; animation: hm-flow 10s linear infinite; }
+.hm-line.on { stroke: rgb(223 248 153 / 0.9); stroke-width: 1.8; stroke-dasharray: 5 8; filter: drop-shadow(0 0 4px rgb(213 238 142 / 0.4)); }
+.hm-dot.off { fill: #eff6dd; stroke: #244b34; stroke-width: 1.2; }
+.hm-dot { fill: #d7f18e; stroke: #fffde9; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hm-hub { fill: #d9ef9a; stroke: rgb(255 255 255 / 0.78); stroke-width: 2; filter: drop-shadow(0 12px 26px rgb(2 18 10 / 0.34)); }
+.hm-hub-ring { fill: none; stroke: rgb(222 244 171 / 0.54); stroke-width: 1.2; stroke-dasharray: 3 6; animation: hm-spin 22s linear infinite; transform-origin: 0 0; }
+.hm-hub-g { fill: #17432e; font: 900 44px var(--font-display); }
+.hm-hub-s { fill: #17432e; font: 800 34px "Mukta", sans-serif; }
+@keyframes hm-flow { to { stroke-dashoffset: -110; } }
+@keyframes hm-spin { to { transform: rotate(360deg); } }
+@media (max-width: 1023px) {
+  .hero-map { inset: 5.5rem 0 auto 0; height: 40svh; opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-line, .hm-hub-ring { animation: none; }
+}

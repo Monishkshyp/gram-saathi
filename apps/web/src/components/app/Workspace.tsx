@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, LogOut } from "lucide-react";
+import { AlertTriangle, Check, LayoutDashboard, LogOut } from "lucide-react";
 import { AppLink, type Tab } from "@/components/nav";
 import { detectIssues } from "@/lib/case/issues";
 import { MODULES, completion, moduleDone } from "@/lib/case/progress";
@@ -8,6 +8,7 @@ import { useCase } from "@/lib/case/store";
 import type { StateCode } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./ui";
+import { JourneyGrid, NextStepCard, PATHS, STEP, StepFooter } from "./journey";
 import { CaseSwitcher } from "./CaseSwitcher";
 import { AccountPanel } from "./AccountPanel";
 import { ScanModule } from "./modules/Scan";
@@ -51,6 +52,7 @@ export function Workspace({ tab }: { tab: Tab }) {
       </div>
     );
 
+  const hi = lang === "hi";
   const done = moduleDone(c);
   const pct = completion(c);
   const issues = detectIssues(c);
@@ -61,18 +63,29 @@ export function Workspace({ tab }: { tab: Tab }) {
         <AppLink dest={{ to: "/" }} className="flex items-center gap-2 px-2 font-display text-lg font-bold">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi
         </AppLink>
-        <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col">
-          {(["overview", ...MODULES] as Tab[]).map((id) => (
-            <AppLink key={id} dest={{ to: "/app", tab: id }} className={cn("flex shrink-0 items-center justify-between gap-2 rounded-full px-4 py-2.5 text-sm font-medium", tab === id ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent")}>
-              {id === "overview" ? t("dashboard") : t(id)}
-              {id !== "overview" && done[id] && <span className="hidden h-2 w-2 rounded-full bg-leaf lg:block" />}
-            </AppLink>
+        <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label={hi ? "मुख्य मेनू" : "Main menu"}>
+          <AppLink dest={{ to: "/app", tab: "overview" }} className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold", tab === "overview" ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent")}>
+            <LayoutDashboard className="h-4 w-4" /> {hi ? "मेरा अगला कदम" : "My next step"}
+          </AppLink>
+          {PATHS.map((p) => (
+            <div key={p.id} className="flex shrink-0 gap-1 lg:mt-4 lg:flex-col">
+              <p className="hidden px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground lg:block">{hi ? p.hi : p.en}</p>
+              {p.steps.map((id) => {
+                const S = STEP[id];
+                return (
+                  <AppLink key={id} dest={{ to: "/app", tab: id }} className={cn("flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium", tab === id ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent")}>
+                    {done[id] ? <Check className="h-4 w-4 shrink-0 text-ok" aria-label={hi ? "पूरा" : "done"} /> : <S.Icon className="h-4 w-4 shrink-0 opacity-70" />}
+                    {t(id)}
+                  </AppLink>
+                );
+              })}
+            </div>
           ))}
         </nav>
       </aside>
 
       <main className="p-4 md:p-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-full border border-border bg-card px-4 py-2 shadow-soft">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card px-4 py-2 shadow-soft md:rounded-full">
           <span className="text-sm text-muted-foreground">{user.name}
             {mode === "account" && (
               <span className="ml-2 text-xs" role="status">
@@ -81,8 +94,8 @@ export function Workspace({ tab }: { tab: Tab }) {
               </span>
             )}
           </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <select value={c.jurisdiction} onChange={(e) => update((d) => ({ ...d, jurisdiction: e.target.value as StateCode }))} className="h-9 rounded-full border border-input bg-background px-3 text-sm" aria-label={t("state")}>
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+            <select value={c.jurisdiction} onChange={(e) => update((d) => ({ ...d, jurisdiction: e.target.value as StateCode }))} className="h-9 max-w-full rounded-full border border-input bg-background px-3 text-sm" aria-label={t("state")}>
               {Object.values(STATES).map((s) => (
                 <option key={s.code} value={s.code}>{lang === "hi" ? s.nameHi : s.name}{s.status === "needs-verification" ? " (beta)" : ""}</option>
               ))}
@@ -112,39 +125,34 @@ export function Workspace({ tab }: { tab: Tab }) {
         </div>
 
         {tab === "overview" ? (
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Panel title={`${t("issues")} (${issues.length})`} icon={<AlertTriangle className="h-4 w-4" />}>
-              {issues.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No issues detected yet. Add your record or upload a document.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {issues.map((i) => (
-                    <li key={i.id} className="rounded-2xl border border-border bg-background p-4">
-                      <p className="font-semibold">{i.title}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{i.detail}</p>
-                      <p className="mt-2 text-sm text-primary">→ {i.action}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-            <Panel title={t("workspace")}>
-              <ul className="divide-y divide-border">
-                {MODULES.map((m) => (
-                  <li key={m}>
-                    <AppLink dest={{ to: "/app", tab: m }} className="flex items-center justify-between py-3 text-sm">
-                      <span className="font-medium">{t(m)}</span>
-                      <span className="flex items-center gap-2 text-muted-foreground">{done[m] ? "✓" : ""}<ArrowRight className="h-4 w-4" /></span>
-                    </AppLink>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          </div>
+          <>
+            <NextStepCard done={done} hi={hi} />
+            <JourneyGrid done={done} hi={hi} />
+            {issues.length > 0 && (
+              <div className="mt-8">
+                <Panel title={`${t("issues")} (${issues.length})`} icon={<AlertTriangle className="h-4 w-4" />}>
+                  <ul className="space-y-3">
+                    {issues.map((i) => (
+                      <li key={i.id} className="rounded-2xl border border-border bg-background p-4">
+                        <p className="font-semibold">{i.title}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{i.detail}</p>
+                        <p className="mt-2 text-sm text-primary">→ {i.action}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              </div>
+            )}
+          </>
         ) : (
           (() => {
             const Screen = SCREENS[tab];
-            return <Screen />;
+            return (
+              <>
+                <Screen />
+                <StepFooter tab={tab} hi={hi} />
+              </>
+            );
           })()
         )}
       </main>

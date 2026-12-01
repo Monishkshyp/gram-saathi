@@ -5,12 +5,17 @@ Requirements: Node 24 (`.nvmrc`), npm 11. No database server is needed: developm
 ```bash
 npm ci
 npm run db:migrate     # creates .local/pgdata (git-ignored) and applies database/migrations
+npm run dev:offline    # NO cloud account: builds the web app and serves it with a fake sign-in and fake AI on http://localhost:3000
+                       # sign in as dev@example.test / dev-only-password-1 (in-memory, synthetic, nothing leaves your machine)
 npm run build -w apps/web   # builds the web app into apps/web/dist (the API serves it on the same origin)
-npm run dev            # API + web app on http://localhost:3000 (restart after rebuilding the web app)
+npm run dev            # real API + web app on http://localhost:3000; needs SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (see below)
+npm run dev:watch -w apps/api   # same, restarting on code changes (needs a .env file)
 npm test               # unit + RLS + auth tests (PGlite)
 TEST_DATABASE_URL=postgres://postgres:<pw>@127.0.0.1:5432/postgres npm test   # also runs the real-Postgres pool-leak tests
 npm run check:repo     # secret / dump / document scan (also runs in CI)
 ```
+
+`npm run dev:offline` is the quickest way to see the app: it uses the same server code as the browser tests with an in-memory fake sign-in and a fake AI, so answers are canned. Use `npm run dev` for real login and real AI.
 
 Local auth: the API talks to Supabase Auth over HTTPS, so for a real login set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
 (new project only). Automated tests never contact Supabase; they use a local stand-in that signs tokens with a throwaway key.
