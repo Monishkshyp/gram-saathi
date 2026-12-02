@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
 
@@ -61,8 +60,6 @@ function Doodle({ waving, looking }: { waving: boolean; looking: boolean }) {
   );
 }
 
-const MAX_APPEARANCES = 6;
-
 export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   const { user, mode, lang } = useCase();
   const loc = useLocation();
@@ -74,78 +71,32 @@ export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => v
     if (loc.pathname.startsWith("/app")) return BY_TAB[tab] ?? BY_TAB.overview;
     return { en: ["Hi, I'm Sahayak! Click me, I can help with your case."], hi: ["नमस्ते, मैं सहायक हूँ! मुझ पर क्लिक करें।"] };
   }, [signedIn, loc.pathname, tab]);
-  const texts = hi ? list.hi : list.en;
+  const msg = (hi ? list.hi : list.en)[0] ?? "";
 
-  const [pop, setPop] = useState(false); // fully out with a speech bubble
-  const [gone, setGone] = useState(true); // completely off-screen
-  const [still, setStill] = useState(true); // no sliding while it is moved to the other side
-  const [side, setSide] = useState<"right" | "left">("right");
-  const [sneak, setSneak] = useState(false);
-  const [idx, setIdx] = useState(0);
-  const timers = useRef<number[]>([]);
-  const appearances = useRef(0);
-  const sideRef = useRef<"right" | "left">("right");
-
-  const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
-  const clearAll = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
-
-  // Slide out of sight on the current side, hop to the other side unseen, then come back in (slowly, "sneaking", after the first time).
-  const appear = (after: number, withSneak: boolean) => {
-    later(after, () => {
-      if (appearances.current >= MAX_APPEARANCES) { setGone(false); setPop(false); return; }
-      appearances.current += 1;
-      setPop(false);
-      setGone(true);
-      later(850, () => {
-        const next = appearances.current === 1 ? "right" : sideRef.current === "right" ? "left" : "right";
-        sideRef.current = next;
-        setStill(true);
-        setSide(next);
-        setSneak(withSneak);
-        setIdx((i) => i + 1);
-        later(80, () => {
-          setStill(false);
-          setGone(false);
-          later(withSneak ? 1300 : 0, () => setPop(true));
-          later((withSneak ? 1300 : 0) + 10000, () => { setPop(false); appear(18000, true); });
-        });
-      });
-    });
-  };
-
-  useEffect(() => {
-    clearAll();
-    if (open) { setPop(false); return; }
-    appear(loc.pathname === "/" ? 15000 : 3000, false); // on the home page the film-like hero scene already shows Sahayak, so the edge doodle waits for one full loop
-    return clearAll;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, loc.pathname, tab]);
-
+  // Calm by design: no automatic pop-ups. Sahayak waits at the screen edge and shows one short hint only on hover or keyboard focus.
+  const [hint, setHint] = useState(false);
   if (open) return null;
-  const msg = texts[idx % texts.length] ?? texts[0];
-  const shut = () => { clearAll(); setPop(false); setGone(true); appear(5100 + Math.random() * 2000, true); };
 
   return (
     <div
-      className={cn("sah print:hidden", side === "left" ? "sah-left" : "sah-right", pop && "is-pop", gone && "is-gone", sneak && "is-sneak", still && "is-still")}
+      className={cn("sah print:hidden", "sah-right", hint && "is-pop")}
       data-testid="sahayak-doodle"
+      onMouseEnter={() => setHint(true)}
+      onMouseLeave={() => setHint(false)}
     >
-      <div className="sah-bubble" role="status" aria-live="off" hidden={!pop}>
+      <div className="sah-bubble" role="status" aria-live="off" hidden={!hint}>
         <span>{msg}</span>
-        <button type="button" onClick={shut} className="sah-x" aria-label={hi ? "बंद करें" : "Close this message"}>
-          <X className="h-3.5 w-3.5" />
-        </button>
       </div>
       <button
         type="button"
         onClick={onOpen}
-        onFocus={() => { if (!gone) setPop(true); }}
+        onFocus={() => setHint(true)}
+        onBlur={() => setHint(false)}
         className="sah-btn"
         aria-label="Open Sahayak"
         title={hi ? "सहायक से पूछें" : "Ask Sahayak"}
-        tabIndex={gone ? -1 : 0}
       >
-        <Doodle waving={pop} looking={sneak && !pop} />
+        <Doodle waving={hint} looking={false} />
       </button>
     </div>
   );
