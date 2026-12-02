@@ -75,7 +75,7 @@ export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => v
 
   // Calm by design: no automatic pop-ups. Sahayak waits at the screen edge and shows one short hint only on hover or keyboard focus.
   const [hint, setHint] = useState(false);
-  if (open || loc.pathname.startsWith("/simple")) return null;
+  if (open) return null;
 
   return (
     <div

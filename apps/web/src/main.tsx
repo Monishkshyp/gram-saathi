@@ -15,7 +15,6 @@ import { CaseProvider } from "@/lib/case/store";
 import { MODULES } from "@/lib/case/progress";
 import type { Tab } from "@/components/nav";
 import { Home } from "@/components/home/Home";
-import { SimpleMode } from "@/components/simple/SimpleMode";
 import { Privacy } from "@/components/site/Privacy";
 import { AccountDeleted } from "@/components/site/AccountDeleted";
 import { AuthResult } from "@/components/auth/AuthResult";
@@ -89,11 +88,10 @@ const authRoute = createRoute({
   },
 });
 
-const simpleRoute = createRoute({ getParentRoute: () => rootRoute, path: "/simple", component: SimpleMode });
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: Privacy });
 const deletedRoute = createRoute({ getParentRoute: () => rootRoute, path: "/account-deleted", component: AccountDeleted });
 
-const routeTree = rootRoute.addChildren([homeRoute, simpleRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute]);
 const router = createRouter({
   routeTree,
   history: createBrowserHistory(),
