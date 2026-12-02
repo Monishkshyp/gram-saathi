@@ -79,7 +79,7 @@ export function SahayakDoodle({ open, onOpen }: { open: boolean; onOpen: () => v
 
   return (
     <div
-      className={cn("sah print:hidden", "sah-right", hint && "is-pop")}
+      className={cn("sah print:hidden", "sah-left", hint && "is-pop")}
       data-testid="sahayak-doodle"
       onMouseEnter={() => setHint(true)}
       onMouseLeave={() => setHint(false)}
