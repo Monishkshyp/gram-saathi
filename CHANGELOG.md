@@ -7,5 +7,5 @@
 ## Unreleased
 - Home page restyled to match the archived Wix site: cream page, deep-green hero with India map, network lines and Gस hub, green closing banner. Before/after screenshots in `docs/evidence/ui-parity/`.
 - Guided navigation: homepage "What do you need today?" task cards and 3-step explainer; dashboard now leads with a "Your next step" card and two numbered paths (Understand my land / Plan my home) in plain questions; sidebar grouped with icons and ticks; Back/Next bar on every screen.
-- Sahayak is now a hand-drawn doodle that pops in from the screen edge (alternating sides) with a context-aware speech bubble; the fixed round button is gone. Respects reduced motion; can be silenced per session.
+- Sahayak is a small helper that rests at the screen edge; no automatic pop-ups, one short hint on hover or keyboard focus, click to open the chat.
 - Home: restored the two photos on the Land Clarity / Land to Home cards; new looping hero animation drawn in code (farmer, Sahayak, scanned paper, next step); cards slide up on scroll. Sahayak doodle redrawn smaller and more formal; after the close button it returns from the other side after 6-8 s.
