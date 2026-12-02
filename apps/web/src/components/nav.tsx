@@ -4,7 +4,7 @@ import type { ModuleId } from "@/lib/case/progress";
 
 /** Router-agnostic links so the same components work in the Wix static export. */
 export type Tab = "overview" | ModuleId;
-export type Dest = { to: "/" } | { to: "/login"; guest?: boolean } | { to: "/app"; tab?: Tab };
+export type Dest = { to: "/" } | { to: "/simple" } | { to: "/login"; guest?: boolean } | { to: "/app"; tab?: Tab };
 
 export function AppLink({ dest, className, children, onClick }: { dest: Dest; className?: string; children: ReactNode; onClick?: () => void }) {
   if (dest.to === "/app")
@@ -16,6 +16,12 @@ export function AppLink({ dest, className, children, onClick }: { dest: Dest; cl
   if (dest.to === "/login")
     return (
       <Link to="/login" search={(dest.guest ? { guest: 1 } : {}) as never} className={className} onClick={onClick}>
+        {children}
+      </Link>
+    );
+  if (dest.to === "/simple")
+    return (
+      <Link to="/simple" className={className} onClick={onClick}>
         {children}
       </Link>
     );
@@ -33,5 +39,7 @@ export function useGo() {
       ? navigate({ to: "/app", search: { tab: dest.tab ?? "overview" } as never })
       : dest.to === "/login"
         ? navigate({ to: "/login", search: (dest.guest ? { guest: 1 } : {}) as never })
-        : navigate({ to: "/" });
+        : dest.to === "/simple"
+          ? navigate({ to: "/simple" })
+          : navigate({ to: "/" });
 }

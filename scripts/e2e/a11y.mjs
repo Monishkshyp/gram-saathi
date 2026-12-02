@@ -9,6 +9,7 @@ async function scan(name) {
   console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${name}  (${r.length} total, ${bad.length} serious/critical)`); for (const v of r) console.log(`   ${v.impact?.padEnd(8)} ${v.id} x${v.n}: ${v.help} [${v.sample}]`);
 }
 await page.goto(base); await page.waitForSelector('[data-testid=india-map]'); await scan('home (with map)');
+await page.goto(base + '/simple'); await page.waitForSelector('h1'); await scan('simple mode: choose'); await page.getByRole('button', { name: /पक्का घर/ }).click(); await page.waitForSelector('ol'); await scan('simple mode: steps');
 await page.goto(base + '/privacy'); await page.waitForSelector('h1'); await scan('privacy page');
 await page.goto(base + '/login'); await page.waitForSelector('h1'); await scan('login');
 await page.getByRole('button', { name: /create an account/i }).click(); await scan('signup');
