@@ -69,9 +69,6 @@ export function Home() {
               <AppLink dest={{ to: "/login" }} className="inline-flex h-14 items-center rounded-full border border-foreground/30 px-7 text-base font-semibold transition-colors hover:border-primary hover:text-primary">
                 {t("login")}
               </AppLink>
-              <AppLink dest={{ to: "/simple" }} className="inline-flex h-14 items-center gap-2 rounded-full border border-[#d5ee8e]/60 px-7 font-deva text-base font-semibold text-[#d5ee8e] transition-colors hover:bg-[#d5ee8e]/10">
-                सरल हिंदी में <ArrowRight className="h-4 w-4" />
-              </AppLink>
             </div>
           </div>
         </div>
@@ -83,11 +80,7 @@ export function Home() {
         <h2 id="start-h" className="mt-3 max-w-3xl font-display text-4xl font-bold leading-[1] tracking-tight md:text-6xl">
           {deva ? "आज आपको क्या करना है?" : "What do you need today?"}
         </h2>
-        <AppLink dest={{ to: "/simple" }} className="mt-8 flex items-center justify-between gap-4 rounded-[1.5rem] bg-[#e7f5b8] p-5 text-[#153c2d] transition hover:-translate-y-0.5 md:p-6">
-          <span><span className="block font-deva text-2xl font-extrabold">सरल हिंदी में शुरू करें</span><span className="mt-1 block text-sm">{deva ? "बिना लॉगिन, बड़े बटन, आवाज़ में सुनें" : "No login, big buttons, listen in Hindi: the easiest way in"}</span></span>
-          <ArrowRight className="h-7 w-7 shrink-0" />
-        </AppLink>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {([
             { tab: "scan", Icon: Camera, en: "Read my land record", hi: "ज़मीन का रिकॉर्ड पढ़ें", d: "Photo or PDF in, plain words out.", dh: "फ़ोटो या PDF दें, सरल भाषा में पाएँ।" },
             { tab: "family", Icon: Users, en: "Who will inherit?", hi: "वारिस कौन होगा?", d: "Add the family, see each share.", dh: "परिवार जोड़ें, हर का हिस्सा देखें।" },
