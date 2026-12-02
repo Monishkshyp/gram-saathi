@@ -6,7 +6,7 @@ import { useCase } from "@/lib/case/store";
 
 /** Account and privacy. Deleting the account is irreversible, so it needs the current password AND the typed word DELETE; the server checks both. */
 export function AccountPanel({ onClose }: { onClose: () => void }) {
-  const { user, deleteAccount } = useCase();
+  const { user, deleteAccount, helper, setHelper } = useCase();
   const go = useNavigate();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -34,6 +34,7 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
         <button onClick={onClose} className="h-8 rounded-full border border-border px-3">Close</button>
       </div>
       <p className="mt-1 text-muted-foreground">Signed in as {user?.contact || "your account"}. <Link to="/privacy" className="text-primary underline">What we store, how long, and how to erase it</Link></p>
+      <p className="mt-3 text-muted-foreground">{helper?.enabled ? <>Helper mode is on{helper.org ? ` (${helper.org})` : ""}. <Link to="/helper" className="text-primary underline">See all families</Link> · <button onClick={() => void setHelper(false)} className="text-primary underline">Turn off</button></> : <>Helping other families? <Link to="/helper" className="text-primary underline">Become a Saathi Mitra</Link></>}</p>
       {!open ? (
         <button onClick={() => setOpen(true)} data-testid="delete-account-open" className="mt-3 h-9 rounded-full border border-destructive px-4 font-semibold text-destructive">Delete my account…</button>
       ) : (

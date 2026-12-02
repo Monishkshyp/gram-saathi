@@ -1,3 +1,4 @@
+import { requireFamilyConsent } from '../helper/routes.ts';
 import crypto from 'node:crypto';
 import multipart from '@fastify/multipart';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
@@ -38,6 +39,7 @@ export const documentRoutes = (o: { db: Database; session: SessionApi; storage: 
     // Authorise BEFORE reading the body: a non-owner learns nothing and costs us nothing.
     const owns = await as(req, async q => (await q.query('select 1 from public.cases where id=$1 and owner_id=$2', [caseId, req.user!.id])).rows[0]);
     if (!owns) throw notFound();
+    await as(req, async q => requireFamilyConsent(q, req.user!.id, caseId));
     let data: Buffer | null = null; const f: Record<string, string> = {};
     for await (const part of req.parts()) {
       if (part.type === 'file') { if (data) throw badRequest('One file per upload.'); data = await part.toBuffer(); if (part.file.truncated) throw new (await import('../../errors.ts')).AppError(413, 'too_large', 'File is too large.'); }

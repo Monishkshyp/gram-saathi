@@ -1,3 +1,4 @@
+import { familyConsentRoutes, helperRoutes } from './modules/helper/routes.ts';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
@@ -63,6 +64,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     });
     const storage = deps.storage ?? defaultStorage(config);
     await s.register(caseRoutes(db, session, storage), { prefix: '/cases' });
+    await s.register(helperRoutes(db, session), { prefix: '/helper' });
+    await s.register(familyConsentRoutes(db, session), { prefix: '/cases/:id/family-consent' });
     await s.register(accountRoutes({ db, provider, session, limiter, storage }), { prefix: '/account' });
     const ai = { config, db, session, limiter, storage, provider: deps.aiProvider ?? makeProvider(config) };
     await s.register(consentRoutes(ai), { prefix: '/consents' });

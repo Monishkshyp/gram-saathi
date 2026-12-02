@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AlertTriangle, Check, LayoutDashboard, LogOut } from "lucide-react";
+import { AlertTriangle, Check, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { AppLink, type Tab } from "@/components/nav";
 import { detectIssues } from "@/lib/case/issues";
 import { MODULES, completion, moduleDone } from "@/lib/case/progress";
@@ -36,7 +37,7 @@ const SCREENS: Record<ModuleId, () => React.JSX.Element> = {
 };
 
 export function Workspace({ tab }: { tab: Tab }) {
-  const { ready, mode, user, c, update, t, lang, signOut, saveState, retrySave } = useCase();
+  const { ready, mode, user, c, update, t, lang, signOut, saveState, retrySave, helper } = useCase();
   const [showAccount, setShowAccount] = useState(false);
   if (!ready) return <div className="min-h-screen" />;
   if (!user)
@@ -101,6 +102,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               ))}
             </select>
             <LanguageSelect />
+            {(mode === "guest" || helper?.enabled) && <Link to="/helper" data-testid="families-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Users className="h-3.5 w-3.5" /> {lang === "hi" ? "सभी परिवार" : "All families"}</Link>}
             {mode === "account" && <button onClick={() => setShowAccount((v) => !v)} aria-expanded={showAccount} data-testid="account-toggle" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-sm">{lang === "hi" ? "खाता और गोपनीयता" : "Account and privacy"}</button>}
             <button onClick={() => void signOut()} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><LogOut className="h-3.5 w-3.5" /> {t("logout")}</button>
           </div>

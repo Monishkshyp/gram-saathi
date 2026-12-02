@@ -91,7 +91,7 @@ await page.getByRole('button', { name: /show all fields/i }).click(); ok(await r
 await page.waitForSelector('[data-testid=pdf-preview][data-status=error]', { timeout: 20000 }); await page.waitForTimeout(1500); ok(await page.getByRole('link', { name: /open it in a new tab/i }).isVisible(), 'unreadable PDF shows an error and an open-in-new-tab link (never a silent blank)');
 const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
 // --- Multi-case switching: separate records per case; deleting removes only the chosen one
-await page.getByRole('link', { name: /^overview/i }).first().click();
+await page.getByRole('link', { name: /^(my next step|overview)/i }).first().click();
 await page.getByRole('button', { name: /new case/i }).click(); await page.getByLabel('Case name').fill('Second plot'); await page.getByLabel('State', { exact: true }).selectOption('UP'); await page.getByRole('button', { name: /^create$/i }).click();
 await page.waitForFunction(() => document.querySelector('#case-select')?.selectedOptions[0]?.textContent === 'Second plot'); ok(true, 'new case is created and becomes the active case');
 const list2 = (await api('GET', '/api/cases')).data.cases; ok(list2.length === 2, 'server now has two cases', String(list2.length));

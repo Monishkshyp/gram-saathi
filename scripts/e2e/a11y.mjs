@@ -10,6 +10,7 @@ async function scan(name) {
 }
 await page.goto(base); await page.waitForSelector('[data-testid=india-map]'); await scan('home (with map)');
 await page.goto(base + '/privacy'); await page.waitForSelector('h1'); await scan('privacy page');
+await page.goto(base + '/helper'); await page.waitForSelector('text=/Sample families/'); await scan('helper: sample families');
 await page.goto(base + '/login'); await page.waitForSelector('h1'); await scan('login');
 await page.getByRole('button', { name: /create an account/i }).click(); await scan('signup');
 await page.getByLabel(/your name/i).fill('A11y Person'); await page.getByLabel(/^email/i).fill('a11y@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
