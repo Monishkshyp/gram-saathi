@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LogOut, Menu, MoreHorizontal, Route, Users, X } from "lucide-react";
+import { AlertTriangle, Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LogOut, Menu, MoreHorizontal, Route, Scale, Users, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { AppLink, useGo, type Tab } from "@/components/nav";
 import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
@@ -103,6 +103,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               ))}
             </select>
             <LanguageSelect />
+            <Link to="/check" data-testid="proof-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Scale className="h-3.5 w-3.5" /> {lang === "hi" ? "रिकॉर्ड जाँच" : "Record check"}</Link>
             {(mode === "guest" || helper?.enabled) && <Link to="/helper" data-testid="families-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Users className="h-3.5 w-3.5" /> {lang === "hi" ? "सभी परिवार" : "All families"}</Link>}
             {mode === "account" && <button onClick={() => setShowAccount((v) => !v)} aria-expanded={showAccount} data-testid="account-toggle" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-sm">{lang === "hi" ? "खाता और गोपनीयता" : "Account and privacy"}</button>}
             <button onClick={() => void signOut()} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><LogOut className="h-3.5 w-3.5" /> {t("logout")}</button>
@@ -147,6 +148,13 @@ export function Workspace({ tab }: { tab: Tab }) {
                 </Panel>
               </div>
             )}
+            <Link to="/check" data-testid="proof-card" className="mb-8 flex items-center gap-4 rounded-[1.5rem] border border-border bg-card p-5 hover:border-primary">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary"><Scale className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-xl font-bold">{hi ? "रिकॉर्ड का हिसाब जाँचें" : "Check the record adds up"}</span>
+                <span className="block text-sm text-muted-foreground">{hi ? "नामांतरण में हर वारिस को सही हिस्सा मिला या नहीं — क़ानून के नियम से, हिसाब के साथ।" : "Did every heir get the right share in the mutation? Checked against the law, with the working shown."}</span>
+              </span>
+            </Link>
             <JourneyGrid done={done} hi={hi} />
           </>
         ) : (

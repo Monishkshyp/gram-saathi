@@ -20,6 +20,7 @@ import { AccountDeleted } from "@/components/site/AccountDeleted";
 import { AuthResult } from "@/components/auth/AuthResult";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { Workspace } from "@/components/app/Workspace";
+import { ProofCheck } from "@/components/proof/ProofCheck";
 import { FamiliesPage } from "@/components/helper/FamiliesPage";
 import { AskSaathi } from "@/components/site/AskSaathi";
 import { ConnectionBanner } from "@/components/site/ConnectionBanner";
@@ -92,10 +93,11 @@ const authRoute = createRoute({
 });
 
 const helperRoute = createRoute({ getParentRoute: () => rootRoute, path: "/helper", component: FamiliesPage });
+const proofRoute = createRoute({ getParentRoute: () => rootRoute, path: "/check", component: ProofCheck });
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: Privacy });
 const deletedRoute = createRoute({ getParentRoute: () => rootRoute, path: "/account-deleted", component: AccountDeleted });
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute, helperRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute, helperRoute, proofRoute]);
 const router = createRouter({
   routeTree,
   history: createBrowserHistory(),

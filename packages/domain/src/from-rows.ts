@@ -7,7 +7,7 @@ export type FamRow = { id: string; parent_id: string | null; name: string; relat
 export type LandRow = { key: string; value: string; source: Provenance; confidence: number | string | null };
 export type InputRow = { data: Record<string, unknown>; version: number };
 /** The case_inputs modules the calculators read. */
-export const INPUT_MODULES = ["housing", "pmay", "money", "value", "consents", "checks"] as const;
+export const INPUT_MODULES = ["housing", "pmay", "money", "value", "consents", "checks", "proof"] as const;
 export type InputModule = (typeof INPUT_MODULES)[number];
 
 export const toHeir = (m: FamRow): Heir => ({

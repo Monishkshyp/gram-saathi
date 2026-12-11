@@ -9,7 +9,7 @@ import { audit } from '../../audit.ts';
 const Id = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const Str = (max: number, min = 0) => Type.String({ minLength: min, maxLength: max });
 const LAND_KEYS = ['village', 'tehsil', 'district', 'year', 'khewat', 'khatauni', 'khasra', 'area', 'unit', 'owner', 'share', 'landUse', 'remarks'] as const;
-const MODULES = ['housing', 'pmay', 'scheme_profile', 'money', 'value', 'consents', 'checks'] as const;
+const MODULES = ['housing', 'pmay', 'scheme_profile', 'money', 'value', 'consents', 'checks', 'proof'] as const;
 const lit = <T extends readonly string[]>(xs: T) => Type.Union(xs.map(x => Type.Literal(x)) as any) as any;
 const CASE_COLS = 'id, owner_id, name, status, primary_language, jurisdiction_state, applicant_name, applicant_id_name, applicant_relation, applicant_phone, owner_deceased, deceased_name, death_date, version, created_at, updated_at';
 const FAM_COLS = 'id, case_id, parent_id, name, relation, alive, away, doc_status, claimant, phone';

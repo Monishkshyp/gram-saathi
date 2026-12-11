@@ -1,4 +1,4 @@
--- Read-only verification of the database against the reviewed design (migrations 0001-0008). Safe to run on staging: SELECT only.
+-- Read-only verification of the database against the reviewed design (migrations 0001-0009). Safe to run on staging: SELECT only.
 -- Returns one row per check; every `ok` must be true after migrations 0005 and 0006 are applied. Mirrors apps/api/test/migrations.test.ts.
 with expected_grants(tbl, role, priv) as (values
   ('ai_usage','authenticated','SELECT'),('ai_usage','gs_api','INSERT'),('audit_log','gs_api','INSERT'),
@@ -22,8 +22,8 @@ actual_grants as (
   select table_name::text tbl, grantee::text role, privilege_type::text priv from information_schema.role_table_grants
   where table_schema = 'public' and grantee in ('anon', 'authenticated', 'gs_api', 'PUBLIC')),
 checks(name, ok, detail) as (
-  select 'ledger has 0001..0008 in order',
-    (select array_agg(name order by name) from public.schema_migrations) = array['0001_core.sql','0002_security.sql','0003_default_privileges.sql','0004_extraction_quality.sql','0005_privacy_retention.sql','0006_revoke_sequence_grants.sql','0007_blob_deletion_guard.sql','0008_saathi_mitra.sql'],
+  select 'ledger has 0001..0009 in order',
+    (select array_agg(name order by name) from public.schema_migrations) = array['0001_core.sql','0002_security.sql','0003_default_privileges.sql','0004_extraction_quality.sql','0005_privacy_retention.sql','0006_revoke_sequence_grants.sql','0007_blob_deletion_guard.sql','0008_saathi_mitra.sql','0009_record_check_inputs.sql'],
     (select string_agg(name, ', ' order by name) from public.schema_migrations)
   union all select 'every public table except the ledger has RLS enabled',
     not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity and c.relname <> 'schema_migrations'),

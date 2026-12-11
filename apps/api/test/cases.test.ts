@@ -78,3 +78,15 @@ test('family: client-chosen id, update (PUT) works for the owner only, jurisdict
   assert.equal((await a.patch(`/api/cases/${c.id}`, { version: c.version, jurisdictionState: 'XX1' })).statusCode, 400);
   await ctx.app.close(); await ctx.db.close();
 });
+
+test('record check inputs (proof module) save, reload, and stay private to the owner', async () => {
+  const ctx = await makeApp();
+  const a = await signup(ctx, 'pa@example.test'), b = await signup(ctx, 'pb@example.test');
+  const id = ((await a.post('/api/cases', { name: 'P case', jurisdictionState: 'HR', applicantName: 'Synthetic Person' })).json() as any).id;
+  const data = { deceasedSex: 'male', religion: 'hindu', will: 'no', mutations: [{ id: 'm1', kind: 'inheritance', mutationNo: 'M-1', eventDate: '2025-01-04', entryDate: '2025-02-20', shares: { x: '1/2' }, fromId: '', toName: '', share: '', checked: true }] };
+  assert.equal((await a.put(`/api/cases/${id}/inputs/proof`, { version: 0, data })).statusCode, 200);
+  const back = (await a.get(`/api/cases/${id}/inputs/proof`)).json() as any;
+  assert.deepEqual(back.data, data); assert.equal(back.version, 1);
+  assert.equal((await b.get(`/api/cases/${id}/inputs/proof`)).json().data?.mutations, undefined);
+  assert.equal((await b.put(`/api/cases/${id}/inputs/proof`, { version: 1, data: {} })).statusCode, 404);
+});
