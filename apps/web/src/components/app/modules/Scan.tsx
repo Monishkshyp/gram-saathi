@@ -51,6 +51,12 @@ export function ScanModule() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => { if (p?.url) URL.revokeObjectURL(p.url); }, [p?.url]);
+  // the voice guide's "Take the photo" button: opens the camera on a phone, the file picker elsewhere (runs inside that click)
+  useEffect(() => {
+    const open = () => { if (!(mode === "account" && ai.granted === true)) return; (matchMedia("(max-width: 639px)").matches ? camRef : fileRef).current?.click(); };
+    window.addEventListener("saathi:photo", open);
+    return () => window.removeEventListener("saathi:photo", open);
+  }, [mode, ai.granted]);
 
   const canScan = mode === "account" && ai.granted === true;
   const keys = RECORD_KEYS.filter((k) => !st.hidden.includes(k));
@@ -120,6 +126,7 @@ export function ScanModule() {
     }
   };
 
+  const cur = p ? (p.busy ? 2 : p.result ? 3 : 1) : saved ? 4 : 1; // which of the three steps the person is on
   const r = p?.result;
   const isRecord = !!r && isRecordKind(r.kind);
 
@@ -132,58 +139,76 @@ export function ScanModule() {
           <a href={st.portal.url} target="_blank" rel="noreferrer" className="font-semibold underline">{L("Open official land-record directory", "आधिकारिक भूमि रिकॉर्ड निर्देशिका खोलें")}</a>
         </div>
       )}
-      <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <Panel title={L("Add a document", "दस्तावेज़ जोड़ें")} icon={<ScanLine className="h-4 w-4" />}>
+      <section className="overflow-hidden rounded-[1.75rem] border border-border bg-card" data-testid="scan-hero">
+        <div className="grid gap-6 p-5 md:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center">
           <div
-            aria-disabled={!canScan}
             onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (canScan) onFile(e.dataTransfer.files[0]);
-            }}
-            className="grid place-items-center rounded-2xl border-2 border-dashed border-primary/30 bg-secondary/40 px-6 py-10 text-center"
+            onDrop={(e) => { e.preventDefault(); if (canScan) onFile(e.dataTransfer.files[0]); }}
           >
-            <Upload className="h-8 w-8 text-primary" />
-            <p className="mt-3 font-display text-lg font-semibold">{L(`Your ${st.recordName}, deed or certificate`, `आपका ${st.recordName}, रजिस्ट्री या प्रमाणपत्र`)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{mode === "guest" ? L("Sign in to read documents with AI. The sample case cannot upload.", "AI से पढ़ने के लिए साइन इन करें।") : ai.granted === false ? L("Agree to the AI notice (right) to enable reading.", "पढ़ने के लिए AI सहमति दें।") : L("Photo or PDF, up to 10 MB. Drag it here or choose below.", "फ़ोटो या PDF, 10 MB तक।")}</p>
-            <div className="mt-5 grid w-full gap-2 sm:hidden" data-testid="scan-phone-actions">
-              <Btn disabled={!canScan} onClick={() => camRef.current?.click()} className="h-14 w-full text-base">
+            <h2 className="font-display text-3xl font-bold leading-tight md:text-4xl">{L(`Add your ${st.recordName}`, `अपना ${({ Jamabandi: "जमाबंदी", Khatauni: "खतौनी" } as Record<string, string>)[st.recordName] ?? "ज़मीन का रिकॉर्ड"} जोड़ें`)}</h2>
+            <p className="mt-2 max-w-xl text-base text-muted-foreground">{L("Take a clear photo of the paper. The AI reads it, then you check every value before anything is saved.", "काग़ज़ की साफ़ फ़ोटो लें। AI उसे पढ़ेगा, फिर कुछ भी सेव होने से पहले आप हर जानकारी जाँचेंगे।")}</p>
+            <ol className="mt-5 grid grid-cols-3 gap-2" aria-label={L("Steps", "कदम")}>
+              {[L("Photo", "फ़ोटो"), L("AI reads", "AI पढ़े"), L("You check", "आप जाँचें")].map((label, i) => {
+                const n = i + 1;
+                return (
+                  <li key={label} className={cn("flex items-center gap-1.5 rounded-2xl border px-2 py-2 text-xs font-semibold sm:gap-2 sm:px-3 sm:py-2.5 sm:text-sm", cur === n ? "border-primary bg-primary text-primary-foreground" : cur > n ? "border-primary/40 bg-secondary text-primary" : "border-border text-muted-foreground")} aria-current={cur === n ? "step" : undefined}>
+                    <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs", cur === n ? "bg-primary-foreground text-primary" : "bg-background")}>{cur > n ? <Check className="h-3.5 w-3.5" /> : n}</span>{label}
+                  </li>
+                );
+              })}
+            </ol>
+            {mode === "guest" ? (
+              <div className="mt-6 rounded-2xl border border-primary/30 bg-secondary/60 p-4">
+                <p className="font-semibold">{L("This is the sample family, so photos can’t be added here.", "यह नमूना परिवार है, इसलिए यहाँ फ़ोटो नहीं जोड़ सकते।")}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{L("Sign in to read your own family’s papers. Your papers stay private to you.", "अपने परिवार के काग़ज़ पढ़ने के लिए साइन इन करें। आपके काग़ज़ सिर्फ़ आप देख सकते हैं।")}</p>
+              </div>
+            ) : mode === "account" && ai.granted === false ? (
+              <div className="mt-6"><AiConsentCard purpose="scan" /></div>
+            ) : null}
+            <div className="mt-6 grid gap-2 sm:hidden" data-testid="scan-phone-actions" data-guide="scan-photo">
+              <Btn disabled={!canScan} onClick={() => camRef.current?.click()} className="h-14 w-full text-base" >
                 <Camera className="h-5 w-5" /> {L("Take a photo of the paper", "काग़ज़ की फ़ोटो लें")}
               </Btn>
               <Btn variant="outline" disabled={!canScan} onClick={() => fileRef.current?.click()} className="h-12 w-full">
                 <Upload className="h-4 w-4" /> {L("Choose a file or PDF", "फ़ाइल या PDF चुनें")}
               </Btn>
-              <button type="button" onClick={() => setRescue(true)} className="mt-1 text-sm font-semibold text-primary underline underline-offset-4">{L("Photo unclear? Check and fix it", "फ़ोटो साफ़ नहीं? जाँचें और सुधारें")}</button>
             </div>
-            <div className="mt-5 hidden flex-wrap justify-center gap-2 sm:flex">
-              <Btn disabled={!canScan} onClick={() => fileRef.current?.click()}>
-                <Upload className="h-4 w-4" /> {L("Choose file", "फ़ाइल चुनें")}
+            <div className="mt-6 hidden flex-wrap gap-2 sm:flex" data-guide="scan-photo">
+              <Btn disabled={!canScan} onClick={() => fileRef.current?.click()} className="h-12 px-6 text-base">
+                <Upload className="h-4 w-4" /> {L("Choose photo or PDF", "फ़ोटो या PDF चुनें")}
               </Btn>
-              <Btn variant="outline" onClick={() => setRescue(true)}>{L("Photo check & enhance", "फ़ोटो जाँच और सुधार")}</Btn>
-              <Btn variant="outline" disabled={!canScan} onClick={() => camRef.current?.click()}>
-                <Camera className="h-4 w-4" /> {L("Take photo", "फ़ोटो लें")}
+              <Btn variant="outline" disabled={!canScan} onClick={() => camRef.current?.click()} className="h-12 px-6 text-base">
+                <Camera className="h-4 w-4" /> {L("Use the camera", "कैमरा से लें")}
               </Btn>
             </div>
+            <button type="button" onClick={() => setRescue(true)} className="mt-3 text-sm font-semibold text-primary underline underline-offset-4">{L("Photo unclear? Check and fix it first", "फ़ोटो साफ़ नहीं? पहले जाँचें और सुधारें")}</button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+            {saved && (
+              <p className="mt-4 flex items-center gap-2 rounded-xl bg-ok/15 px-3 py-2 text-sm font-semibold text-primary" role="status">
+                <Check className="h-4 w-4" /> {L(`${saved} added to your case.`, `${saved} केस में जुड़ गया।`)}
+              </p>
+            )}
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">{L("Tip: lay the paper flat in daylight, fill the frame, avoid shadows.", "सुझाव: काग़ज़ को सीधा रखें, रोशनी में फ़ोटो लें।")}</p>
-        </Panel>
-
-        <Panel title={L("How it works", "यह कैसे काम करता है")} icon={<FileText className="h-4 w-4" />}>
-          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
-            <li>{L("Your file is stored privately on the server — only you can open it.", "आपकी फ़ाइल निजी रूप से रखी जाती है — केवल आप खोल सकते हैं।")}</li>
-            <li>{L("The AI reads it and proposes values. Nothing is saved to your land record yet.", "AI पढ़कर मान सुझाता है। अभी रिकॉर्ड में कुछ नहीं जुड़ता।")}</li>
-            <li>{L("You check each value against the paper, fix mistakes, then confirm.", "आप हर मान काग़ज़ से मिलाकर पुष्टि करते हैं।")}</li>
-          </ol>
-          {mode === "account" && ai.granted === false && <div className="mt-4"><AiConsentCard purpose="scan" /></div>}
-          {saved && (
-            <p className="mt-4 flex items-center gap-2 rounded-xl bg-ok/15 px-3 py-2 text-sm text-primary">
-              <Check className="h-4 w-4" /> {L(`${saved} added to your case.`, `${saved} केस में जुड़ गया।`)}
-            </p>
-          )}
-        </Panel>
-      </div>
+          <figure className="hidden lg:block" aria-hidden>
+            <div className="relative mx-auto aspect-[4/5] w-full max-w-[320px] rounded-[1.5rem] bg-[#173d2c] p-5 shadow-soft">
+              <div className="absolute inset-5 rounded-xl border-2 border-dashed border-[#d5ee8e]/70" />
+              <div className="relative h-full rounded-lg bg-[#fbf8ee] p-4">
+                <div className="h-3 w-2/3 rounded bg-[#d9d2bd]" />
+                <div className="mt-3 grid grid-cols-4 gap-1.5">{Array.from({ length: 24 }, (_, i) => <div key={i} className={cn("h-3 rounded-sm", i % 4 === 0 ? "bg-[#c9c1a8]" : "bg-[#e7e1cf]")} />)}</div>
+                <div className="mt-4 h-3 w-1/2 rounded bg-[#d9d2bd]" />
+                <div className="mt-2 h-3 w-3/4 rounded bg-[#e7e1cf]" />
+              </div>
+            </div>
+            <ul className="mx-auto mt-4 grid max-w-[320px] grid-cols-3 gap-2 text-center text-xs font-semibold text-muted-foreground">
+              <li className="rounded-xl bg-secondary/70 px-2 py-2">{L("Paper flat", "काग़ज़ सीधा")}</li>
+              <li className="rounded-xl bg-secondary/70 px-2 py-2">{L("Daylight", "रोशनी में")}</li>
+              <li className="rounded-xl bg-secondary/70 px-2 py-2">{L("Whole page", "पूरा पन्ना")}</li>
+            </ul>
+          </figure>
+        </div>
+        <p className="border-t border-border bg-secondary/40 px-5 py-3 text-sm text-muted-foreground md:px-8">{L("Your file is stored privately — only you can open it. Nothing goes into your record until you confirm it.", "आपकी फ़ाइल निजी रहती है — सिर्फ़ आप खोल सकते हैं। आपकी पुष्टि के बिना रिकॉर्ड में कुछ नहीं जुड़ता।")}</p>
+      </section>
 
       {rescue && <DocumentRescue onClose={() => setRescue(false)} onUse={(b, n) => { if (canScan) void run(b, n); }} />}
       {p && (

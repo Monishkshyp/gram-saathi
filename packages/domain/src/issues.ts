@@ -209,3 +209,15 @@ export function detectIssues(c: CaseState, now: Date = new Date()): Issue[] {
   const order: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
   return out.map((i) => ({ ...i, steps: stepsFor(i.id, c) })).sort((a, b) => order[a.severity] - order[b.severity]);
 }
+/** Short Hindi title and next action for each issue, for Hindi screens, read-aloud and the voice guide. */
+export const ISSUE_HI: Record<string, { title: string; action: string }> = {
+  "deceased-owner": { title: "मालिक का देहांत हो चुका है, पर रिकॉर्ड में अभी भी उन्हीं का नाम है", action: "मृत्यु प्रमाण पत्र और वारिसों के ब्योरे के साथ पटवारी / तहसील में विरासत इंतक़ाल के लिए आवेदन करें।" },
+  "name-id-mismatch": { title: "पहचान पत्र और काग़ज़ में नाम की वर्तनी अलग है", action: "दोनों वर्तनी वाले दो पहचान पत्र और एक शपथ पत्र तैयार रखें।" },
+  "name-owner-mismatch": { title: "आवेदक का नाम रिकॉर्ड में लिखे मालिक से मेल नहीं खाता", action: "मालिक से रिश्ता दिखाने वाले काग़ज़ साथ रखें।" },
+  area: { title: "अलग-अलग काग़ज़ों में रकबा (क्षेत्रफल) अलग है", action: "पटवारी से ताज़ा जमाबंदी लेकर रकबा मिलाएँ।" },
+  "heirs-away": { title: "कुछ वारिस गाँव से बाहर रहते हैं", action: "उनकी सहमति का शपथ पत्र और पहचान पत्र की कॉपी मँगवाएँ।" },
+  "old-record": { title: "रिकॉर्ड की कॉपी पुरानी है", action: "ऑनलाइन या CSC से नई जमाबंदी निकलवाएँ।" },
+  remarks: { title: "कैफ़ियत (remarks) कॉलम में कुछ लिखा है", action: "पटवारी से इस लिखावट का मतलब पूछें।" },
+  "low-confidence": { title: "फ़ोटो से पढ़ी कुछ बातें पक्की नहीं हैं", action: "असली काग़ज़ से मिलाकर पुष्टि करें।" },
+};
+export const issueHi = (id: string) => ISSUE_HI[id.startsWith("area-") ? "area" : id];

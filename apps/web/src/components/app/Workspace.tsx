@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { AlertTriangle, Check, Eye, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LogOut, Menu, MoreHorizontal, Route, Users, X } from "lucide-react";
+import { AlertTriangle, Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LogOut, Menu, MoreHorizontal, Route, Users, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { AppLink, type Tab } from "@/components/nav";
-import { detectIssues } from "@/lib/case/issues";
+import { AppLink, useGo, type Tab } from "@/components/nav";
+import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
+import { detectIssues, issueHi } from "@/lib/case/issues";
 import { MODULES, completion, moduleDone } from "@/lib/case/progress";
 import { STATES } from "@/lib/case/states";
 import { useCase } from "@/lib/case/store";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { PageHead, Panel, SpeakButton } from "./ui";
 import { JourneyGrid, NextStepCard, PATHS, STEP, StepFooter } from "./journey";
 import { CaseSwitcher } from "./CaseSwitcher";
+import { SaathiGuide } from "./SaathiGuide";
 import { AccountPanel } from "./AccountPanel";
 import { ScanModule } from "./modules/Scan";
 import { FamilyModule } from "./modules/Family";
@@ -76,7 +78,7 @@ export function Workspace({ tab }: { tab: Tab }) {
         </nav>
       </aside>
 
-      <main className="p-4 pb-32 md:p-8 lg:pb-8">
+      <main className="p-4 pb-72 md:p-8 md:pb-72 lg:pb-48">
         <div className="-mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden print:hidden" data-testid="phone-topbar">
           <AppLink dest={{ to: "/" }} className="flex items-center gap-2 font-display text-lg font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi
@@ -137,8 +139,8 @@ export function Workspace({ tab }: { tab: Tab }) {
                   <ul className="space-y-3">
                     {issues.slice(0, 3).map((i) => (
                       <li key={i.id} className="rounded-2xl border border-border bg-background p-4">
-                        <p className="font-semibold">{i.title}</p>
-                        <p className="mt-1 text-sm text-primary">→ {i.action}</p>
+                        <p className="font-semibold">{hi ? issueHi(i.id)?.title ?? i.title : i.title}</p>
+                        <p className="mt-1 text-sm text-primary">→ {hi ? issueHi(i.id)?.action ?? i.action : i.action}</p>
                       </li>
                     ))}
                   </ul>
@@ -159,6 +161,7 @@ export function Workspace({ tab }: { tab: Tab }) {
           })()
         )}
       </main>
+      <SaathiGuide tab={tab} />
       <PhoneTabs tab={tab} hi={hi} t={t} done={done} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
     </div>
   );
@@ -226,11 +229,28 @@ function PhoneTabs({ tab, hi, t, done, moreOpen, setMoreOpen }: { tab: Tab; hi: 
 /** Before sign-in: two big, honest choices instead of a login wall. */
 function StartScreen({ hi }: { hi: boolean }) {
   const tile = "flex w-full items-center gap-4 rounded-3xl border-2 p-5 text-left transition hover:-translate-y-0.5";
+  const { lang } = useCase();
+  const go = useGo();
+  const [listening, setListening] = useState(false);
+  const intro = hi ? "नमस्ते, मैं साथी हूँ। पहले देखना है कि यह कैसे काम करता है, तो “देखें” बोलें। अपना केस शुरू करना है, तो “शुरू” बोलें।" : "Hello, I am Saathi. To see how it works, say “see”. To start your own case, say “start”.";
+  const hear = () => {
+    stopSpeaking();
+    const stop = listen(lang, (t) => {
+      if (/(देख|नमूना|डेमो|see|sample|demo)/i.test(t)) go({ to: "/login", guest: true });
+      else if (/(शुरू|अपना|मेरा|start|my own|login)/i.test(t)) go({ to: "/login" });
+      else say(hi ? "माफ़ कीजिए, समझ नहीं पाया। “देखें” या “शुरू” बोलें।" : "Sorry, I did not catch that. Say “see” or “start”.", lang);
+    }, () => setListening(false), () => setListening(false));
+    setListening(!!stop);
+  };
   return (
     <div className="grid min-h-screen place-items-center px-5 py-10" data-testid="start-screen">
       <div className="w-full max-w-lg">
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary font-display text-xl font-bold text-primary-foreground" aria-hidden>स</span>
         <h1 className="mt-5 font-display text-4xl font-bold leading-tight">{hi ? "आप क्या करना चाहते हैं?" : "What would you like to do?"}</h1>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={() => say(intro, lang)} className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold"><Volume2 className="h-4 w-4" /> {hi ? "सुनें" : "Listen"}</button>
+          {voiceSupported() && <button onClick={hear} aria-pressed={listening} className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold"><Mic className="h-4 w-4" /> {listening ? (hi ? "सुन रहा हूँ…" : "Listening…") : hi ? "बोलकर बताएँ" : "Tell me by voice"}</button>}
+        </div>
         <div className="mt-7 grid gap-3">
           <AppLink dest={{ to: "/login", guest: true }} className={cn(tile, "border-primary bg-primary text-primary-foreground")}>
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary-foreground/15"><Eye className="h-7 w-7" /></span>

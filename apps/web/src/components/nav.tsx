@@ -6,10 +6,10 @@ import type { ModuleId } from "@/lib/case/progress";
 export type Tab = "overview" | ModuleId;
 export type Dest = { to: "/" } | { to: "/login"; guest?: boolean } | { to: "/app"; tab?: Tab };
 
-export function AppLink({ dest, className, children, onClick }: { dest: Dest; className?: string; children: ReactNode; onClick?: () => void }) {
+export function AppLink({ dest, className, children, onClick, guide }: { dest: Dest; className?: string; children: ReactNode; onClick?: () => void; /** marks the element the voice guide points at */ guide?: string }) {
   if (dest.to === "/app")
     return (
-      <Link to="/app" search={{ tab: dest.tab ?? "overview" } as never} className={className} onClick={onClick}>
+      <Link to="/app" search={{ tab: dest.tab ?? "overview" } as never} className={className} onClick={onClick} data-guide={guide}>
         {children}
       </Link>
     );

@@ -53,7 +53,7 @@ export function NextStepCard({ done, hi }: { done: Record<ModuleId, boolean>; hi
             <p className="mt-1 max-w-md text-sm opacity-80">{hi ? s.hintHi : s.hintEn}</p>
           </div>
         </div>
-        <AppLink dest={{ to: "/app", tab: n }} className="inline-flex h-13 min-h-12 items-center gap-2 rounded-full bg-[#d5ee8e] px-7 text-base font-semibold text-[#1a3e2d] transition-transform hover:-translate-y-0.5">
+        <AppLink dest={{ to: "/app", tab: n }} guide="next" className="inline-flex h-13 min-h-12 items-center gap-2 rounded-full bg-[#d5ee8e] px-7 text-base font-semibold text-[#1a3e2d] transition-transform hover:-translate-y-0.5">
           {label(s.cta, hi)} <ArrowRight className="h-4 w-4" />
         </AppLink>
       </div>
