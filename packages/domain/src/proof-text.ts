@@ -5,7 +5,8 @@ export type CheckCode =
   | "no_holding" | "other_law" | "will" | "female" | "pre2005"
   | "not_number" | "conserved" | "not_conserved"
   | "great_grandchildren" | "no_class1" | "branch" | "widows" | "class1_fail" | "class1_ok"
-  | "seller_short" | "seller_ok" | "total_ok" | "total_fail";
+  | "seller_short" | "seller_ok" | "total_ok" | "total_fail"
+  | "ancestral" | "property_unknown" | "unplaced" | "start_sum" | "start_not_one";
 export type Params = Record<string, string>;
 /** One mismatch in a Class I comparison: name, what was written ("" when left out), what the rule gives. */
 export type Mismatch = { name: string; got: string; rule: string };
@@ -18,6 +19,7 @@ const LABEL: Record<string, [string, string]> = {
   sex: ["Whether the owner was a man or a woman", "मालिक पुरुष थे या महिला"],
   religion: ["Personal law (religion)", "निजी क़ानून (धर्म)"],
   will: ["Whether there was a will", "वसीयत थी या नहीं"],
+  property: ["Whether the land was self-acquired or ancestral", "ज़मीन ख़ुद की ख़रीदी थी या पुश्तैनी"],
   share_for: ["Share written for {name}", "{name} के नाम लिखा हिस्सा"],
   share_tx: ["Share transferred", "दिया गया हिस्सा"],
 };
@@ -48,6 +50,11 @@ const TEXT: Record<CheckCode, T> = {
   seller_short: { rule: ["Seller held enough", "देने वाले के पास इतना हिस्सा था"], detail: ["{name} transferred {gave} but held only {held} at that time.", "{name} ने {gave} दिया, पर उस समय उनके पास सिर्फ़ {held} था।"] },
   seller_ok: { rule: ["Seller held enough", "देने वाले के पास इतना हिस्सा था"], detail: ["{name} held {held} and transferred {gave}.", "{name} के पास {held} था और उन्होंने {gave} दिया।"] },
   total_ok: { rule: ["Khewat still adds up", "खेवट का जोड़ सही है"], detail: ["All holdings together are {total}.", "सभी हिस्से मिलाकर {total} हैं।"] },
+  ancestral: { rule: ["Self-acquired property (s.8)", "ख़ुद की संपत्ति (धारा 8)"], detail: ["The land is ancestral joint-family property. Since 2005, s.6(3) first treats it as partitioned among the coparceners, which this check does not model.", "ज़मीन पुश्तैनी (संयुक्त परिवार की) है। 2005 से धारा 6(3) के तहत पहले उसका काल्पनिक बँटवारा होता है, जो यह जाँच नहीं देखती।"] },
+  property_unknown: { rule: ["Self-acquired property (s.8)", "ख़ुद की संपत्ति (धारा 8)"], detail: ["The family does not know whether the land is self-acquired or ancestral. Ancestral land follows s.6(3) first, so an expert must check.", "परिवार को नहीं पता कि ज़मीन ख़ुद की है या पुश्तैनी। पुश्तैनी ज़मीन पर पहले धारा 6(3) लागू होती है, इसलिए विशेषज्ञ जाँचें।"] },
+  unplaced: { rule: ["Every family member is placed in the Schedule", "हर सदस्य अनुसूची में रखा जा सका"], detail: ["We cannot tell where {names} stands in the Schedule (for example, the widow of a son who died first is a Class I heir). An expert must check.", "{names} अनुसूची में कहाँ आते हैं, यह हम तय नहीं कर सकते (जैसे पहले गुज़रे बेटे की विधवा पहली श्रेणी की वारिस है)। विशेषज्ञ जाँचें।"] },
+  start_sum: { rule: ["Khewat starts whole", "खेवट शुरू में पूरा है"], detail: ["Owners' shares in the record add up to exactly {total}.", "रिकॉर्ड में मालिकों के हिस्से मिलाकर ठीक {total} हैं।"] },
+  start_not_one: { rule: ["Khewat starts whole", "खेवट शुरू में पूरा है"], detail: ["Owners' shares in the record add up to {total}, not 1. Some owner or share is missing or wrong.", "रिकॉर्ड में मालिकों के हिस्से मिलाकर {total} हैं, 1 नहीं। कोई मालिक या हिस्सा छूटा है या ग़लत है।"] },
   total_fail: { rule: ["Khewat still adds up", "खेवट का जोड़ सही है"], detail: ["Holdings now add to {now}, not {total}.", "अब हिस्सों का जोड़ {now} है, {total} नहीं।"] },
 };
 

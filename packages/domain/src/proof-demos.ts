@@ -8,6 +8,7 @@ const h = (over: Partial<InheritanceEntry> & Pick<InheritanceEntry, "id" | "muta
   deceasedSex: known("male"),
   religion: known("hindu"),
   will: known(false),
+  property: known("self"),
   ...over,
 });
 
