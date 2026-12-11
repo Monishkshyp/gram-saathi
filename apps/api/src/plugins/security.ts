@@ -17,7 +17,9 @@ export async function security(app: FastifyInstance, config: Config) {
   app.addHook('onRequest', async (req, reply) => {
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
     // Defence in depth with SameSite=Lax + CSRF token: state-changing requests must come from our own origin.
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    // Meta's webhook is server-to-server (no Origin header); it is authenticated by its HMAC signature instead.
+    const webhook = config.whatsapp && req.method === 'POST' && req.url.split('?')[0] === '/api/whatsapp/webhook';
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !webhook) {
       const o = req.headers.origin;
       if (o !== config.publicOrigin) throw forbidden('Cross-origin request refused', 'bad_origin');
     }

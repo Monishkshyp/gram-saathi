@@ -18,11 +18,12 @@ import { GeminiProvider, NullProvider, OpenAIProvider, type AiProvider } from '.
 import { chatRoutes, confirmRoutes, consentRoutes, extractionRoutes } from './modules/ai/routes.ts';
 import { LocalStorage, SupabaseStorage, type BlobStorage } from './storage/storage.ts';
 import { healthRoutes } from './modules/health/routes.ts';
+import { whatsappRoutes } from './modules/whatsapp/routes.ts';
 import type { JSONWebKeySet } from 'jose';
 
 /** Private bucket in production (Supabase Storage); a local directory otherwise. */
 export const defaultStorage = (config: Config): BlobStorage => config.supabaseUrl && config.supabaseSecretKey ? new SupabaseStorage(config.supabaseUrl, config.supabaseSecretKey, config.storageBucket) : new LocalStorage(`${config.dataDir}/blobs`);
-export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hooks: capture logs */ logStream?: { write(chunk: string): void }; logLevel?: string; /** test hook: observe every route as it is registered (route inventory test) */ onRoute?: (r: { method: string | string[]; url: string; schema?: any; bodyLimit?: number }) => void; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; extend?: (app: FastifyInstance) => void }
+export interface AppDeps { config: Config; db: Database; provider?: AuthProvider; jwks?: JSONWebKeySet; logger?: boolean; /** test hooks: capture logs */ logStream?: { write(chunk: string): void }; logLevel?: string; /** test hook: observe every route as it is registered (route inventory test) */ onRoute?: (r: { method: string | string[]; url: string; schema?: any; bodyLimit?: number }) => void; /** test hook: register extra routes before the app starts */ storage?: BlobStorage; aiProvider?: AiProvider; /** test hooks for the WhatsApp bot */ whatsappFetch?: typeof fetch; whatsappHooks?: { idle?: () => Promise<void> }; extend?: (app: FastifyInstance) => void }
 
 function makeProvider(c: Config): AiProvider {
   if (c.aiProvider === 'openai') return new OpenAIProvider(c.aiApiKey!, c.aiModel);
@@ -73,6 +74,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await s.register(confirmRoutes(ai), { prefix: '/cases/:id/extractions' });
     await s.register(chatRoutes(ai), { prefix: '/cases/:id' });
     await s.register(documentRoutes({ db, session, storage, limiter, maxBytes: config.uploadMaxBytes }), { prefix: '/cases/:id/documents' });
+    if (config.whatsapp) await s.register(whatsappRoutes({ wa: config.whatsapp, provider: ai.provider, secret: config.secret, maxBytes: config.uploadMaxBytes, globalScanDailyLimit: config.aiGlobalScanDailyLimit, fetchImpl: deps.whatsappFetch, hooks: deps.whatsappHooks }), { prefix: '/whatsapp' });
   }, { prefix: '/api' });
 
   deps.extend?.(app);
