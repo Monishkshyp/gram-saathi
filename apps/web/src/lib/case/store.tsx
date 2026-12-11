@@ -188,10 +188,11 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const me = await api<{ email: string; profile: { full_name: string | null } | null }>("GET", "/api/me");
-        if (alive) await enterAccount(me);
+        // If the person already chose "try the sample" while this check was in flight, stay in the sample (sign-in is untouched).
+        if (alive && modeRef.current !== "guest") await enterAccount(me);
       } catch (e) {
         // A sleeping server is not a signed-out user: keep the session cookies, say what is happening and let the person retry.
-        if (alive) { if (e instanceof ApiError && e.code === "unavailable") setBootError(true); else setMode("anon"); }
+        if (alive && modeRef.current !== "guest") { if (e instanceof ApiError && e.code === "unavailable") setBootError(true); else setMode("anon"); }
       }
     })();
     const out = () => {
