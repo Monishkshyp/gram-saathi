@@ -171,6 +171,7 @@ export function EarthHome() {
             <div className="head"><h2>{c.rH}</h2><p>{c.rP}</p></div>
             <div className="facts">{c.facts.map(([n, s]) => <div key={n}><strong>{n}</strong><span>{s}</span></div>)}</div>
             <p className="note">{c.note}</p>
+            <p style={{ marginTop: 18 }}><a className="btn o" href="/check" data-testid="home-proof-link">{hi ? "देखें: रिकॉर्ड का हिसाब कैसे जाँचते हैं →" : "See how we check a record adds up →"}</a></p>
           </div></div>
         </section>
         <section className="band" id="states">
