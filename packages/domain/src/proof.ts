@@ -11,6 +11,8 @@
  * Fractions are exact (BigInt), so 1/3 + 1/3 + 1/3 is exactly 1.
  */
 
+import { checkText, type CheckCode, type Mismatch, type Params } from "./proof-text.ts";
+
 // ---------- exact fractions ----------
 export type Q = { n: bigint; d: bigint };
 const bgcd = (a: bigint, b: bigint): bigint => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
@@ -83,7 +85,8 @@ export type Chain = { khewat: string; village: string; people: Person[]; start: 
 // ---------- output ----------
 export type Outcome = "consistent" | "inconsistent" | "expert_review" | "insufficient";
 export type CheckState = "ok" | "fail" | "review" | "missing";
-export type Check = { rule: string; state: CheckState; detail: string; law?: string };
+/** `rule` and `detail` are English; use checkText(code, p, "hi", items) for Hindi. */
+export type Check = { code: CheckCode; p: Params; items?: Mismatch[]; rule: string; state: CheckState; detail: string; law?: string };
 export type ShareRow = { personId: string; name: string; expected?: string; recorded?: string; ok?: boolean };
 export type StepResult = {
   entryId: string;
@@ -97,6 +100,8 @@ export type StepResult = {
 };
 export type ProofResult = { outcome: Outcome; steps: StepResult[]; total: string; summary: string };
 
+const mk = (code: CheckCode, state: CheckState, p: Params = {}, law?: string, items?: Mismatch[]): Check => ({ code, p, items, state, law, ...checkText(code, p, "en", items) });
+
 /** Hindu Succession (Amendment) Act, 2005 came into force on 9 Sep 2005; it omitted s.4(2), so HSA governs agricultural land for deaths from that day. */
 export const HSA_2005 = "2005-09-09";
 const isDate = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -105,32 +110,32 @@ const worst = (xs: Outcome[]): Outcome => xs.reduce<Outcome>((w, o) => (RANK[o] 
 const outcomeOf = (checks: Check[]): Outcome =>
   checks.some((c) => c.state === "fail") ? "inconsistent" : checks.some((c) => c.state === "missing") ? "insufficient" : checks.some((c) => c.state === "review") ? "expert_review" : "consistent";
 
+export type ShareNote = { code: "branch" | "widows"; p: Params };
 /**
  * Class I distribution under HSA s.8(a), s.9 and s.10 for a male Hindu dying intestate.
- * Returns null when the family needs rules we do not model (handled as expert review by the caller).
  *  - Rule 1/2 (s.10): all widows together take one share, split equally among them.
  *  - Rule 2 (s.10): each surviving son, daughter and the mother take one share each.
  *  - Rule 3 (s.10): each predeceased son/daughter's branch takes one share; inside the branch it goes to
  *    their surviving children (and, for a predeceased son, his widow) equally.
  */
-export function classOneShares(family: Member[], estate: Q): { shares: Map<string, Q>; notes: string[] } | { unsupported: string } {
-  const notes: string[] = [];
+export function classOneShares(family: Member[], estate: Q): { shares: Map<string, Q>; notes: ShareNote[] } | { unsupported: "great_grandchildren" | "no_class1"; p: Params } {
+  const notes: ShareNote[] = [];
   const widows = family.filter((m) => m.relation === "widow" && m.alive);
   const direct = family.filter((m) => (m.relation === "son" || m.relation === "daughter" || m.relation === "mother") && m.alive);
   const branches: Member[][] = [];
   for (const c of family.filter((m) => (m.relation === "son" || m.relation === "daughter") && !m.alive)) {
     const inBranch = family.filter((m) => m.via === c.id && ((m.relation === "grandson" || m.relation === "granddaughter") || (m.relation === "son's widow" && c.relation === "son")));
-    if (inBranch.some((m) => !m.alive && m.relation !== "son's widow")) return { unsupported: `A grandchild through ${c.name} has also died; great-grandchildren need the full Schedule.` };
+    if (inBranch.some((m) => !m.alive && m.relation !== "son's widow")) return { unsupported: "great_grandchildren", p: { name: c.name } };
     const living = inBranch.filter((m) => m.alive);
-    if (living.length) { branches.push(living); notes.push(`${c.name} died before the owner; that share goes to ${living.map((m) => m.name).join(", ")} (s.10, Rule 3).`); }
+    if (living.length) { branches.push(living); notes.push({ code: "branch", p: { name: c.name, heirs: living.map((m) => m.name).join(", ") } }); }
   }
   const units = (widows.length ? 1 : 0) + direct.length + branches.length;
-  if (units === 0) return { unsupported: "No Class I heir is alive; the estate passes under s.8(b)–(d) (Class II or agnates), which this check does not model." };
+  if (units === 0) return { unsupported: "no_class1", p: {} };
   const unit = qDiv(estate, q(units));
   const shares = new Map<string, Q>();
   const give = (id: string, s: Q) => shares.set(id, qAdd(shares.get(id) ?? q(0), s));
   widows.forEach((w) => give(w.id, qDiv(unit, q(widows.length))));
-  if (widows.length > 1) notes.push(`${widows.length} widows share one portion between them (s.10, Rule 1).`);
+  if (widows.length > 1) notes.push({ code: "widows", p: { n: String(widows.length) } });
   direct.forEach((m) => give(m.id, unit));
   branches.forEach((b) => b.forEach((m) => give(m.id, qDiv(unit, q(b.length)))));
   return { shares, notes };
@@ -149,90 +154,84 @@ export function runProof(chain: Chain): ProofResult {
     const checks: Check[] = [];
     const shares: ShareRow[] = [];
     const before = snapshot();
-    const need = (label: string, v: Val<unknown>) => {
-      if (v.value == null || v.value === "") { checks.push({ rule: `${label} is known`, state: "missing", detail: `${label} could not be read from the papers.` }); return false; }
-      if (!v.confirmed) { checks.push({ rule: `${label} is confirmed`, state: "missing", detail: `${label} (${String(v.value)}) has not been checked against the paper by a person yet.` }); return false; }
+    const need = (label: string, v: Val<unknown>, extra: Params = {}) => {
+      if (v.value == null || v.value === "") { checks.push(mk("missing", "missing", { label, ...extra })); return false; }
+      if (!v.confirmed) { checks.push(mk("unconfirmed", "missing", { label, value: String(v.value), ...extra })); return false; }
       return true;
     };
-    const dates = (txLabel: string, tx: Val<string>, entry: Val<string>) => {
-      const a = need(txLabel, tx), b = need("Mutation entry date", entry);
-      if (a && !isDate(tx.value)) checks.push({ rule: `${txLabel} is a real date`, state: "fail", detail: `"${tx.value}" is not a valid date.` });
-      if (b && !isDate(entry.value)) checks.push({ rule: "Entry date is a real date", state: "fail", detail: `"${entry.value}" is not a valid date.` });
+    const dates = (label: string, tx: Val<string>, entry: Val<string>) => {
+      const a = need(label, tx), b = need("entry", entry);
+      if (a && !isDate(tx.value)) checks.push(mk("bad_date", "fail", { label, value: String(tx.value) }));
+      if (b && !isDate(entry.value)) checks.push(mk("bad_date", "fail", { label: "entry", value: String(entry.value) }));
       if (a && b && isDate(tx.value) && isDate(entry.value)) {
-        if (entry.value! < tx.value!) checks.push({ rule: "Mutation entered after the event", state: "fail", detail: `Mutation entered on ${entry.value}, before the ${txLabel.toLowerCase()} ${tx.value}.` });
-        else checks.push({ rule: "Mutation entered after the event", state: "ok", detail: `${txLabel} ${tx.value}; entered ${entry.value}.` });
+        checks.push(entry.value! < tx.value! ? mk("entry_before", "fail", { label, tx: tx.value!, entry: entry.value! }) : mk("entry_after", "ok", { label, tx: tx.value!, entry: entry.value! }));
       }
     };
 
     if (e.kind === "inheritance") {
       const estate = hold.get(e.deceasedId) ?? q(0);
-      dates("Date of death", e.deathDate, e.entryDate);
-      if (estate.n === 0n) checks.push({ rule: "Deceased held a share", state: "fail", detail: `${nm(e.deceasedId)} held no share in khewat ${chain.khewat} before this mutation.` });
-      const sexOk = need("Sex of the deceased", e.deceasedSex), relOk = need("Personal law (religion)", e.religion), willOk = need("Whether there was a will", e.will);
-      let modelled = true;
-      if (relOk && e.religion.value !== "hindu") { modelled = false; checks.push({ rule: "Hindu Succession Act applies", state: "review", detail: "Another personal law applies; this check only models the Hindu Succession Act." }); }
-      if (willOk && e.will.value) { modelled = false; checks.push({ rule: "Intestate succession", state: "review", detail: "A will exists; inheritance follows the will, which must be examined.", law: "HSA s.30" }); }
-      if (sexOk && e.deceasedSex.value === "female") { modelled = false; checks.push({ rule: "Male intestate (s.8)", state: "review", detail: "A woman's property passes under s.15–16, which this check does not model yet.", law: "HSA s.15" }); }
-      if (isDate(e.deathDate.value) && e.deathDate.confirmed && e.deathDate.value! < HSA_2005) { modelled = false; checks.push({ rule: "HSA governs this agricultural land", state: "review", detail: `Death on ${e.deathDate.value} is before ${HSA_2005}. Before the 2005 amendment, s.4(2) left agricultural land to state tenure law, so a revenue expert must check which rule applied.`, law: "HSA s.4(2), omitted 2005" }); }
+      dates("death", e.deathDate, e.entryDate);
+      if (estate.n === 0n) checks.push(mk("no_holding", "fail", { name: nm(e.deceasedId), khewat: chain.khewat }));
+      const sexOk = need("sex", e.deceasedSex), relOk = need("religion", e.religion), willOk = need("will", e.will);
+      let modelled = sexOk && relOk && willOk;
+      if (relOk && e.religion.value !== "hindu") { modelled = false; checks.push(mk("other_law", "review")); }
+      if (willOk && e.will.value) { modelled = false; checks.push(mk("will", "review", {}, "HSA s.30")); }
+      if (sexOk && e.deceasedSex.value === "female") { modelled = false; checks.push(mk("female", "review", {}, "HSA s.15")); }
+      if (isDate(e.deathDate.value) && e.deathDate.confirmed && e.deathDate.value! < HSA_2005) { modelled = false; checks.push(mk("pre2005", "review", { date: e.deathDate.value! }, "HSA s.4(2), omitted 2005")); }
 
       const rec = new Map<string, Q>();
       let recOk = true;
       for (const r of e.recorded) {
-        if (!need(`Share written for ${nm(r.personId)}`, r.share)) { recOk = false; continue; }
-        const v = parseQ(r.share.value); if (!v) { recOk = false; checks.push({ rule: "Share is a number", state: "fail", detail: `"${r.share.value}" for ${nm(r.personId)} is not a share.` }); continue; }
+        if (!need("share_for", r.share, { name: nm(r.personId) })) { recOk = false; continue; }
+        const v = parseQ(r.share.value); if (!v) { recOk = false; checks.push(mk("not_number", "fail", { value: String(r.share.value), name: nm(r.personId) })); continue; }
         rec.set(r.personId, qAdd(rec.get(r.personId) ?? q(0), v));
       }
       if (recOk && estate.n !== 0n) {
         const sum = qSum([...rec.values()]);
-        checks.push(qEq(sum, estate)
-          ? { rule: "Nothing created or lost", state: "ok", detail: `Shares written add up to ${qFmt(sum)}, exactly what ${nm(e.deceasedId)} held.` }
-          : { rule: "Nothing created or lost", state: "fail", detail: `Shares written add up to ${qFmt(sum)}, but ${nm(e.deceasedId)} held ${qFmt(estate)}.` });
+        checks.push(qEq(sum, estate) ? mk("conserved", "ok", { sum: qFmt(sum), name: nm(e.deceasedId) }) : mk("not_conserved", "fail", { sum: qFmt(sum), name: nm(e.deceasedId), held: qFmt(estate) }));
       }
       if (modelled && estate.n !== 0n) {
         const res = classOneShares(e.family, estate);
-        if ("unsupported" in res) checks.push({ rule: "Class I heirs", state: "review", detail: res.unsupported, law: "HSA s.8" });
+        if ("unsupported" in res) checks.push(mk(res.unsupported, "review", res.p, "HSA s.8"));
         else {
-          res.notes.forEach((n) => checks.push({ rule: "How the share divides", state: "ok", detail: n, law: "HSA s.10" }));
+          res.notes.forEach((n) => checks.push(mk(n.code, "ok", n.p, "HSA s.10")));
           const ids = new Set([...res.shares.keys(), ...rec.keys()]);
-          const bad: string[] = [];
+          const bad: Mismatch[] = [];
           for (const id of ids) {
             const ex = res.shares.get(id) ?? q(0), got = rec.get(id);
             const ok = recOk ? qEq(ex, got ?? q(0)) : undefined;
             shares.push({ personId: id, name: nm(id), expected: qFmt(ex), recorded: got ? qFmt(got) : recOk ? "0" : undefined, ok });
-            if (ok === false) bad.push(got ? `${nm(id)}: written ${qFmt(got)}, rule gives ${qFmt(ex)}` : `${nm(id)}: left out, rule gives ${qFmt(ex)}`);
+            if (ok === false) bad.push({ name: nm(id), got: got ? qFmt(got) : "", rule: qFmt(ex) });
           }
-          if (recOk) checks.push(bad.length
-            ? { rule: "Shares match Class I rules", state: "fail", detail: bad.join("; ") + ".", law: "HSA s.8, s.9, s.10, Schedule" }
-            : { rule: "Shares match Class I rules", state: "ok", detail: "Every Class I heir got the share the rules give, and no one else got anything.", law: "HSA s.8, s.9, s.10, Schedule" });
+          if (recOk) checks.push(bad.length ? mk("class1_fail", "fail", {}, "HSA s.8, s.9, s.10, Schedule", bad) : mk("class1_ok", "ok", {}, "HSA s.8, s.9, s.10, Schedule"));
         }
-      } else if (!modelled) {
+      } else {
         for (const [id, v] of rec) shares.push({ personId: id, name: nm(id), recorded: qFmt(v) });
       }
       // replay what the record says, so later entries are checked against the record as it stands
       if (recOk && qEq(qSum([...rec.values()]), estate)) { hold.delete(e.deceasedId); for (const [id, v] of rec) hold.set(id, qAdd(hold.get(id) ?? q(0), v)); }
     } else {
-      dates(e.kind === "sale" ? "Sale deed date" : "Gift deed date", e.deedDate, e.entryDate);
+      dates(e.kind === "sale" ? "deed_sale" : "deed_gift", e.deedDate, e.entryDate);
       const have = hold.get(e.fromId) ?? q(0);
-      if (need("Share transferred", e.share)) {
+      if (need("share_tx", e.share)) {
         const v = parseQ(e.share.value);
-        if (!v) checks.push({ rule: "Share is a number", state: "fail", detail: `"${e.share.value}" is not a share.` });
+        if (!v) checks.push(mk("not_number", "fail", { value: String(e.share.value), name: nm(e.fromId) }));
         else {
-          shares.push({ personId: e.fromId, name: nm(e.fromId), expected: `held ${qFmt(have)}`, recorded: `gave ${qFmt(v)}`, ok: qCmp(v, have) <= 0 });
-          if (qCmp(v, have) > 0) checks.push({ rule: "Seller held enough", state: "fail", detail: `${nm(e.fromId)} transferred ${qFmt(v)} but held only ${qFmt(have)} at that time.` });
+          shares.push({ personId: e.fromId, name: nm(e.fromId), expected: qFmt(have), recorded: qFmt(v), ok: qCmp(v, have) <= 0 });
+          const p = { name: nm(e.fromId), gave: qFmt(v), held: qFmt(have) };
+          if (qCmp(v, have) > 0) checks.push(mk("seller_short", "fail", p));
           else {
-            checks.push({ rule: "Seller held enough", state: "ok", detail: `${nm(e.fromId)} held ${qFmt(have)} and transferred ${qFmt(v)}.` });
+            checks.push(mk("seller_ok", "ok", p));
             hold.set(e.fromId, qSub(have, v)); hold.set(e.toId, qAdd(hold.get(e.toId) ?? q(0), v));
           }
         }
       }
     }
     const now = qSum([...hold.values()]);
-    checks.push(qEq(now, total)
-      ? { rule: "Khewat still adds up", state: "ok", detail: `All holdings together are ${qFmt(now)}.` }
-      : { rule: "Khewat still adds up", state: "fail", detail: `Holdings now add to ${qFmt(now)}, not ${qFmt(total)}.` });
+    checks.push(qEq(now, total) ? mk("total_ok", "ok", { total: qFmt(now) }) : mk("total_fail", "fail", { now: qFmt(now), total: qFmt(total) }));
     steps.push({ entryId: e.id, mutationNo: e.mutationNo, kind: e.kind, outcome: outcomeOf(checks), checks, shares, before, after: snapshot() });
   }
-  const outcome = worst(steps.map((s) => s.outcome));
+  const outcome = steps.length ? worst(steps.map((s) => s.outcome)) : "insufficient";
   const SUM: Record<Outcome, string> = {
     consistent: "Every mutation agrees with the rules we checked. This is not a legal opinion; only the revenue office or a court decides.",
     inconsistent: "At least one mutation breaks a rule we checked. Take this report to the patwari or a lawyer.",

@@ -18,3 +18,5 @@ export * from "./report.ts";
 export * from "./helper.ts";
 export * from "./proof.ts";
 export * from "./proof-demos.ts";
+export * from "./proof-text.ts";
+export * from "./proof-case.ts";

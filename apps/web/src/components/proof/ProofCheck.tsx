@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, Check, CircleHelp, Scale, X } from "lucide-react";
-import { PROOF_DEMOS, runProof, type CheckState, type Outcome, type StepResult } from "@gram-saathi/domain";
+import { PROOF_DEMOS, checkText, runProof, type ChainEntry, type CheckState, type Outcome, type ProofResult, type StepResult } from "@gram-saathi/domain";
 import { useCase } from "@/lib/case/store";
 import { SpeakButton } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
+import { CaseCheck } from "./CaseCheck";
 
 const OUT: Record<Outcome, { en: string; hi: string; sayEn: string; sayHi: string; cls: string; Icon: typeof Check }> = {
   consistent: { en: "Consistent", hi: "मेल खाता है", sayEn: "Every mutation agrees with the rules we checked.", sayHi: "हर नामांतरण उन नियमों से मेल खाता है जो हमने जाँचे।", cls: "bg-ok/15 text-primary border-ok/40", Icon: Check },
@@ -20,8 +21,11 @@ const DOT: Record<CheckState, { cls: string; Icon: typeof Check; label: string }
 };
 
 export function ProofCheck() {
-  const { lang } = useCase();
+  const { lang, mode } = useCase();
   const hi = lang === "hi";
+  const hasCase = mode === "guest" || mode === "account";
+  const [view, setView] = useState<"mine" | "demo" | null>(null);
+  const v = view ?? (hasCase ? "mine" : "demo");
   const L = (en: string, h: string) => (hi ? h : en);
   const [id, setId] = useState(PROOF_DEMOS[0]!.id);
   const demo = PROOF_DEMOS.find((d) => d.id === id)!;
@@ -35,13 +39,25 @@ export function ProofCheck() {
         <Link to="/app" search={{ tab: "overview" } as never} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-sm font-semibold hover:border-primary"><ArrowLeft className="h-4 w-4" /> {L("Back to the app", "ऐप पर लौटें")}</Link>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-24 md:px-8">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{L("Khewat proof engine · demo", "खेवट जाँच · डेमो")}</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{L("Khewat record check", "खेवट रिकॉर्ड जाँच")}</p>
         <h1 className="mt-2 font-display text-4xl font-bold leading-tight md:text-5xl">{L("Does the record add up?", "क्या रिकॉर्ड का हिसाब सही है?")}</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground">
           {L("We replay every mutation on the khewat, step by step, with exact fractions, and check each one against the inheritance rules of the Hindu Succession Act (s.8, 9, 10 and the Schedule). The result is a check, not a legal decision.",
             "हम खेवट के हर नामांतरण को क्रम से दोबारा चलाते हैं, सटीक भिन्नों से, और हर एक को हिंदू उत्तराधिकार अधिनियम (धारा 8, 9, 10 और अनुसूची) के नियमों से जाँचते हैं। यह जाँच है, क़ानूनी फ़ैसला नहीं।")}
         </p>
 
+        <div className="mt-6 inline-flex rounded-full border border-border bg-card p-1" role="tablist" aria-label={L("What to check", "क्या जाँचें")}>
+          {([["mine", L("Your family's papers", "आपके परिवार के काग़ज़")], ["demo", L("Sample examples", "नमूना उदाहरण")]] as const).map(([k, label]) => (
+            <button key={k} role="tab" aria-selected={v === k} onClick={() => setView(k)} data-testid={`view-${k}`}
+              className={cn("h-11 rounded-full px-5 text-sm font-semibold", v === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{label}</button>
+          ))}
+        </div>
+        {v === "mine" ? (hasCase ? <CaseCheck /> : (
+          <section className="mt-6 rounded-[1.75rem] border border-border bg-card p-5 md:p-7" data-testid="case-check-signin">
+            <p className="text-base">{L("Open your family's case first, then come back here.", "पहले अपने परिवार का केस खोलें, फिर यहाँ लौटें।")}</p>
+            <Link to="/app" search={{ tab: "overview" } as never} className="mt-4 inline-flex h-12 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground">{L("Open my case", "मेरा केस खोलें")}</Link>
+          </section>
+        )) : (<>
         <div className="mt-6 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={L("Demo cases", "डेमो केस")}>
           {PROOF_DEMOS.map((d) => (
             <button key={d.id} role="tab" aria-selected={d.id === id} onClick={() => setId(d.id)} data-testid={`proof-demo-${d.id}`}
@@ -66,21 +82,30 @@ export function ProofCheck() {
           <p className="mt-4 rounded-2xl bg-card/70 px-4 py-3 text-sm text-foreground">{hi ? demo.storyHi : demo.story}</p>
         </section>
 
-        <ol className="mt-8 space-y-5" aria-label={L("Mutations in order", "नामांतरण क्रम से")}>
-          {res.steps.map((s, i) => <Step key={s.entryId} s={s} n={i + 1} hi={hi} entry={demo.chain.entries[i]!} />)}
-        </ol>
+        <ProofSteps res={res} entries={demo.chain.entries} hi={hi} />
 
+        </>)}
         <p className="mt-8 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-          {L("Synthetic demo data. This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are sent to an expert. Only the revenue office or a court decides.",
-            "नमूना (काल्पनिक) डेटा। यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ को भेजी जाती हैं। अंतिम फ़ैसला सिर्फ़ राजस्व कार्यालय या अदालत करती है।")}
+          {v === "demo" && L("Synthetic demo data. ", "नमूना (काल्पनिक) डेटा। ")}{L("This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are sent to an expert. Only the revenue office or a court decides.",
+            "यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ को भेजी जाती हैं। अंतिम फ़ैसला सिर्फ़ राजस्व कार्यालय या अदालत करती है।")}
         </p>
       </main>
     </div>
   );
 }
 
-function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entry: (typeof PROOF_DEMOS)[number]["chain"]["entries"][number] }) {
+export function ProofSteps({ res, entries, hi }: { res: ProofResult; entries: ChainEntry[]; hi: boolean }) {
+  return (
+    <ol className="mt-8 space-y-5" aria-label={hi ? "नामांतरण क्रम से" : "Mutations in order"}>
+      {res.steps.map((s, i) => <Step key={s.entryId} s={s} n={i + 1} hi={hi} entry={entries[i]!} />)}
+    </ol>
+  );
+}
+
+export const OUTCOME = OUT;
+
+function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entry: ChainEntry }) {
   const L = (en: string, h: string) => (hi ? h : en);
   const o = OUT[s.outcome];
   const tx = entry.kind === "inheritance" ? entry.deathDate.value : entry.deedDate.value;
@@ -107,7 +132,7 @@ function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entr
 
       {s.shares.some((r) => r.expected !== undefined) && (
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[420px] text-sm">
+          <table className="w-full text-sm">
             <thead><tr className="text-left text-muted-foreground"><th className="py-2 font-medium">{L("Person", "व्यक्ति")}</th><th className="font-medium">{L("Rule gives", "नियम से")}</th><th className="font-medium">{L("Record says", "रिकॉर्ड में")}</th><th /></tr></thead>
             <tbody>
               {s.shares.map((r) => (
@@ -126,10 +151,11 @@ function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entr
       <ul className="mt-5 space-y-2">
         {s.checks.map((c, i) => {
           const d = DOT[c.state];
+          const t = checkText(c.code, c.p, hi ? "hi" : "en", c.items);
           return (
             <li key={i} className="flex gap-3 text-sm">
               <span className={cn("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full", d.cls)} aria-label={d.label}><d.Icon className="h-3.5 w-3.5" /></span>
-              <span><strong>{c.rule}.</strong> {c.detail}{c.law && <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">{c.law}</span>}</span>
+              <span><strong>{t.rule}.</strong> {t.detail}{c.law && <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">{c.law}</span>}</span>
             </li>
           );
         })}

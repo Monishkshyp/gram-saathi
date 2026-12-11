@@ -29,6 +29,10 @@ export function sampleCase(): CaseState {
     { id: "h2", name: "Rohan Kumar", relation: "Son", alive: true, away: false, docStatus: "have", claimant: true },
     { id: "h3", name: "Sia Kumar", relation: "Daughter", alive: true, away: true, docStatus: "missing", claimant: true },
   ];
+  // Mutation M-008 as typed from the paper: Sia (who lives away) is not named. The record check flags it.
+  c.proof = { deceasedSex: "male", religion: "hindu", will: "no", mutations: [
+    { id: "m-008", kind: "inheritance", mutationNo: "M-008", eventDate: "2025-01-04", entryDate: "2025-02-20", shares: { h1: "1/4", h2: "1/4", h3: "" }, fromId: "", toName: "", share: "", checked: true },
+  ] };
   const now = new Date().toISOString();
   c.docs = [
     { id: "d1", name: "01_jamabandi.pdf", kind: "record_of_rights", addedAt: now, summary: "Record of Rights for Khasra 112//5/2, Demo Nagar", facts: { owners: "Aarav Kumar; Meera Kumar", area: "0.800 hectare" }, synthetic: true },

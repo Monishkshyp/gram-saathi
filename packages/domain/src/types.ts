@@ -1,3 +1,5 @@
+import type { CaseProof } from "./proof-case.ts";
+
 export type StateCode =
   | "AN" | "AP" | "AR" | "AS" | "BR" | "CH" | "CG" | "GA" | "GJ" | "HR"
   | "HP" | "JK" | "JH" | "KA" | "KL" | "LA" | "LD" | "MP" | "MH" | "MN"
@@ -117,4 +119,6 @@ export type CaseState = {
   consents: Record<string, boolean>;
   /** Approve-step checklist ticks. */
   checks: Record<string, boolean>;
+  /** Record check (Khewat Proof Engine): the 3 questions and the mutations typed from the papers. */
+  proof: CaseProof;
 };

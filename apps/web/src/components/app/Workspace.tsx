@@ -148,6 +148,13 @@ export function Workspace({ tab }: { tab: Tab }) {
                 </Panel>
               </div>
             )}
+            <Link to="/check" data-testid="proof-card" className="mb-8 flex items-center gap-4 rounded-[1.5rem] border border-border bg-card p-5 hover:border-primary">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary"><Scale className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-xl font-bold">{hi ? "रिकॉर्ड का हिसाब जाँचें" : "Check the record adds up"}</span>
+                <span className="block text-sm text-muted-foreground">{hi ? "नामांतरण में हर वारिस को सही हिस्सा मिला या नहीं — क़ानून के नियम से, हिसाब के साथ।" : "Did every heir get the right share in the mutation? Checked against the law, with the working shown."}</span>
+              </span>
+            </Link>
             <JourneyGrid done={done} hi={hi} />
           </>
         ) : (
