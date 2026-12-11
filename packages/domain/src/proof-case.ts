@@ -24,9 +24,11 @@ export type CaseProof = {
   deceasedSex: "" | "male" | "female";
   religion: "" | "hindu" | "other";
   will: "" | "yes" | "no";
+  /** self-acquired or ancestral (joint-family) land; "unknown" counts as not answered */
+  property?: "" | "self" | "ancestral" | "unknown";
   mutations: CaseMutation[];
 };
-export const emptyProof = (): CaseProof => ({ deceasedSex: "", religion: "", will: "", mutations: [] });
+export const emptyProof = (): CaseProof => ({ deceasedSex: "", religion: "", will: "", property: "", mutations: [] });
 
 const REL: Record<string, ProofRelation> = { spouse: "widow", son: "son", daughter: "daughter", mother: "mother", father: "father", brother: "brother", sister: "sister", grandson: "grandson", granddaughter: "granddaughter" };
 export const DECEASED_ID = "deceased";
@@ -74,6 +76,7 @@ export function caseChain(c: CaseState): Chain {
         kind: "inheritance", id: m.id, mutationNo: m.mutationNo || "—", deceasedId: DECEASED_ID,
         deathDate: v(m.eventDate, m.checked), entryDate: v(m.entryDate, m.checked),
         deceasedSex: sure(p.deceasedSex), religion: sure(p.religion), will: p.will === "" ? { value: null, confirmed: false } : { value: p.will === "yes", confirmed: true },
+        property: p.property ? { value: p.property, confirmed: true } : { value: null, confirmed: false },
         family,
         recorded: Object.entries(m.shares).filter(([, s]) => s.trim()).map(([personId, s]) => ({ personId, share: v(s.trim(), m.checked) })),
       };

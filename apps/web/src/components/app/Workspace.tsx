@@ -78,7 +78,7 @@ export function Workspace({ tab }: { tab: Tab }) {
         </nav>
       </aside>
 
-      <main className="p-4 pb-72 md:p-8 md:pb-72 lg:pb-48">
+      <main className="p-4 pb-48 sm:pb-72 md:p-8 md:pb-72 lg:pb-48">
         <div className="-mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden print:hidden" data-testid="phone-topbar">
           <AppLink dest={{ to: "/" }} className="flex items-center gap-2 font-display text-lg font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi

@@ -113,3 +113,42 @@ describe("the family's own case", () => {
     expect(r.steps[1]!.checks.find((x) => x.code === "seller_short")!.detail).toMatch(/Rohan Kumar transferred 1\/4 but held only 1\/6/);
   });
 });
+
+describe("audit cases (12 Dec)", () => {
+  const base = () => JSON.parse(JSON.stringify(PROOF_DEMOS[0]!.chain));
+  it("deterministic: the same input gives the identical result", () => {
+    const a = JSON.stringify(runProof(base())), b = JSON.stringify(runProof(base()));
+    expect(a).toBe(b);
+  });
+  it("incorrect fractions: shares written add to more than the owner held", () => {
+    const c = base(); c.entries[0].recorded = c.entries[0].recorded.map((r: any) => ({ ...r, share: { value: "1/3", confirmed: true } }));
+    const r = runProof(c); expect(r.outcome).toBe("inconsistent");
+    expect(r.steps[0]!.checks.find((x) => x.code === "not_conserved")!.detail).toMatch(/add up to 4\/3, but Ram Singh held 1/);
+  });
+  it("the starting record must add to exactly 1", () => {
+    const c = base(); c.start = [{ personId: "ram", share: "1/2" }, { personId: "kamla", share: "1/3" }];
+    expect(runProof(c).steps[0]!.checks.find((x) => x.code === "start_not_one")!.detail).toMatch(/add up to 5\/6, not 1/);
+  });
+  it("unsupported property type: ancestral (joint-family) land goes to an expert", () => {
+    const c = base(); c.entries[0].property = { value: "ancestral", confirmed: true };
+    const r = runProof(c); expect(r.outcome).toBe("expert_review");
+    expect(r.steps[0]!.checks.some((x) => x.code === "ancestral" && x.law === "HSA s.6(3)")).toBe(true);
+  });
+  it("'don't know' about the property type goes to an expert, not a guess", () => {
+    const c = base(); c.entries[0].property = { value: "unknown", confirmed: true };
+    expect(runProof(c).outcome).toBe("expert_review");
+  });
+  it("a family member we can't place in the Schedule (e.g. a son's widow typed as 'Other') goes to an expert", () => {
+    const c = base(); c.entries[0].family.push({ id: "x", name: "Sunita", relation: "other", alive: true });
+    const r = runProof(c); expect(r.outcome).toBe("expert_review");
+    expect(r.steps[0]!.checks.find((x) => x.code === "unplaced")!.detail).toMatch(/Sunita/);
+  });
+  it("Class II relatives (father, brother) get nothing while a Class I heir lives (s.9)", () => {
+    const c = base(); c.entries[0].family.push({ id: "f", name: "Father", relation: "father", alive: true }, { id: "b", name: "Brother", relation: "brother", alive: true });
+    expect(runProof(c).outcome).toBe("consistent");
+  });
+  it("missing information: no mutation at all is 'insufficient'", () => {
+    const c = base(); c.entries = []; expect(runProof(c).outcome).toBe("insufficient");
+  });
+  it.todo("area conservation across a partition (NOT IMPLEMENTED: mutations carry no area yet)");
+});

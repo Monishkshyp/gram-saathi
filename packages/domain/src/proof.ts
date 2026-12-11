@@ -64,6 +64,8 @@ export type InheritanceEntry = {
   deceasedSex: Val<"male" | "female">;
   religion: Val<"hindu" | "other">;
   will: Val<boolean>;
+  /** self-acquired (s.8 applies) or ancestral joint-family land (s.6(3) notional partition first) */
+  property: Val<"self" | "ancestral" | "unknown">;
   family: Member[];
   /** the shares the mutation actually wrote */
   recorded: { personId: string; share: Val<string> }[];
@@ -149,9 +151,10 @@ export function runProof(chain: Chain): ProofResult {
   const total = qSum([...hold.values()]);
   const snapshot = () => [...hold.entries()].filter(([, v]) => v.n !== 0n).map(([id, v]) => ({ name: nm(id), share: qFmt(v) }));
   const steps: StepResult[] = [];
+  const startCheck = qEq(total, q(1)) ? mk("start_sum", "ok", { total: qFmt(total) }) : mk("start_not_one", "fail", { total: qFmt(total) });
 
   for (const e of chain.entries) {
-    const checks: Check[] = [];
+    const checks: Check[] = steps.length === 0 ? [startCheck] : [];
     const shares: ShareRow[] = [];
     const before = snapshot();
     const need = (label: string, v: Val<unknown>, extra: Params = {}) => {
@@ -172,8 +175,12 @@ export function runProof(chain: Chain): ProofResult {
       const estate = hold.get(e.deceasedId) ?? q(0);
       dates("death", e.deathDate, e.entryDate);
       if (estate.n === 0n) checks.push(mk("no_holding", "fail", { name: nm(e.deceasedId), khewat: chain.khewat }));
-      const sexOk = need("sex", e.deceasedSex), relOk = need("religion", e.religion), willOk = need("will", e.will);
-      let modelled = sexOk && relOk && willOk;
+      const sexOk = need("sex", e.deceasedSex), relOk = need("religion", e.religion), willOk = need("will", e.will), propOk = need("property", e.property);
+      let modelled = sexOk && relOk && willOk && propOk;
+      if (propOk && e.property.value === "ancestral") { modelled = false; checks.push(mk("ancestral", "review", {}, "HSA s.6(3)")); }
+      if (propOk && e.property.value === "unknown") { modelled = false; checks.push(mk("property_unknown", "review", {}, "HSA s.6(3), s.8")); }
+      const unplaced = e.family.filter((m) => m.relation === "other");
+      if (unplaced.length) { modelled = false; checks.push(mk("unplaced", "review", { names: unplaced.map((m) => m.name).join(", ") }, "HSA Schedule, Class I")); }
       if (relOk && e.religion.value !== "hindu") { modelled = false; checks.push(mk("other_law", "review")); }
       if (willOk && e.will.value) { modelled = false; checks.push(mk("will", "review", {}, "HSA s.30")); }
       if (sexOk && e.deceasedSex.value === "female") { modelled = false; checks.push(mk("female", "review", {}, "HSA s.15")); }

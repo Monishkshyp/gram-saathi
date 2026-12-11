@@ -39,6 +39,9 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   await p.getByTestId('q-will-yes').click();
   ok(await p.getByTestId('case-outcome').getAttribute('data-outcome') === 'expert_review', 'a will sends it to an expert');
   await p.getByTestId('q-will-no').click();
+  await p.getByTestId('q-property-ancestral').click();
+  ok(await p.getByTestId('case-outcome').getAttribute('data-outcome') === 'expert_review' && /s\.6\(3\)/.test(await p.innerText('body')), 'ancestral (joint-family) land goes to an expert, citing s.6(3)');
+  await p.getByTestId('q-property-self').click();
   await p.getByTestId('add-mutation').click();
   const f = p.getByTestId('mutation-form').nth(1);
   await f.getByTestId('m-event').fill('2025-06-01'); await f.getByTestId('m-entry').fill('2025-06-20');

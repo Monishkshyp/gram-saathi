@@ -47,6 +47,6 @@ export function emptyCase(): CaseState {
     value: { circleRatePerUnit: 0, unit: "acre", comparables: [] },
     consents: {},
     checks: {},
-    proof: { deceasedSex: "", religion: "", will: "", mutations: [] },
+    proof: { deceasedSex: "", religion: "", will: "", property: "", mutations: [] },
   };
 }

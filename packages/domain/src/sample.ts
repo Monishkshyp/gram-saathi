@@ -30,7 +30,7 @@ export function sampleCase(): CaseState {
     { id: "h3", name: "Sia Kumar", relation: "Daughter", alive: true, away: true, docStatus: "missing", claimant: true },
   ];
   // Mutation M-008 as typed from the paper: Sia (who lives away) is not named. The record check flags it.
-  c.proof = { deceasedSex: "male", religion: "hindu", will: "no", mutations: [
+  c.proof = { deceasedSex: "male", religion: "hindu", will: "no", property: "self", mutations: [
     { id: "m-008", kind: "inheritance", mutationNo: "M-008", eventDate: "2025-01-04", entryDate: "2025-02-20", shares: { h1: "1/4", h2: "1/4", h3: "" }, fromId: "", toName: "", share: "", checked: true },
   ] };
   const now = new Date().toISOString();

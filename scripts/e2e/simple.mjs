@@ -18,11 +18,22 @@ ok(/आप क्या करना चाहते हैं/.test(await p.loc
 await p.getByRole('link', { name: /पहले देखें/ }).click(); await p.waitForSelector('[data-testid=phone-tabs]', { timeout: 20000 });
 ok(await p.getByTestId('phone-tabs').isVisible(), 'sample case opens with tabs at the bottom of the phone');
 ok(!(await p.locator('#settings-bar').isVisible()), 'state, language and log out are tucked behind the menu');
-ok(await p.getByTestId('saathi-guide').isVisible() && /अगला क़दम/.test(await p.getByTestId('guide-text').innerText()), 'the voice guide says the next step in Hindi');
-await p.getByTestId('guide-action').click(); await p.waitForSelector('[data-testid=scan-hero]');
-ok(/नमूना परिवार/.test(await p.getByTestId('guide-text').innerText()), 'its button opens the next screen and the guide explains that screen');
+ok(await p.getByTestId('saathi-guide-compact').isVisible() && !(await p.getByTestId('saathi-guide').isVisible()) && /अगला क़दम/.test(await p.getByTestId('guide-text-compact').innerText()), 'on a phone the voice guide is one folded row that says the next step in Hindi');
+{ const g = await p.getByTestId('saathi-guide-compact').boundingBox(), t = await p.getByTestId('phone-tabs').boundingBox();
+  ok(g.height <= 72 && g.y + g.height <= t.y + 1, `folded guide is short (${Math.round(g.height)}px) and sits above the tabs`); }
+await p.getByTestId('guide-action-compact').click(); await p.waitForSelector('[data-testid=scan-hero]');
+ok(/नमूना परिवार/.test(await p.getByTestId('guide-text-compact').innerText()), 'its button opens the next screen and the guide explains that screen');
+await p.getByTestId('guide-expand').click(); ok(await p.getByTestId('saathi-guide').isVisible() && /नमूना परिवार/.test(await p.getByTestId('guide-text').innerText()), 'tapping it opens the full guide');
+await p.getByTestId('guide-collapse').click(); ok(await p.getByTestId('saathi-guide-compact').isVisible(), 'and it folds again');
+await p.getByTestId('guide-expand').click();
 await p.getByTestId('guide-off').click(); ok(await p.getByTestId('guide-on').isVisible() && await p.getByTestId('ask-button').isVisible(), 'the guide can be hidden; the Ask button comes back');
-await p.getByTestId('guide-on').click(); ok(await p.getByTestId('saathi-guide').isVisible(), 'and turned on again');
+await p.getByTestId('guide-on').click(); ok(await p.getByTestId('saathi-guide-compact').isVisible(), 'and turned on again');
+for (const w of [320, 360, 414]) {
+  await p.setViewportSize({ width: w, height: 740 }); await p.waitForTimeout(150);
+  const g = await p.getByTestId('saathi-guide-compact').boundingBox();
+  ok(g.height <= 76 && g.width <= w && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${w}px: guide stays one short row (${Math.round(g.height)}px), no sideways scroll`);
+}
+await p.setViewportSize({ width: 390, height: 844 });
 await p.getByTestId('menu-toggle').click(); ok(await p.locator('#settings-bar').isVisible(), 'menu opens the settings');
 await p.getByTestId('menu-toggle').click();
 await p.getByTestId('phone-tabs').getByRole('button', { name: /और/ }).click(); ok(await p.getByTestId('more-sheet').isVisible(), '"More" shows the other screens');

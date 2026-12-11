@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Mic, MicOff, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, Mic, MicOff, Volume2, VolumeX, X } from "lucide-react";
 import type { Tab } from "@/components/nav";
 import { askSaathi } from "./ui";
 import { STEP } from "./journey";
@@ -48,6 +48,9 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
   const [gm, setGm] = useState<GuideMode>(() => readGuideMode());
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
+  /** phones only: the guide is folded to one short row until tapped */
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [tab]);
   const stopRef = useRef<(() => void) | null>(null);
   const L = (en: string, h: string) => (hi ? h : en);
   const go = useCallback((t: Tab) => { void navigate({ to: "/app", search: { tab: t } as never }); }, [navigate]);
@@ -120,7 +123,7 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
     const stop = listen(lang, command, () => setListening(false), () => setListening(false));
     if (stop) { stopRef.current = stop; setListening(true); setHeard(""); }
   };
-  const setMode = (m: GuideMode) => { setGm(m); writeGuideMode(m); if (m !== "on") stopSpeaking(); };
+  const setMode = (m: GuideMode) => { setGm(m); setOpen(false); writeGuideMode(m); if (m !== "on") stopSpeaking(); };
 
   if (gm === "off")
     return (
@@ -128,10 +131,30 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
         <Volume2 className="h-4 w-4" /> {L("Turn on the guide", "गाइड चालू करें")}
       </button>
     );
+  const micBtn = (compact: boolean) => voiceSupported() && (
+    <button onClick={mic} aria-pressed={listening} aria-label={compact ? (listening ? L("Stop listening", "सुनना बंद करें") : L("Speak", "बोलें")) : undefined}
+      className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border text-sm font-semibold", compact ? "w-11 justify-center" : "px-4", listening ? "border-[#d5ee8e] bg-[#d5ee8e]/15" : "border-white/30")} data-testid="guide-mic">
+      {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{!compact && (listening ? L("Listening…", "सुन रहा हूँ…") : L("Speak", "बोलें"))}
+    </button>
+  );
   return (
+    <>
+    {!open && (
+      <div role="region" aria-label={L("Saathi guide", "साथी गाइड")} aria-live="polite" data-testid="saathi-guide-compact"
+        className="fixed inset-x-2 bottom-[80px] z-30 flex items-center gap-2 rounded-2xl border border-primary/25 bg-[#173d2c] p-2 text-[#f7f4e8] shadow-soft sm:hidden print:hidden">
+        <button onClick={() => setOpen(true)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={false} aria-label={L("Open the guide", "गाइड खोलें")} data-testid="guide-expand">
+          <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#d5ee8e] font-display text-sm font-bold text-[#173d2c]", listening && "animate-pulse")} aria-hidden>स</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug" data-testid="guide-text-compact">{script.text}</span>
+          <ChevronUp className="h-4 w-4 shrink-0 text-[#cfe3cf]" aria-hidden />
+        </button>
+        {script.action && <button onClick={script.action.run} className="inline-flex h-11 max-w-[42%] shrink-0 items-center gap-1 rounded-full bg-[#d5ee8e] px-3 text-sm font-bold text-[#173d2c]" data-testid="guide-action-compact"><span className="truncate">{script.action.label}</span> <ArrowRight className="h-4 w-4 shrink-0" /></button>}
+        {micBtn(true)}
+      </div>
+    )}
     <div role="region" aria-label={L("Saathi guide", "साथी गाइड")} aria-live="polite" data-testid="saathi-guide"
-      className="fixed inset-x-3 bottom-[84px] z-30 rounded-3xl border border-primary/25 bg-[#173d2c] p-3 pr-11 text-[#f7f4e8] shadow-soft lg:inset-x-auto lg:bottom-6 lg:left-[284px] lg:w-[min(640px,calc(100vw-320px))] print:hidden">
+      className={cn(open ? "flex" : "hidden sm:flex", "fixed inset-x-3 bottom-[84px] z-30 flex-col rounded-3xl border border-primary/25 bg-[#173d2c] p-3 pr-11 text-[#f7f4e8] shadow-soft lg:inset-x-auto lg:bottom-6 lg:left-[284px] lg:w-[min(640px,calc(100vw-320px))] print:hidden")}>
       <div className="absolute right-2 top-2 flex flex-col gap-1">
+        <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10 sm:hidden" aria-label={L("Fold the guide", "गाइड छोटा करें")} data-testid="guide-collapse"><ChevronDown className="h-4 w-4" /></button>
         <button onClick={() => setMode("off")} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10" aria-label={L("Hide the guide", "गाइड छिपाएँ")} data-testid="guide-off"><X className="h-4 w-4" /></button>
         <button onClick={() => setMode(gm === "on" ? "quiet" : "on")} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10" aria-label={gm === "on" ? L("Stop speaking automatically", "अपने-आप बोलना बंद करें") : L("Speak automatically", "अपने-आप बोलें")}>{gm === "on" ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
       </div>
@@ -142,11 +165,12 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
           {heard && <p className="mt-1 text-xs text-[#cfe3cf]">{L("You said:", "आपने कहा:")} “{heard}”</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {script.action && <button onClick={script.action.run} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#d5ee8e] px-4 text-sm font-bold text-[#173d2c]" data-testid="guide-action">{script.action.label} <ArrowRight className="h-4 w-4" /></button>}
-            {voiceSupported() && <button onClick={mic} aria-pressed={listening} className={cn("inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold", listening ? "border-[#d5ee8e] bg-[#d5ee8e]/15" : "border-white/30")} data-testid="guide-mic">{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{listening ? L("Listening…", "सुन रहा हूँ…") : L("Speak", "बोलें")}</button>}
+            {micBtn(false)}
             <button onClick={() => say(script.text, lang)} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm font-semibold" aria-label={L("Hear again", "फिर से सुनें")}><Volume2 className="h-4 w-4" /><span className="hidden sm:inline">{L("Hear again", "फिर सुनें")}</span></button>
           </div>
         </div>
       </div>
     </div>
+    </>
   );
 }

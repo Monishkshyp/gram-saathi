@@ -42,7 +42,7 @@ export function CaseCheck() {
     );
   }
 
-  const Choice = <K extends "deceasedSex" | "religion" | "will">({ k, q, opts }: { k: K; q: string; opts: [CaseProof[K], string][] }) => (
+  const Choice = <K extends "deceasedSex" | "religion" | "will" | "property">({ k, q, opts }: { k: K; q: string; opts: [NonNullable<CaseProof[K]>, string][] }) => (
     <fieldset className="rounded-2xl bg-secondary/50 p-4">
       <legend className="sr-only">{q}</legend>
       <p className="text-base font-semibold">{q}</p>
@@ -58,12 +58,13 @@ export function CaseCheck() {
   return (
     <div className="mt-6 space-y-6" data-testid="case-check">
       <section className="rounded-[1.75rem] border border-border bg-card p-5 md:p-7">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{L("Step 1 · three questions", "क़दम 1 · तीन सवाल")}</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{L("Step 1 · four questions", "क़दम 1 · चार सवाल")}</p>
         <h2 className="mt-1 font-display text-2xl font-bold">{L(`About ${c.deceasedName}`, `${c.deceasedName} के बारे में`)}</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Choice k="deceasedSex" q={L("Man or woman?", "पुरुष या महिला?")} opts={[["male", L("Man", "पुरुष")], ["female", L("Woman", "महिला")]]} />
           <Choice k="religion" q={L("Hindu, Sikh, Jain or Buddhist?", "हिंदू, सिख, जैन या बौद्ध?")} opts={[["hindu", L("Yes", "हाँ")], ["other", L("No", "नहीं")]]} />
           <Choice k="will" q={L("Did they leave a will?", "क्या वसीयत थी?")} opts={[["no", L("No will", "नहीं")], ["yes", L("Yes, a will", "हाँ, थी")]]} />
+          <Choice k="property" q={L("Was this land bought or got by them, or is it ancestral family land?", "यह ज़मीन उन्होंने ख़ुद ख़रीदी/पाई थी, या पुश्तैनी (संयुक्त परिवार की) है?")} opts={[["self", L("Their own", "ख़ुद की")], ["ancestral", L("Ancestral", "पुश्तैनी")], ["unknown", L("Don't know", "पता नहीं")]]} />
         </div>
       </section>
 
