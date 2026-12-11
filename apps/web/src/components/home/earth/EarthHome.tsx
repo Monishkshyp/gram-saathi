@@ -97,7 +97,7 @@ export function EarthHome() {
       <canvas id="earth" ref={cv} aria-hidden="true" />
       <main>
         <nav className="nav" aria-label={hi ? "मुख्य" : "Main"}>
-          <a className="brand" href="#top" aria-label="Gram Saathi home"><svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="8" fill="#f2c41c" /><path d="M8 9h16v14H8zM8 16h16M16 9v14" fill="none" stroke="#1b1602" strokeWidth="2" /><rect x="16" y="16" width="8" height="7" fill="#1b1602" /></svg>Gram Saathi <span className="hi">ग्राम साथी</span></a>
+          <a className="brand" href="#top" aria-label="Gram Saathi home"><svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="16" fill="#1f5a3e" /><text x="16" y="22" textAnchor="middle" fontSize="17" fontWeight="700" fill="#f7f4e8" fontFamily="Mukta, sans-serif">स</text></svg>Gram Saathi <span className="hi">ग्राम साथी</span></a>
           <div className="links"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a></div>
           <div className="navr"><LanguageSelect /><AppLink dest={{ to: "/login" }} className="btn o">{t("login")}</AppLink></div>
         </nav>
@@ -123,9 +123,9 @@ export function EarthHome() {
             <h2>{c.iH}</h2>
             <p>{c.iP}</p>
             <ul className="key">
-              <li><i style={{ background: "#f2c41c" }} /><span><b>{c.k1}</b> {c.k1v}</span></li>
-              <li><i style={{ background: "rgba(242,196,28,.45)" }} /><span><b>{c.k2}</b> {c.k2v}</span></li>
-              <li><i style={{ border: "1.5px solid #f5ecd0" }} /><span><b>{c.k3}</b> {c.k3v}</span></li>
+              <li><i style={{ background: "#d5ee8e" }} /><span><b>{c.k1}</b> {c.k1v}</span></li>
+              <li><i style={{ background: "rgba(213,238,142,.45)" }} /><span><b>{c.k2}</b> {c.k2v}</span></li>
+              <li><i style={{ border: "1.5px solid #f7f4e8" }} /><span><b>{c.k3}</b> {c.k3v}</span></li>
             </ul>
             <p className="src">{c.src}</p>
           </div></div>

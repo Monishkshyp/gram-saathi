@@ -5,7 +5,7 @@ const base = process.env.BASE ?? 'http://localhost:3100';
 let failed = 0; const ok = (c, n, x = '') => { if (!c) failed++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`); };
 const png = path.join(os.tmpdir(), 'synthetic-jamabandi.png');
 fs.writeFileSync(png, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('synthetic jamabandi')]));
-const browser = await chromium.launch(); const _nc = browser.newContext.bind(browser); browser.newContext = async (o) => { const x = await _nc(o); await x.addInitScript(() => { try { if (!localStorage.getItem('gram-saathi-lang')) localStorage.setItem('gram-saathi-lang', 'en'); } catch {} }); return x; }; /* tests run in English; the first-visit language picker is checked separately */ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
+const browser = await chromium.launch(); const _nc = browser.newContext.bind(browser); browser.newContext = async (o) => { const x = await _nc(o); await x.addInitScript(() => { try { if (!localStorage.getItem('gram-saathi-lang')) localStorage.setItem('gram-saathi-lang', 'en'); if (!localStorage.getItem('gram-saathi-guide')) localStorage.setItem('gram-saathi-guide', 'off'); } catch {} }); return x; }; /* tests run in English; the first-visit language picker is checked separately */ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
 const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errors.push(m.text()); });
 if (process.env.DEBUG_CONSOLE) { page.on('console', m => console.log('C:', m.text().slice(0, 300))); page.on('response', r => { if (/assets\/pdf/.test(r.url())) console.log('R', r.status(), r.headers()['content-type'], r.url()); }); }
 const csp = []; page.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 160)); });
@@ -27,7 +27,7 @@ const cases = (await api('GET', '/api/cases')).data.cases; ok(cases.length === 1
 // --- Scan screen: AI blocked until consent; upload only after
 await page.getByRole('link', { name: /^scan/i }).first().click();
 await page.waitForSelector('text=/Before you use the AI/i'); ok(true, 'AI notice shown before first use; names the provider');
-ok(await page.getByRole('button', { name: /choose file/i }).isDisabled(), 'upload/read disabled until consent');
+ok(await page.getByRole('button', { name: /choose photo or pdf/i }).isDisabled(), 'upload/read disabled until consent');
 const noConsent = await api('POST', `/api/cases/${cid}/documents/00000000-0000-4000-8000-000000000000/extract`, {}); ok([403, 404].includes(noConsent.status), 'server also refuses extraction without consent', String(noConsent.status));
 await page.getByRole('button', { name: /i agree/i }).click(); await page.waitForFunction(() => !document.body.innerText.includes('Before you use the AI'));
 ok((await api('GET', '/api/consents/ai')).data.granted === true, 'consent recorded on the server');
@@ -59,7 +59,7 @@ await page.getByRole('button', { name: 'Close' }).first().click(); await page.wa
 // --- Document Rescue: runs on-device, then hands the improved photo to the normal scan pipeline
 const realPng = fs.readFileSync('test-fixtures/synthetic/02_jamabandi_photo.png');
 await page.getByRole('link', { name: /^scan/i }).first().click();
-await page.getByRole('button', { name: /photo check/i }).click(); await page.waitForSelector('[role=dialog][aria-label="Document Rescue"]'); ok(true, 'Document Rescue opens from the Scan screen');
+await page.getByRole('button', { name: /photo unclear/i }).click(); await page.waitForSelector('[role=dialog][aria-label="Document Rescue"]'); ok(true, 'Document Rescue opens from the Scan screen');
 const netBefore = []; page.on('request', r => { if (/\/api\//.test(r.url())) netBefore.push(r.url()); });
 await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng });
 await page.waitForSelector('[role=dialog] canvas'); await page.waitForSelector('text=/\\/100/'); ok(true, 'quality score and enhanced preview shown');
@@ -68,7 +68,7 @@ const lum = () => page.evaluate(() => { const c = document.querySelector('[role=
 const before = await lum(); await page.locator('[role=dialog] input[type=range]').first().fill('40'); await page.waitForTimeout(300); const after = await lum(); ok(after > before + 5, 'brightness slider really changes the preview pixels', `${before.toFixed(1)} -> ${after.toFixed(1)}`);
 await page.getByRole('button', { name: /auto-improve/i }).click(); await page.getByRole('button', { name: /^reset$/i }).click();
 await page.locator('[role=dialog][aria-label="Document Rescue"]').getByRole('button', { name: 'Close' }).click(); await page.waitForFunction(() => !document.querySelector('[role=dialog][aria-label="Document Rescue"]')); ok(true, 'closing Rescue discards the photo without uploading');
-await page.getByRole('button', { name: /photo check/i }).click(); await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng }); await page.waitForSelector('[role=dialog] canvas');
+await page.getByRole('button', { name: /photo unclear/i }).click(); await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng }); await page.waitForSelector('[role=dialog] canvas');
 await page.getByRole('button', { name: /scan this version/i }).click();
 await page.waitForSelector('text=/Check what the AI read/i'); ok(true, '"Scan this version" sends the enhanced image through the normal upload + extraction');
 const rdocs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(rdocs.length === 2, 'enhanced photo stored as a second document', String(rdocs.length));

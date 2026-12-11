@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { AddPersonWizard } from "./AddPersonWizard";
 import { useCase } from "@/lib/case/store";
@@ -16,6 +16,7 @@ export function FamilyModule() {
   const { c, update } = useCase();
   const L = useL();
   const [wizard, setWizard] = useState(false);
+  useEffect(() => { const open = () => setWizard(true); window.addEventListener("saathi:add-person", open); return () => window.removeEventListener("saathi:add-person", open); }, []);
   const setHeir = (id: string, patch: Partial<Heir>) => update((d) => ({ ...d, heirs: d.heirs.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
   const children = c.heirs.filter((h) => /^(son|daughter)$/i.test(h.relation));
   const living = c.heirs.filter((h) => h.alive);
@@ -54,7 +55,7 @@ export function FamilyModule() {
       {wizard ? (
         <AddPersonWizard onAdd={(h) => update((d) => ({ ...d, heirs: [...d.heirs, h] }))} onClose={() => setWizard(false)} />
       ) : (
-        <button onClick={() => setWizard(true)} data-testid="add-person-start" className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-primary px-6 text-lg font-semibold text-primary-foreground">
+        <button onClick={() => setWizard(true)} data-testid="add-person-start" data-guide="add-person" className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-primary px-6 text-lg font-semibold text-primary-foreground">
           <UserPlus className="h-6 w-6" /> {L("Add a family member, one question at a time", "परिवार का सदस्य जोड़ें, एक-एक सवाल में")}
         </button>
       )}

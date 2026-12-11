@@ -18,6 +18,11 @@ ok(/आप क्या करना चाहते हैं/.test(await p.loc
 await p.getByRole('link', { name: /पहले देखें/ }).click(); await p.waitForSelector('[data-testid=phone-tabs]', { timeout: 20000 });
 ok(await p.getByTestId('phone-tabs').isVisible(), 'sample case opens with tabs at the bottom of the phone');
 ok(!(await p.locator('#settings-bar').isVisible()), 'state, language and log out are tucked behind the menu');
+ok(await p.getByTestId('saathi-guide').isVisible() && /अगला क़दम/.test(await p.getByTestId('guide-text').innerText()), 'the voice guide says the next step in Hindi');
+await p.getByTestId('guide-action').click(); await p.waitForSelector('[data-testid=scan-hero]');
+ok(/नमूना परिवार/.test(await p.getByTestId('guide-text').innerText()), 'its button opens the next screen and the guide explains that screen');
+await p.getByTestId('guide-off').click(); ok(await p.getByTestId('guide-on').isVisible() && await p.getByTestId('ask-button').isVisible(), 'the guide can be hidden; the Ask button comes back');
+await p.getByTestId('guide-on').click(); ok(await p.getByTestId('saathi-guide').isVisible(), 'and turned on again');
 await p.getByTestId('menu-toggle').click(); ok(await p.locator('#settings-bar').isVisible(), 'menu opens the settings');
 await p.getByTestId('menu-toggle').click();
 await p.getByTestId('phone-tabs').getByRole('button', { name: /और/ }).click(); ok(await p.getByTestId('more-sheet').isVisible(), '"More" shows the other screens');

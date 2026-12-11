@@ -6,7 +6,7 @@ uniform vec3 gPos,gR,gU,gF,uSun,pPos,pR,pU,pF;
 uniform sampler2D tDay,tNight,tWater,tCloud,tOv;
 out vec4 o;
 const float PI=3.14159265,RE=6371.;
-const vec3 MUS=vec3(.95,.76,.12),ATM=vec3(.33,.57,1.);
+const vec3 MUS=vec3(.80,.92,.50),ATM=vec3(.33,.57,1.);
 float h(vec2 p){p=fract(p*vec2(233.34,851.73));p+=dot(p,p+23.45);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+11.7;a*=.5;}return s;}

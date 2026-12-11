@@ -1,15 +1,15 @@
 /* Homepage (Earth to farmland). Scoped under .eh so it never leaks into the app. */
-.eh{color-scheme:dark;--bg:#04060b;--panel:#0b101c;--ink:#f3f4f8;--muted:#c0c6d4;--dim:#8f97aa;--line:rgba(200,210,235,.16);--mustard:#f2c41c;--m-ink:#1b1602;--red:#ff7262;--green:#7fdc9c;--hi:var(--font-deva)}
+.eh{color-scheme:dark;--bg:#04060b;--panel:#0f2a1f;--ink:#f7f4e8;--muted:#cfdccf;--dim:#9fb3a3;--line:rgba(213,238,142,.18);--mustard:#d5ee8e;--m-ink:#173d2c;--red:#ff7262;--green:#7fdc9c;--hi:var(--font-deva)}
 .eh *{box-sizing:border-box;min-width:0}
 .eh{scroll-padding-top:72px}
 .eh{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
-.eh h1,.eh h2,.eh h3{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+.eh h1,.eh h2,.eh h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;line-height:1.06;margin:0;text-wrap:balance}
 .eh .hi{font-family:var(--hi);font-weight:500}
 .eh .wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px);width:100%}
 .eh .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid transparent;color:inherit;transition:background .2s,border-color .2s}
 .eh .btn:focus-visible,.eh a:focus-visible{outline:3px solid var(--mustard);outline-offset:3px}
 .eh .btn.p{background:var(--mustard);color:var(--m-ink)}
-.eh .btn.p:hover{background:#ffd43a}
+.eh .btn.p:hover{background:#e3f6a8}
 .eh .btn.o{background:rgba(4,6,11,.7);border-color:rgba(210,218,240,.36)}
 .eh .btn.o:hover{border-color:var(--ink)}
 .eh .btn svg{width:18px;height:18px}
@@ -26,7 +26,7 @@
 .eh .links a:hover{color:var(--ink)}
 .eh .nav .btn{min-height:42px;padding:0 18px;font-size:15px}
 .eh .hero{position:relative;min-height:100svh;display:flex;align-items:center;margin-top:-70px;padding:90px 0 40px;background:linear-gradient(90deg,rgba(4,6,11,.85) 0%,rgba(4,6,11,.45) 38%,rgba(4,6,11,0) 58%)}
-.eh .hero h1{font-size:clamp(40px,5.8vw,78px);max-width:11ch}
+.eh .hero h1{font-size:clamp(40px,5vw,68px);font-weight:600;line-height:1.04;letter-spacing:-.015em;max-width:12ch}
 .eh .hero .tag{font-family:var(--hi);font-weight:700;font-size:clamp(19px,2.1vw,24px);color:var(--mustard);margin:18px 0 0}
 .eh .hero .sub{font-size:clamp(17px,1.6vw,19px);color:var(--muted);max-width:31em;margin:14px 0 0}
 .eh .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
