@@ -1,4 +1,4 @@
-import { SahayakDoodle } from "./SahayakDoodle";
+import { AskButton } from "./AskButton";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Briefcase, MessageSquarePlus, Mic, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { useCase } from "@/lib/case/store";
@@ -195,7 +195,7 @@ export function AskSaathi() {
 
   return (
     <>
-      <SahayakDoodle open={open} onOpen={() => setOpen(true)} />
+      <AskButton open={open} onOpen={() => setOpen(true)} />
 
       {open && (
         <div className="fixed bottom-20 right-3 z-50 flex h-[min(780px,calc(100svh-6rem))] w-[min(560px,calc(100vw-1.5rem))] animate-rise flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft sm:bottom-24 sm:right-5">

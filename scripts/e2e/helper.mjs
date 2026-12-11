@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; const { chromium } = createRequire(
 const base = process.env.BASE ?? 'http://localhost:3100';
 const shots = process.env.SHOTS; // optional folder for screenshots
 let failed = 0; const ok = (c, n, x = '') => { if (!c) failed++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`); };
-const browser = await chromium.launch();
+const browser = await chromium.launch(); const _nc = browser.newContext.bind(browser); browser.newContext = async (o) => { const x = await _nc(o); await x.addInitScript(() => { try { if (!localStorage.getItem('gram-saathi-lang')) localStorage.setItem('gram-saathi-lang', 'en'); } catch {} }); return x; }; /* tests run in English; the first-visit language picker is checked separately */
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
 const errors = []; page.on('pageerror', e => errors.push(String(e)));
 const api = (m, u, b) => page.evaluate(async ([m, u, b]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); const r = await fetch(u, { method: m, headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(t) }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, data: await r.json().catch(() => null) }; }, [m, u, b]);

@@ -146,7 +146,16 @@ export function ScanModule() {
             <Upload className="h-8 w-8 text-primary" />
             <p className="mt-3 font-display text-lg font-semibold">{L(`Your ${st.recordName}, deed or certificate`, `आपका ${st.recordName}, रजिस्ट्री या प्रमाणपत्र`)}</p>
             <p className="mt-1 text-sm text-muted-foreground">{mode === "guest" ? L("Sign in to read documents with AI. The sample case cannot upload.", "AI से पढ़ने के लिए साइन इन करें।") : ai.granted === false ? L("Agree to the AI notice (right) to enable reading.", "पढ़ने के लिए AI सहमति दें।") : L("Photo or PDF, up to 10 MB. Drag it here or choose below.", "फ़ोटो या PDF, 10 MB तक।")}</p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <div className="mt-5 grid w-full gap-2 sm:hidden" data-testid="scan-phone-actions">
+              <Btn disabled={!canScan} onClick={() => camRef.current?.click()} className="h-14 w-full text-base">
+                <Camera className="h-5 w-5" /> {L("Take a photo of the paper", "काग़ज़ की फ़ोटो लें")}
+              </Btn>
+              <Btn variant="outline" disabled={!canScan} onClick={() => fileRef.current?.click()} className="h-12 w-full">
+                <Upload className="h-4 w-4" /> {L("Choose a file or PDF", "फ़ाइल या PDF चुनें")}
+              </Btn>
+              <button type="button" onClick={() => setRescue(true)} className="mt-1 text-sm font-semibold text-primary underline underline-offset-4">{L("Photo unclear? Check and fix it", "फ़ोटो साफ़ नहीं? जाँचें और सुधारें")}</button>
+            </div>
+            <div className="mt-5 hidden flex-wrap justify-center gap-2 sm:flex">
               <Btn disabled={!canScan} onClick={() => fileRef.current?.click()}>
                 <Upload className="h-4 w-4" /> {L("Choose file", "फ़ाइल चुनें")}
               </Btn>

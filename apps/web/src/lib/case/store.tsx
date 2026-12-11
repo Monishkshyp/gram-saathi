@@ -41,6 +41,8 @@ type Store = {
   setAiConsent: (granted: boolean) => Promise<void>;
   lang: Lang;
   setLang: (l: Lang) => void;
+  /** False until the person has picked a language once (first visit shows the big picker). Null while loading. */
+  langChosen: boolean | null;
   t: (k: DictKey) => string;
   /** Saathi Mitra (helper mode): null until known; guests never have it. */
   helper: { enabled: boolean; org: string; noticeVersion: string } | null;
@@ -89,7 +91,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const [c, setC] = useState<CaseState>(emptyCase);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("hi");
+  const [langChosen, setLangChosen] = useState<boolean | null>(null);
   const [bootError, setBootError] = useState(false);
   const [bootTry, setBootTry] = useState(0);
 
@@ -110,12 +113,14 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     try {
       const l = localStorage.getItem(LANG_KEY);
       if (isLang(l)) setLangState(l);
+      setLangChosen(isLang(l));
     } catch {
-      /* storage may be unavailable */
+      setLangChosen(true); // storage unavailable: never block the page on the picker
     }
   }, []);
   const setLang = (l: Lang) => {
     setLangState(l);
+    setLangChosen(true);
     try {
       localStorage.setItem(LANG_KEY, l);
     } catch {
@@ -424,8 +429,8 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k), helper, setHelper }),
-    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, helper, setHelper],
+    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, langChosen, t: (k) => translate(lang, k), helper, setHelper }),
+    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, langChosen, helper, setHelper],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

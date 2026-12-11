@@ -14,7 +14,7 @@ import { Toaster } from "sonner";
 import { CaseProvider } from "@/lib/case/store";
 import { MODULES } from "@/lib/case/progress";
 import type { Tab } from "@/components/nav";
-import { Home } from "@/components/home/Home";
+import { EarthHome } from "@/components/home/earth/EarthHome";
 import { Privacy } from "@/components/site/Privacy";
 import { AccountDeleted } from "@/components/site/AccountDeleted";
 import { AuthResult } from "@/components/auth/AuthResult";
@@ -23,6 +23,7 @@ import { Workspace } from "@/components/app/Workspace";
 import { FamiliesPage } from "@/components/helper/FamiliesPage";
 import { AskSaathi } from "@/components/site/AskSaathi";
 import { ConnectionBanner } from "@/components/site/ConnectionBanner";
+import { LanguageGate } from "@/components/shared/LanguageGate";
 import "@/styles.css";
 
 const queryClient = new QueryClient({
@@ -39,6 +40,7 @@ function AppShell() {
         <Outlet />
         <AskSaathi />
         <Toaster position="bottom-right" richColors />
+        <LanguageGate />
       </CaseProvider>
     </QueryClientProvider>
   );
@@ -49,7 +51,7 @@ const rootRoute = createRootRoute({ component: AppShell });
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: Home,
+  component: EarthHome,
 });
 
 const validTabs = ["overview", ...MODULES] as Tab[];
