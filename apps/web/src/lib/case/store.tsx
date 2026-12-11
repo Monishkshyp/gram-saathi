@@ -21,7 +21,8 @@ type Store = {
   caseId: string | null;
   cases: { id: string; name: string }[];
   switchCase: (id: string) => Promise<void>;
-  createCase: (name: string, jurisdiction: string) => Promise<void>;
+  /** Creates a case, switches to it and resolves to its id. */
+  createCase: (name: string, jurisdiction: string) => Promise<string>;
   deleteCase: (id: string) => Promise<void>;
   c: CaseState;
   update: (fn: (draft: CaseState) => CaseState) => void;
@@ -40,7 +41,12 @@ type Store = {
   setAiConsent: (granted: boolean) => Promise<void>;
   lang: Lang;
   setLang: (l: Lang) => void;
+  /** False until the person has picked a language once (first visit shows the big picker). Null while loading. */
+  langChosen: boolean | null;
   t: (k: DictKey) => string;
+  /** Saathi Mitra (helper mode): null until known; guests never have it. */
+  helper: { enabled: boolean; org: string; noticeVersion: string } | null;
+  setHelper: (enabled: boolean, org?: string) => Promise<void>;
 };
 
 const LANG_KEY = "gram-saathi-lang"; // a UI preference only; no case data ever touches browser storage
@@ -80,11 +86,13 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
+  const [helper, setHelperState] = useState<Store["helper"]>(null);
   const [cases, setCases] = useState<{ id: string; name: string }[]>([]);
   const [c, setC] = useState<CaseState>(emptyCase);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [ai, setAi] = useState<AiConsent>({ granted: null, noticeVersion: "", provider: "" });
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("hi");
+  const [langChosen, setLangChosen] = useState<boolean | null>(null);
   const [bootError, setBootError] = useState(false);
   const [bootTry, setBootTry] = useState(0);
 
@@ -105,12 +113,14 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     try {
       const l = localStorage.getItem(LANG_KEY);
       if (isLang(l)) setLangState(l);
+      setLangChosen(isLang(l));
     } catch {
-      /* storage may be unavailable */
+      setLangChosen(true); // storage unavailable: never block the page on the picker
     }
   }, []);
   const setLang = (l: Lang) => {
     setLangState(l);
+    setLangChosen(true);
     try {
       localStorage.setItem(LANG_KEY, l);
     } catch {
@@ -152,6 +162,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
       setUser({ name: me.profile?.full_name || me.email.split("@")[0] || "Friend", contact: me.email, method: "email" });
       setMode("account");
       void loadAi();
+      void api<NonNullable<Store["helper"]>>("GET", "/api/helper").then(setHelperState, () => setHelperState(null));
     },
     [adopt, loadAi],
   );
@@ -165,6 +176,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setCases([]);
     setUser(null);
     setAi({ granted: null, noticeVersion: "", provider: "" });
+    setHelperState(null);
     setSaveState("idle");
     setMode("anon");
   }, []);
@@ -397,6 +409,7 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     setCases((x) => [{ id: made.id, name: made.name }, ...x]);
     adopt(await loadCase(made.id), made.id);
     setSaveState("idle");
+    return made.id;
   }, [adopt, settle]);
 
   const deleteCase = useCallback(async (id: string) => {
@@ -411,9 +424,13 @@ export function CaseProvider({ children }: { children: ReactNode }) {
     if (id === caseRef.current) adopt(await loadCase(rest[0]!.id), rest[0]!.id);
   }, [adopt, settle, cases]);
 
+  const setHelper = useCallback(async (enabled: boolean, org?: string) => {
+    setHelperState(await api<NonNullable<Store["helper"]>>("PUT", "/api/helper", { enabled, ...(org !== undefined ? { org } : {}) }));
+  }, []);
+
   const value = useMemo<Store>(
-    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, t: (k) => translate(lang, k) }),
-    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang],
+    () => ({ ready: mode !== "loading", bootError, retryBoot: () => setBootTry((n) => n + 1), mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, retrySave: () => { saveTries.current = 0; flush(); }, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, setLang, langChosen, t: (k) => translate(lang, k), helper, setHelper }),
+    [bootError, mode, user, caseId, cases, switchCase, createCase, deleteCase, c, update, saveState, flush, startGuest, login, signup, signOut, deleteAccount, refreshDocs, reloadLand, ai, setAiConsent, lang, langChosen, helper, setHelper],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

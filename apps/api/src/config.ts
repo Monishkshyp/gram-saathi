@@ -41,6 +41,8 @@ export interface Config {
   retentionAiUsageDays: number;
   retentionIntervalHours: number;
   aiScanDailyLimit: number;
+  /** WhatsApp Cloud API bot. Set only when all of WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN are present. */
+  whatsapp?: { token: string; phoneNumberId: string; appSecret: string; verifyToken: string; graphVersion: string };
 }
 
 function int(name: string, fallback: number, min: number, max: number): number {
@@ -91,6 +93,15 @@ export function loadConfig(over: Partial<Config> = {}): Config {
   if (aiProvider !== 'none' && !aiApiKey) throw new Error(`${aiKeyName} is required when AI_PROVIDER=${aiProvider}`);
   if (aiProvider === 'openai' && !aiModel) throw new Error('OPENAI_MODEL is required when AI_PROVIDER=openai');
 
+  const waVars = ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'] as const;
+  const waSet = waVars.filter(n => process.env[n]);
+  if (waSet.length && waSet.length < waVars.length) throw new Error(`WhatsApp bot is partly configured: also set ${waVars.filter(n => !process.env[n]).join(', ')}`);
+  if (waSet.length && (process.env.WHATSAPP_VERIFY_TOKEN ?? '').length < 16) throw new Error('WHATSAPP_VERIFY_TOKEN must be at least 16 characters');
+  const whatsapp = waSet.length ? {
+    token: process.env.WHATSAPP_TOKEN!, phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID!, appSecret: process.env.WHATSAPP_APP_SECRET!,
+    verifyToken: process.env.WHATSAPP_VERIFY_TOKEN!, graphVersion: process.env.WHATSAPP_GRAPH_VERSION || 'v23.0',
+  } : undefined;
+
   const webDist = path.join(ROOT, 'apps/web/dist');
   return {
     env, port, host: process.env.HOST ?? '0.0.0.0', databaseUrl,
@@ -106,6 +117,7 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     aiGlobalChatDailyLimit: int('AI_GLOBAL_CHAT_DAILY_LIMIT', 500, 1, 100000), aiGlobalScanDailyLimit: int('AI_GLOBAL_SCAN_DAILY_LIMIT', 100, 1, 100000),
     retentionAuditDays: int('RETENTION_AUDIT_DAYS', 400, 30, 3650), retentionAiUsageDays: int('RETENTION_AI_USAGE_DAYS', 180, 30, 3650), retentionIntervalHours: int('RETENTION_INTERVAL_HOURS', 6, 0, 168),
     allowPrivilegedDbRole: !prod && process.env.ALLOW_PRIVILEGED_DB_ROLE !== 'false',
+    whatsapp,
     ...over,
   };
 }

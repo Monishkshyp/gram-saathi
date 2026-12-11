@@ -5,7 +5,7 @@ const base = process.env.BASE ?? 'http://localhost:3100';
 let failed = 0; const ok = (c, n, x = '') => { if (!c) failed++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`); };
 const png = path.join(os.tmpdir(), 'synthetic-jamabandi.png');
 fs.writeFileSync(png, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('synthetic jamabandi')]));
-const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
+const browser = await chromium.launch(); const _nc = browser.newContext.bind(browser); browser.newContext = async (o) => { const x = await _nc(o); await x.addInitScript(() => { try { if (!localStorage.getItem('gram-saathi-lang')) localStorage.setItem('gram-saathi-lang', 'en'); } catch {} }); return x; }; /* tests run in English; the first-visit language picker is checked separately */ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
 const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errors.push(m.text()); });
 if (process.env.DEBUG_CONSOLE) { page.on('console', m => console.log('C:', m.text().slice(0, 300))); page.on('response', r => { if (/assets\/pdf/.test(r.url())) console.log('R', r.status(), r.headers()['content-type'], r.url()); }); }
 const csp = []; page.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 160)); });
@@ -91,7 +91,7 @@ await page.getByRole('button', { name: /show all fields/i }).click(); ok(await r
 await page.waitForSelector('[data-testid=pdf-preview][data-status=error]', { timeout: 20000 }); await page.waitForTimeout(1500); ok(await page.getByRole('link', { name: /open it in a new tab/i }).isVisible(), 'unreadable PDF shows an error and an open-in-new-tab link (never a silent blank)');
 const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
 // --- Multi-case switching: separate records per case; deleting removes only the chosen one
-await page.getByRole('link', { name: /^overview/i }).first().click();
+await page.getByRole('link', { name: /^(my next step|overview)/i }).first().click();
 await page.getByRole('button', { name: /new case/i }).click(); await page.getByLabel('Case name').fill('Second plot'); await page.getByLabel('State', { exact: true }).selectOption('UP'); await page.getByRole('button', { name: /^create$/i }).click();
 await page.waitForFunction(() => document.querySelector('#case-select')?.selectedOptions[0]?.textContent === 'Second plot'); ok(true, 'new case is created and becomes the active case');
 const list2 = (await api('GET', '/api/cases')).data.cases; ok(list2.length === 2, 'server now has two cases', String(list2.length));
@@ -230,6 +230,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await p5.unroute('**/api/me');
   // 2) an edit made while the connection drops is kept and saved automatically
   let patches = 0; await p5.route(/\/api\/cases\/[0-9a-f-]+$/, r => { if (r.request().method() !== 'PATCH') return r.continue(); patches++; return patches <= 2 ? r.abort('connectionfailed') : r.continue(); });
+  if (await p5.getByTestId('menu-toggle').isVisible()) await p5.getByTestId('menu-toggle').click(); /* phone: state and language live behind the menu */
   const stSel = p5.locator('select[aria-label]:has(option[value="UP"])').first(); await stSel.selectOption('UP');
   await p5.waitForSelector('[data-testid=connection-waking]', { timeout: 10000 }); ok(true, 'notice shown while the save cannot reach the server');
   ok((await stSel.inputValue()) === 'UP', 'the edit stays on screen while offline');
@@ -250,6 +251,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   const sig = (await links()).find(l => l.email === email && l.type === 'signup');
   await p4.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p4.waitForSelector('[data-testid=auth-verified]');
   await p4.getByRole('button', { name: /continue to my case/i }).click(); await p4.waitForSelector('text=/^Overview$/');
+  if (await p4.getByTestId('menu-toggle').isVisible()) await p4.getByTestId('menu-toggle').click();
   await p4.getByTestId('account-toggle').click(); await p4.getByTestId('delete-account-open').click(); await p4.waitForSelector('[data-testid=delete-account-form]');
   const del = p4.getByRole('button', { name: /delete my account permanently/i });
   ok(await del.isDisabled(), 'delete button is disabled until password and DELETE are entered');

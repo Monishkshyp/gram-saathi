@@ -1,3 +1,4 @@
+import { requireFamilyConsent } from '../helper/routes.ts';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from 'typebox';
 import type { Config } from '../../config.ts';
@@ -62,6 +63,7 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
       if (!doc) throw notFound();
       if (!(await q.query('select 1 from public.cases where id=$1 and owner_id=$2', [req.params.id, uid])).rows[0]) throw notFound();
       if (!(await hasConsent(q, uid))) throw forbidden('Please agree to the AI notice before scanning a document.', 'consent_required');
+      await requireFamilyConsent(q, uid, req.params.id);
       if (doc.status === 'processing') {
         const fresh = (await q.query("select 1 from public.document_extractions where document_id=$1 and status='processing' and created_at > now() - interval '5 minutes'", [req.params.did])).rows[0];
         if (fresh) throw conflict('This document is already being read.', 'already_processing');
