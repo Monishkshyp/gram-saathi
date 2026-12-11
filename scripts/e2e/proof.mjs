@@ -21,6 +21,14 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   ok(errors.length === 0, 'no page errors');
   await ctx.close();
 }
+// --- not signed in: opening the sample link directly stays on the sample
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => { localStorage.setItem('gram-saathi-lang', 'en'); localStorage.setItem('gram-saathi-guide', 'off'); });
+  const p = await ctx.newPage(); await p.goto(base + '/login?guest=1'); await p.waitForSelector('[data-testid=proof-card]', { timeout: 20000 }); await p.waitForTimeout(2500);
+  ok(await p.getByTestId('proof-card').isVisible() && /Guest \(sample data\)/.test(await p.innerText('body')), 'not signed in + direct sample link: stays on the sample case');
+  await ctx.close();
+}
 // --- the family's own case (guest sample): typed mutation, three questions, honest result
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

@@ -56,6 +56,10 @@ await page.waitForSelector('text=/And who files it\\?/', { timeout: 10000 }); ok
 const afterReloadLand = await page.evaluate(() => document.body.innerText.includes('Overview')); ok(afterReloadLand, 'case reloads from the server after refresh');
 ok(!(await page.evaluate(() => JSON.stringify(Object.entries(localStorage)))).match(/Rohan|Demo Nagar|mutation/i), 'no case or chat data in browser storage');
 await page.getByRole('button', { name: 'Close' }).first().click(); await page.waitForTimeout(300); // close the Sahayak panel
+// a signed-in person who opens the sample link directly stays in the sample (the sign-in check finishing later must not switch them back)
+await page.goto(base + '/login?guest=1'); await page.waitForSelector('text=/Guest \\(sample data\\)/'); await page.waitForTimeout(2500);
+ok(await page.locator('text=/Guest \\(sample data\\)/').first().isVisible(), 'signed in + direct sample link: stays on the sample case');
+await page.goto(base + '/app?tab=overview'); await page.waitForSelector('text=/^Overview$/'); ok(!(await page.locator('text=/Guest \\(sample data\\)/').count()), 'reload returns to their own account (sign-in untouched)');
 // --- Document Rescue: runs on-device, then hands the improved photo to the normal scan pipeline
 const realPng = fs.readFileSync('test-fixtures/synthetic/02_jamabandi_photo.png');
 await page.getByRole('link', { name: /^scan/i }).first().click();
