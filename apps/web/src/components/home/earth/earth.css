@@ -132,7 +132,7 @@
 .eh .foot nav a{color:var(--muted);text-decoration:none}
 .eh .foot nav a:hover{color:var(--ink)}
 .eh .foot small{width:100%;color:var(--dim);font-size:13px;line-height:1.6}
-.eh .foot small a{color:var(--muted)}
+.eh .foot small a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 @media(max-width:760px){.eh .cta{grid-template-columns:1fr}
 .eh .cta .btn{min-width:0}}
 
