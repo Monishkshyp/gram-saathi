@@ -41,7 +41,7 @@ export function createPhotoGround(layer:HTMLDivElement,slot:HTMLDivElement,canva
     // against black creates a dark dip halfway through a source-over crossfade.
     canvas.style.opacity="1";
     if(opacity<=.001)return;
-    const w=innerWidth,h=innerHeight,r=slot.getBoundingClientRect();
+    const w=layer.clientWidth,h=layer.clientHeight,r=slot.getBoundingClientRect();
     const stick=slot.closest<HTMLElement>(".stick");
     // Frame to the sticky scene's final position even while it is still entering.
     // Otherwise the photo starts below the viewport, then slides behind the cards.

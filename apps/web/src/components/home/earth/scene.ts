@@ -16,12 +16,12 @@ function keys(c:number){let i=0;while(i<GK.length-2&&c>GK[i+1]![0]!)i++;const a=
 function surf(lat:number,lon:number):V3{const a=lat*D2R,b=lon*D2R;return [Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)];}
 function camera(k:number[],asp:number,narrow:boolean){
   const [,lat,lon,baseAlt,tilt,ox0,oy0]=k as [number,number,number,number,number,number,number];
-  const alt=narrow?baseAlt*(1+.94*ss(9000,16000,baseAlt)):baseAlt;
+  const alt=narrow?baseAlt*(1+1.65*ss(9000,16000,baseAlt)):baseAlt;
   const N=surf(lat,lon),a=lat*D2R,b=lon*D2R,Nth:V3=[-Math.sin(a)*Math.sin(b),Math.cos(a),-Math.sin(a)*Math.cos(b)];
   const T=mul(N,RE),tl=tilt*D2R,L=alt/Math.max(.2,Math.cos(tl));
   const pos=add(T,mul(add(mul(N,Math.cos(tl)),mul(Nth,-Math.sin(tl))),L));
   let F=norm(sub(T,pos)),R=norm(cross(F,Nth)),U=cross(R,F);
-  const ox=narrow?0:ox0,oy=narrow?lerp(.32,lerp(.48,.52,ss(22000,26000,alt)),ss(700,1300,alt)):oy0;
+  const ox=narrow?0:ox0,oy=narrow?lerp(.32,lerp(.48,.30,ss(22000,38000,alt)),ss(700,1300,alt)):oy0;
   F=norm(sub(sub(F,mul(R,ox*TAN*asp)),mul(U,oy*TAN)));
   R=norm(cross(F,Nth));U=cross(R,F);
   return {pos,F,R,U};
@@ -101,8 +101,9 @@ export function startEarth(cv:HTMLCanvasElement,hooks:SceneHooks):(()=>void)|nul
     if(!reduce&&c<.75&&!document.hidden)raf=requestAnimationFrame(frame);else running=false;
   }
   function wake(){if(!running&&!stopped){running=true;raf=requestAnimationFrame(frame);}}
-  function resize(){const dpr=Math.min(devicePixelRatio||1,innerWidth<820?1.5:1.75);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);gl!.viewport(0,0,cv.width,cv.height);wake();}
-  const ro=new ResizeObserver(resize);ro.observe(document.documentElement);
+  function resize(){const dpr=Math.min(devicePixelRatio||1,innerWidth<820?1.5:1.75);const rect=cv.getBoundingClientRect();W=rect.width;H=rect.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);gl!.viewport(0,0,cv.width,cv.height);wake();}
+  const ro=new ResizeObserver(resize);ro.observe(cv);
+  visualViewport?.addEventListener("resize",resize);
   motion.addEventListener("change",wake);addEventListener("scroll",wake,{passive:true});document.addEventListener("visibilitychange",wake);resize();
-  return()=>{stopped=true;motion.removeEventListener("change",wake);ctrl.abort();cancelAnimationFrame(raf);ro.disconnect();removeEventListener("scroll",wake);document.removeEventListener("visibilitychange",wake);for(const t of texs)gl.deleteTexture(t);gl.deleteBuffer(buffer);gl.deleteProgram(program);};
+  return()=>{stopped=true;motion.removeEventListener("change",wake);ctrl.abort();cancelAnimationFrame(raf);ro.disconnect();visualViewport?.removeEventListener("resize",resize);removeEventListener("scroll",wake);document.removeEventListener("visibilitychange",wake);for(const t of texs)gl.deleteTexture(t);gl.deleteBuffer(buffer);gl.deleteProgram(program);};
 }

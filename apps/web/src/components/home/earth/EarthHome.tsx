@@ -3,7 +3,7 @@ import { AppLink } from "@/components/nav";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 import { useCase } from "@/lib/case/store";
 import { startEarth } from "./scene";
-import { createPhotoGround } from "./photoGround";
+import { smooth, createPhotoGround } from "./photoGround";
 import "./earth.css";
 
 const IndiaMap = lazy(() => import("../IndiaMap").then((m) => ({ default: m.IndiaMap })));
@@ -84,8 +84,11 @@ export function EarthHome() {
     const ids = ["top", "india", "haryana", "story", "how", "real", "states", "start"];
     const els = () => ids.map((id) => document.getElementById(id)!).filter(Boolean);
     const chapter = () => { const mid = innerHeight * 0.5, list = els(); for (let i = 0; i < list.length; i++) { const r = list[i]!.getBoundingClientRect(); if (mid >= r.top && mid < r.bottom) return i + (mid - r.top) / r.height; } return list[0] && list[0].getBoundingClientRect().top > 0 ? 0 : list.length - 0.01; };
-    const storyProgress = () => { const r = story.current?.getBoundingClientRect(); return r ? Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) : 0; };
+    const storyProgress = () => { const r = story.current?.getBoundingClientRect(); return r ? Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))) : 0; };
     const photo = photoRef.current && parcelSlot.current && cv.current ? createPhotoGround(photoRef.current, parcelSlot.current, cv.current) : null;
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousTheme = theme?.content;
+    if (theme) theme.content = "#04060b";
     const canvas = cv.current;
     let frame = 0;
     const paint = () => {
@@ -93,6 +96,7 @@ export function EarthHome() {
       const sp = storyProgress(), ch = chapter();
       setActive(sp < 0.26 ? 0 : sp < 0.46 ? 1 : sp < 0.72 ? 2 : 3);
       photo?.paint(ch, sp);
+      document.querySelector<HTMLElement>(".hero-scrim")?.style.setProperty("opacity", String(1-smooth(.35,1.05,ch)));
       // Reversible, scroll-linked appearance, rather than a one-shot mount animation.
       if (caseRef.current) caseRef.current.style.opacity = String(Math.min(1, Math.max(0, (ch - 2.9) / .2)));
     };
@@ -113,6 +117,7 @@ export function EarthHome() {
     canvas?.addEventListener("webglcontextlost", onContextLost);
     measureNav(); paint();
     return () => {
+      if (theme && previousTheme) theme.content = previousTheme;
       stop?.(); cancelAnimationFrame(frame); observer.disconnect(); navObserver.disconnect();
       removeEventListener("scroll", schedule); removeEventListener("resize", measureNav);
       canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop();
@@ -123,6 +128,7 @@ export function EarthHome() {
     <div className="eh" lang={hi ? "hi" : "en"}>
       <div className={`earth-fallback${webglReady ? " ready" : ""}`} aria-hidden="true" />
       <canvas id="earth" className={webglReady ? "ready" : ""} ref={cv} aria-hidden="true" />
+      <div className="hero-scrim" aria-hidden="true" />
       <div className="photo-ground" ref={photoRef} data-stage={active} aria-hidden="true">
         <div className="photo-backdrop" />
         <div className="photo-map">
@@ -162,7 +168,7 @@ export function EarthHome() {
             <p className="tag">{c.tag}</p>
             <p className="sub">{c.sub}</p>
             <div className="acts">
-              <AppLink dest={{ to: "/app" }} className="btn p">{c.start} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg></AppLink>
+              <AppLink dest={{ to: "/app" }} className="btn p"><span className="start-label-full">{c.start}</span><span className="start-label-short">{hi ? "अपना केस शुरू करें" : "Start my case"}</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg></AppLink>
               <a className="btn o" href="#story">{c.see}</a>
             </div>
             <ul className="promise">
