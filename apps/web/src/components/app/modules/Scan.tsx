@@ -26,7 +26,12 @@ export const KIND_LABEL: Record<DocKind, string> = {
   other: "Other",
 };
 
-type Pending = { name: string; mime: string; url: string; blob: Blob; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading"; dup?: { docId: string; at: string; confirmed: boolean } };
+type Pending = { name: string; mime: string; url: string; blob: Blob; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading"; dup?: { docId: string; at: string; confirmed: boolean }; waitFor?: { id: string; at: string } };
+
+const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((ok, no) => { const t = setTimeout(ok, ms); signal.addEventListener("abort", () => { clearTimeout(t); no(new DOMException("aborted", "AbortError")); }, { once: true }); });
+/** A reading still marked 'processing' after this long was interrupted; the server lets a new reading start. */
+const STUCK_MS = 5 * 60 * 1000;
+class WaitTimeout extends ApiError { constructor(public doc: { id: string; at: string }, message: string) { super(409, "already_processing", message); } }
 
 function isRecordKind(k: string) {
   return k === "record_of_rights";
@@ -89,22 +94,56 @@ export function ScanModule() {
       form.set("file", new File([ready], name, { type: mime }));
       const doc = await api<{ id: string; duplicate?: boolean; created_at?: string; status?: string }>("POST", `/api/cases/${caseId}/documents`, undefined, { form, signal: ctrl.signal });
       // 1b) the exact same file was added before: show that earlier reading, no new AI call (the person can still ask for one)
-      if (doc.duplicate) {
-        const prev = await api<Extraction>("GET", `/api/cases/${caseId}/documents/${doc.id}/extraction`, undefined, { signal: ctrl.signal }).catch(() => null);
-        if (prev && prev.status === "completed") {
-          show(prev, url, { docId: doc.id, at: doc.created_at ?? "", confirmed: doc.status === "confirmed" });
-          return;
-        }
-      }
+      if (doc.duplicate && (await fromEarlier({ id: doc.id, at: doc.created_at ?? "" }, url, ctrl.signal))) return;
       setP((x) => (x && x.url === url ? { ...x, stage: "reading" } : x));
       // 2) read it with the AI; the result is only a PROPOSAL
       const ex = await api<Extraction>("POST", `/api/cases/${caseId}/documents/${doc.id}/extract`, {}, { signal: ctrl.signal });
       show(ex, url);
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      void refreshDocs();
-      const msg = e instanceof ApiError ? (e.code === "consent_required" ? L("Please agree to the AI notice first.", "पहले AI सहमति दें।") : e.message) : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।");
-      setP((x) => (x && x.url === url ? { ...x, busy: false, error: msg } : x));
+      failed(e, url);
+    }
+  };
+  const failed = (e: unknown, url: string) => {
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    void refreshDocs();
+    const msg = e instanceof ApiError ? (e.code === "consent_required" ? L("Please agree to the AI notice first.", "पहले AI सहमति दें।") : e.message) : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।");
+    // a same-file wait that ran out keeps the document it was waiting for, so "Try again" can resume without uploading again
+    const waitFor = e instanceof WaitTimeout ? e.doc : undefined;
+    setP((x) => (x && x.url === url ? { ...x, busy: false, error: msg, waitFor } : x));
+  };
+  /**
+   * The same file is already in this case. Waits if it is still being read (another tab, or a moment ago), then shows the
+   * latest good reading. Returns false when there is none (the first reading failed or never ran): read it normally.
+   */
+  const fromEarlier = async (doc: { id: string; at: string }, url: string, signal: AbortSignal): Promise<boolean> => {
+    const latest = (completed = false) => api<Extraction>("GET", `/api/cases/${caseId}/documents/${doc.id}/extraction${completed ? "?completed=1" : ""}`, undefined, { signal }).catch((e) => { if (e instanceof DOMException && e.name === "AbortError") throw e; return null; });
+    let last = await latest();
+    if (last?.status === "processing" && Date.now() - new Date(last.created_at ?? 0).getTime() < STUCK_MS) {
+      setP((x) => (x && x.url === url ? { ...x, stage: "reading" } : x));
+      for (let i = 0; i < 45 && last?.status === "processing"; i++) { await sleep(2000, signal); last = await latest(); }
+      if (last?.status === "processing") throw new WaitTimeout(doc, L("This same file is still being read. Wait a little, then press Try again.", "यही फ़ाइल अभी पढ़ी जा रही है। थोड़ा रुककर फिर से कोशिश करें दबाएँ।"));
+    }
+    // the latest good reading, even if a later attempt failed
+    const prev = last?.status === "completed" ? last : await latest(true);
+    if (!prev || prev.status !== "completed") return false;
+    // "checked and saved" only when the person really confirmed values from THIS reading
+    const confirmed = prev.fields.some((f) => f.kind === "record" && f.state === "confirmed");
+    show(prev, url, { docId: doc.id, at: doc.at, confirmed });
+    return true;
+  };
+  /** "Try again" after a same-file wait ran out: check the same document again (no new upload, no new AI call while it is still being read). */
+  const retryWait = async () => {
+    if (!p?.waitFor || !caseId || p.busy) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController(); abortRef.current = ctrl;
+    const { url, waitFor } = p;
+    setP((x) => (x ? { ...x, busy: true, stage: "reading", error: null, waitFor: undefined } : x));
+    try {
+      if (await fromEarlier(waitFor, url, ctrl.signal)) return;
+      const ex = await api<Extraction>("POST", `/api/cases/${caseId}/documents/${waitFor.id}/extract`, {}, { signal: ctrl.signal });
+      show(ex, url);
+    } catch (e) {
+      failed(e, url);
     }
   };
 
@@ -119,14 +158,16 @@ export function ScanModule() {
   };
   /** The person chose a fresh AI reading of a file they had added before. */
   const readAgain = async () => {
-    if (!p?.dup || !caseId) return;
-    const { url } = p, docId = p.dup.docId;
-    setP((x) => (x ? { ...x, result: null, dup: undefined, busy: true, stage: "reading", error: null } : x));
+    if (!p?.dup || !caseId || p.busy) return; // busy: a second click does nothing (the server also refuses a second reading)
+    const { url, result: before, extractionId: beforeId, dup } = p, docId = dup.docId;
+    setP((x) => (x ? { ...x, busy: true, stage: "reading", error: null } : x));
     try {
       const ex = await api<Extraction>("POST", `/api/cases/${caseId}/documents/${docId}/extract`, {});
       show(ex, url);
     } catch (e) {
-      setP((x) => (x && x.url === url ? { ...x, busy: false, error: e instanceof ApiError ? e.message : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।") } : x));
+      // the earlier reading stays on screen (and in the case); only the new attempt failed
+      const msg = e instanceof ApiError ? e.message : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।");
+      setP((x) => (x && x.url === url ? { ...x, busy: false, result: before, extractionId: beforeId, dup, error: L(`The new reading did not work (${msg}). The earlier reading is still shown below.`, `नई पढ़ाई नहीं हो पाई (${msg})। पहले वाली पढ़ाई नीचे दिख रही है।`) } : x));
     }
   };
 
@@ -259,7 +300,11 @@ export function ScanModule() {
               {p.error && (
                 <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
                   <p className="font-semibold text-destructive">{p.error}</p>
-                  <p className="mt-1 text-muted-foreground">{L("You can still type the fields in the record table below.", "आप नीचे तालिका में खुद भर सकते हैं।")}</p>
+                  {p.waitFor ? (
+                    <button type="button" onClick={() => void retryWait()} data-testid="scan-retry-wait" className="mt-3 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{L("Try again", "फिर से कोशिश करें")}</button>
+                  ) : (
+                    <p className="mt-1 text-muted-foreground">{L("You can still type the fields in the record table below.", "आप नीचे तालिका में खुद भर सकते हैं।")}</p>
+                  )}
                 </div>
               )}
               {r && (
@@ -275,7 +320,7 @@ export function ScanModule() {
                           ? L("Below is what was read then, and you already checked and saved it. No new AI reading was done.", "नीचे वही है जो तब पढ़ा गया था, और आप इसे जाँचकर सेव कर चुके हैं। AI ने दोबारा नहीं पढ़ा।")
                           : L("Below is what was read then. No new AI reading was done. Please check it before saving.", "नीचे वही है जो तब पढ़ा गया था। AI ने दोबारा नहीं पढ़ा। सेव करने से पहले जाँच लें।")}
                       </p>
-                      <button type="button" onClick={() => void readAgain()} className="mt-2 font-semibold text-primary underline">{L("Read it again with AI", "AI से दोबारा पढ़वाएँ")}</button>
+                      <button type="button" onClick={() => void readAgain()} disabled={p.busy} className="mt-2 font-semibold text-primary underline disabled:opacity-50">{L("Read it again with AI", "AI से दोबारा पढ़वाएँ")}</button>
                     </div>
                   )}
                   <div className="flex flex-wrap items-center gap-2">

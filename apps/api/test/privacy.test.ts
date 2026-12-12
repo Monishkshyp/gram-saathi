@@ -196,3 +196,36 @@ test('files that keep failing are retried daily instead of being forgotten, and 
   assert.equal(r.blobsRemoved, 1); assert.equal(r.blobsStuck, 0); assert.equal(storage.m.has(a.docKey), false);
   await ctx.app.close();
 });
+
+test('account deletion also removes file fingerprints and readings; the same file is a fresh upload afterwards; another user\'s copy is untouched', async () => {
+  const GOODSCAN = JSON.stringify({ kind: 'record_of_rights', language: 'Hindi', summary: 'Synthetic.', synthetic: true, quality: { readable: true, note: '' }, fields: { village: { value: 'Testpur', confidence: 0.95 } }, facts: { note: 'x' } });
+  const storage = new MemoryStorage(); const ai: AiProvider = { ...fakeAi, scan: async () => GOODSCAN };
+  const ctx = await makeApp({ storage, aiProvider: ai } as any);
+  const read = async (who: { c: Client; caseId: string }) => {
+    const doc = ((await who.c.get(`/api/cases/${who.caseId}/documents`)).json() as any).documents[0].id as string;
+    const ex = (await who.c.post(`/api/cases/${who.caseId}/documents/${doc}/extract`)).json() as any;
+    await who.c.post(`/api/cases/${who.caseId}/extractions/${ex.id}/confirm`, { accept: [{ key: 'village', value: 'Testpur' }], reject: [] });
+    return doc;
+  };
+  const a = await populate(ctx, 'fp-a@example.test'); const b = await populate(ctx, 'fp-b@example.test'); // both uploaded the same synthetic PDF
+  const aDoc = await read(a); const bDoc = await read(b);
+  const sha = ((await ctx.db.lite.query('select sha256 from public.documents where id=$1', [aDoc])).rows[0] as any).sha256;
+  assert.equal(await count(ctx, 'select count(*)::int n from public.documents where sha256=$1', sha), 2);
+  const bReadings = await count(ctx, 'select count(*)::int n from public.extraction_fields f join public.document_extractions x on x.id=f.extraction_id where x.document_id=$1', bDoc);
+  assert.ok(bReadings > 0);
+  assert.equal((await del(a.c, { password: 'correct-horse-9', confirm: 'DELETE' })).statusCode, 200);
+  // A: fingerprint, readings and fields gone; B: untouched
+  assert.equal(await count(ctx, 'select count(*)::int n from public.documents where sha256=$1 and uploaded_by=$2', sha, a.uid), 0);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.documents where id=$1', aDoc), 0);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.document_extractions where document_id=$1', aDoc), 0);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.extraction_fields f where not exists (select 1 from public.document_extractions x where x.id=f.extraction_id)'), 0, 'no orphaned reading fields');
+  assert.equal(storage.m.has(a.docKey), false);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.documents where id=$1 and sha256=$2', bDoc, sha), 1);
+  assert.equal(await count(ctx, 'select count(*)::int n from public.extraction_fields f join public.document_extractions x on x.id=f.extraction_id where x.document_id=$1', bDoc), bReadings);
+  // A signs up again with the same email: the same file is a fresh upload (no "duplicate", no earlier reading)
+  const a2 = await signup(ctx, 'fp-a@example.test');
+  const c2 = ((await a2.post('/api/cases', { name: 'again', jurisdictionState: 'HR' })).json() as any).id as string;
+  const up = await upload(a2, c2); assert.equal(up.statusCode, 201); assert.equal((up.json() as any).duplicate, undefined);
+  assert.equal((await a2.get(`/api/cases/${c2}/documents/${(up.json() as any).id}/extraction?completed=1`)).statusCode, 404);
+  await ctx.app.close();
+});

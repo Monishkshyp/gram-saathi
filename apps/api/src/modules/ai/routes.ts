@@ -55,13 +55,15 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
   const asU = <T>(req: any, fn: (q: Queryable) => Promise<T>) => d.db.asUser({ sub: req.user.id }, fn);
   const Both = Type.Object({ id: Type.String({ format: 'uuid' }), did: Type.String({ format: 'uuid' }) });
 
-  const scanLimit = limitBy(d.limiter, { bucket: 'ai_scan_min', max: 4, windowSec: 60 }, (r: any) => r.user?.id);
+  const scanLimit = limitBy(d.limiter, { bucket: 'ai_scan_min', max: d.config.aiScanPerMinute ?? 4, windowSec: 60 }, (r: any) => r.user?.id);
   /** One pipeline for both readers: the Jamabandi (record fields, confirmed field by field) and a mutation (structured fields for the record check, confirmed by the person in the form). */
   const extract = (mode: 'record' | 'mutation') => async (req: any, reply: any) => {
     const uid = req.user!.id;
     // 1) authorise + consent + claim the document, in one short transaction. No network call happens inside it.
     const claim = await asU(req, async q => {
-      const doc = (await q.query(`select d.id, d.storage_key, d.mime_type, d.status, c.jurisdiction_state from public.documents d join public.cases c on c.id = d.case_id where d.id=$1 and d.case_id=$2`, [req.params.did, req.params.id])).rows[0];
+      // FOR UPDATE: two read requests for the same document (rapid clicks, two tabs) are handled one after the other,
+      // so the second sees the first as 'processing' and is refused instead of starting a second AI call.
+      const doc = (await q.query(`select d.id, d.storage_key, d.mime_type, d.status, c.jurisdiction_state from public.documents d join public.cases c on c.id = d.case_id where d.id=$1 and d.case_id=$2 for update of d`, [req.params.did, req.params.id])).rows[0];
       if (!doc) throw notFound();
       if (!(await q.query('select 1 from public.cases where id=$1 and owner_id=$2', [req.params.id, uid])).rows[0]) throw notFound();
       if (!(await hasConsent(q, uid))) throw forbidden('Please agree to the AI notice before scanning a document.', 'consent_required');
@@ -69,15 +71,21 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
       if (doc.status === 'processing') {
         const fresh = (await q.query("select 1 from public.document_extractions where document_id=$1 and status='processing' and created_at > now() - interval '5 minutes'", [req.params.did])).rows[0];
         if (fresh) throw conflict('This document is already being read.', 'already_processing');
+        // A reading left 'processing' for over 5 minutes is treated as interrupted. Mark it superseded, so if it does finish
+        // late it cannot overwrite the new reading or change the document's status (see finish/fail below).
+        await q.query("update public.document_extractions set status='failed', error_code='superseded', completed_at=now() where document_id=$1 and status='processing'", [req.params.did]);
       }
       const ex = (await q.query("insert into public.document_extractions(document_id, case_id, status, provider, model) values ($1,$2,'processing',$3,$4) returning id", [req.params.did, req.params.id, d.provider.name, d.provider.model])).rows[0]!;
       await q.query("update public.documents set status='processing' where id=$1", [req.params.did]);
-      return { doc, extractionId: ex.id as string };
+      return { doc, extractionId: ex.id as string, before: doc.status as string };
     });
     await dailyQuota(d, uid, 'scan').catch(async (e) => { await fail(req, claim.extractionId, req.params.did, 'quota'); throw e; });
     const t0 = Date.now();
     async function fail(rq: any, exId: string, docId: string, code: string) {
-      await asU(rq, async q => { await q.query("update public.document_extractions set status='failed', error_code=$2, completed_at=now() where id=$1", [exId, code]); await q.query("update public.documents set status='failed' where id=$1", [docId]); }).catch(() => {});
+      // A failed new attempt must not hide an earlier good reading: a document that was already read (or confirmed) keeps that status.
+      const back = claim.before === 'extracted' || claim.before === 'confirmed' ? claim.before : 'failed';
+      // Only while this reading is still the active one: a superseded reading changes nothing.
+      await asU(rq, async q => { const r = await q.query("update public.document_extractions set status='failed', error_code=$2, completed_at=now() where id=$1 and status='processing'", [exId, code]); if (r.rowCount) await q.query("update public.documents set status=$2 where id=$1", [docId, back]); }).catch(() => {});
     }
     // 2) read the blob and call the provider OUTSIDE any transaction
     let scan: any; let status: 'ok' | 'error' | 'blocked' = 'ok';
@@ -97,7 +105,7 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
       const ms = scan as MutationScan;
       // proposals are kept as facts for traceability; the record check only uses them after the person ticks "checked against the paper"
       const out = await asU(req, async q => {
-        await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1", [claim.extractionId, ms.summary, ms.quality.readable, ms.quality.note.slice(0, 500), ms.isMutation ? 'mutation' : 'other', ms.language]);
+        if (!(await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1 and status='processing'", [claim.extractionId, ms.summary, ms.quality.readable, ms.quality.note.slice(0, 500), ms.isMutation ? 'mutation' : 'other', ms.language])).rowCount) return null;
         const facts: [string, string][] = [];
         for (const [k, c] of Object.entries(ms.mutation)) if (c.value !== null) facts.push([`mutation_${k}`, c.value]);
         ms.parties.forEach((x, i) => facts.push([`party_${i + 1}`, [x.name.value ?? '?', x.relation.value ?? '', x.share.value ?? '', x.area.value ?? ''].join(' | ')]));
@@ -106,26 +114,32 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
         return { extractionId: claim.extractionId, documentId: req.params.did, mutation: ms };
       });
       await usage(d, { userId: uid, caseId: req.params.id, kind: 'scan', status: 'ok', ms: Date.now() - t0 });
+      if (!out) throw conflict('A newer reading of this document replaced this one.', 'superseded');
       await audit(d.db, { actor: uid, caseId: req.params.id }, 'document.extract', { documentId: req.params.did, mode });
       return reply.code(201).send(out);
     }
     // 3) persist proposed values; nothing touches the land record until the user confirms
     const out = await asU(req, async q => {
-      await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1", [claim.extractionId, scan.summary, scan.quality.readable, scan.quality.note, scan.kind, scan.language]);
+      // a late finish of a superseded reading stores nothing and leaves the document as the newer reading set it
+      if (!(await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1 and status='processing'", [claim.extractionId, scan.summary, scan.quality.readable, scan.quality.note, scan.kind, scan.language])).rowCount) return null;
       for (const [key, c] of Object.entries(scan.fields as Record<string, { value: string | null; confidence: number }>)) if (c.value !== null) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value, confidence) values ($1,'record',$2,$3,$4)", [claim.extractionId, key, c.value, c.confidence]);
       for (const [key, v] of Object.entries(scan.facts)) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value) values ($1,'fact',$2,$3) on conflict do nothing", [claim.extractionId, key, v]);
       await q.query("update public.documents set status='extracted', synthetic=$2 where id=$1", [req.params.did, scan.synthetic]);
       return fetchExtraction(q, claim.extractionId);
     });
     await usage(d, { userId: uid, caseId: req.params.id, kind: 'scan', status: 'ok', ms: Date.now() - t0 });
+    if (!out) throw conflict('A newer reading of this document replaced this one.', 'superseded');
     await audit(d.db, { actor: uid, caseId: req.params.id }, 'document.extract', { documentId: req.params.did });
     return reply.code(201).send(out);
   };
   app.post('/:did/extract', { schema: { params: Both }, preHandler: [scanLimit] }, extract('record'));
   app.post('/:did/extract-mutation', { schema: { params: Both }, preHandler: [scanLimit] }, extract('mutation'));
 
-  app.get('/:did/extraction', { schema: { params: Both } }, async (req) => asU(req, async q => {
-    const e = (await q.query('select id from public.document_extractions where document_id=$1 and case_id=$2 order by created_at desc limit 1', [req.params.did, req.params.id])).rows[0];
+  // ?completed=1 returns the latest SUCCESSFUL reading (used when the same file is uploaded again, so a later failed attempt
+  // does not hide an earlier good reading). Without it: the latest attempt, whatever its status.
+  app.get('/:did/extraction', { schema: { params: Both, querystring: Type.Object({ completed: Type.Optional(Type.Literal('1')) }, { additionalProperties: false }) } }, async (req) => asU(req, async q => {
+    const done = (req.query as { completed?: string }).completed === '1';
+    const e = (await q.query(`select id from public.document_extractions where document_id=$1 and case_id=$2${done ? " and status='completed'" : ''} order by created_at desc limit 1`, [req.params.did, req.params.id])).rows[0];
     if (!e) throw notFound(); return fetchExtraction(q, e.id);
   }));
 };

@@ -26,7 +26,7 @@ The original website (Wix) and the original Render/Supabase projects are untouch
 | `STORAGE_BUCKET` | no | default private bucket name |
 | `TRUST_PROXY_HOPS` | yes on Render | 3 (measured) |
 | `AI_PROVIDER` (`none\|openai\|gemini`), `OPENAI_MODEL`, `OPENAI_API_KEY` / Gemini key | if AI is on | |
-| `AI_CHAT_DAILY_LIMIT` (60), `AI_SCAN_DAILY_LIMIT` (15), `AI_GLOBAL_CHAT_DAILY_LIMIT` (500), `AI_GLOBAL_SCAN_DAILY_LIMIT` (100) | no | cost caps |
+| `AI_CHAT_DAILY_LIMIT` (60), `AI_SCAN_DAILY_LIMIT` (15), `AI_GLOBAL_CHAT_DAILY_LIMIT` (500), `AI_GLOBAL_SCAN_DAILY_LIMIT` (100), `AI_SCAN_PER_MINUTE` (4) | no | cost caps |
 | `UPLOAD_MAX_BYTES` | no | default 10 MB |
 | `RETENTION_AUDIT_DAYS` (400), `RETENTION_AI_USAGE_DAYS` (180), `RETENTION_INTERVAL_HOURS` (6) | no | operational data only |
 | `DB_POOL_MAX` (10), `PORT` (3000), `HOST`, `ALLOW_PRIVILEGED_DB_ROLE` | no | the last must stay unset in production |

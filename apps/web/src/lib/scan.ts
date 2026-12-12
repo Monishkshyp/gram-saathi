@@ -23,6 +23,7 @@ export type Extraction = {
   detected_kind: DocKind | null;
   language: string | null;
   synthetic: boolean;
+  created_at?: string;
   fields: { kind: "record" | "fact"; key: string; value: string; confidence: number | null; state: string }[];
 };
 
