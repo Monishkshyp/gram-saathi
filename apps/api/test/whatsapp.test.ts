@@ -5,7 +5,7 @@ import { loadConfig } from '../src/config.ts';
 import { buildApp } from '../src/app.ts';
 import { MemoryStorage } from '../src/storage/storage.ts';
 import { handle, newSession, parseFamily, type BotDeps } from '../src/modules/whatsapp/bot.ts';
-import { validSignature } from '../src/modules/whatsapp/cloud.ts';
+import { clip, GraphError, validSignature, WhatsAppClient } from '../src/modules/whatsapp/cloud.ts';
 import type { ScanResult } from '../src/ai/prompts.ts';
 import { fakeProvider, sharedDb, testKeys, SUPA, ORIGIN } from './helpers.ts';
 
@@ -93,7 +93,7 @@ test('webhook: verify handshake, refuses unsigned posts, replies through the Clo
   const fakeFetch = (async (url: string, init: any) => {
     calls.push(url); assert.equal(init.headers.authorization, 'Bearer EAAtesttoken');
     if (url.endsWith('/1111/messages')) { const b = JSON.parse(init.body); sent.push({ to: b.to, body: b.text.body }); return new Response('{}', { status: 200 }); }
-    if (url.endsWith('/v23.0/555')) return Response.json({ url: 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=555', mime_type: 'image/jpeg', file_size: 10 });
+    if (url === 'https://graph.facebook.com/v23.0/555?phone_number_id=1111') return Response.json({ url: 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=555', mime_type: 'image/jpeg', file_size: 10 });
     if (url.startsWith('https://lookaside.fbsbx.com/')) return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
     return new Response('', { status: 404 });
   }) as typeof fetch;
@@ -140,4 +140,136 @@ test('partly configured WhatsApp settings are refused at start-up', () => {
     process.env.WHATSAPP_TOKEN = 't'; delete process.env.WHATSAPP_APP_SECRET;
     assert.throws(() => loadConfig({ env: 'test', secret: 'x'.repeat(40) }), /partly configured/);
   } finally { process.env = keep; }
+});
+
+const WA = { token: 'EAAtesttoken', phoneNumberId: '1111', appSecret: 'app-secret', verifyToken: 'verify-token-123456', graphVersion: 'v23.0' };
+
+test('Cloud API client: send body shape, BSUID recipient, honest Graph errors without the number, 4096-char cap', async () => {
+  const reqs: { url: string; body: any }[] = [];
+  let next: Response = Response.json({ messaging_product: 'whatsapp', contacts: [{ input: '919999999999', wa_id: '919999999999' }], messages: [{ id: 'wamid.ABC' }] });
+  const f = (async (url: string, init: any) => { reqs.push({ url, body: JSON.parse(init.body) }); return next; }) as typeof fetch;
+  const c = new WhatsAppClient(WA, f);
+  assert.equal(await c.sendText('919999999999', 'hello'), 'wamid.ABC');
+  assert.equal(reqs[0]!.url, 'https://graph.facebook.com/v23.0/1111/messages');
+  assert.deepEqual(reqs[0]!.body, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '919999999999', type: 'text', text: { preview_url: false, body: 'hello' } });
+
+  next = Response.json({ messages: [{ id: 'wamid.DEF' }] });
+  await c.sendText({ userId: 'IN.13491208655302741918' }, 'hi');
+  assert.equal(reqs[1]!.body.recipient, 'IN.13491208655302741918'); assert.equal(reqs[1]!.body.to, undefined);
+  next = Response.json({});
+  await c.sendText({ phone: '919999999999', userId: 'IN.1349' }, 'hi');
+  assert.equal(reqs[2]!.body.to, '919999999999', 'phone number preferred when both are known');
+  await assert.rejects(c.sendText({}, 'x'), /no recipient/);
+
+  next = Response.json({ error: { message: '(#131030) Recipient phone number not in allowed list', type: 'OAuthException', code: 131030,
+    error_data: { messaging_product: 'whatsapp', details: 'Recipient phone number not in allowed list: +91 9999999999 919999999999' }, fbtrace_id: 'Atrace' } }, { status: 400 });
+  const err: any = await c.sendText('919999999999', 'x').catch(e => e);
+  assert.ok(err instanceof GraphError); assert.equal(err.code, 131030); assert.equal(err.status, 400); assert.equal(err.fbtraceId, 'Atrace');
+  assert.match(err.message, /code 131030/); assert.match(err.message, /allowed list/); assert.match(err.message, /API Setup/);
+  assert.doesNotMatch(err.message, /9999999999/, 'recipient number is masked');
+  next = Response.json({ error: { message: 'Re-engagement message', code: 131047 } }, { status: 400 });
+  assert.match((await c.sendText('919999999999', 'x').catch(e => e)).message, /24-hour/);
+  next = new Response('<html>bad gateway</html>', { status: 502 });
+  assert.match((await c.sendText('919999999999', 'x').catch(e => e)).message, /HTTP 502/);
+
+  assert.equal(clip('a'.repeat(5000)).length, 4096);
+  const emoji = 'a'.repeat(4095) + '🙏';
+  assert.equal(clip(emoji), 'a'.repeat(4095), 'never splits an emoji in half');
+  assert.equal(clip('short'), 'short');
+});
+
+test('media download: id lookup scoped to our number, token only to Meta hosts, size cap', async () => {
+  const urls: string[] = [];
+  let lookup: any = { url: 'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=7', mime_type: 'image/jpeg', file_size: 3 };
+  const f = (async (url: string, init: any) => {
+    urls.push(url); assert.equal(init.headers.authorization, 'Bearer EAAtesttoken');
+    if (url.startsWith('https://graph.facebook.com/')) return Response.json(lookup);
+    return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+  }) as typeof fetch;
+  const c = new WhatsAppClient(WA, f, 100);
+  const got = await c.download('7');
+  assert.equal(got.mime, 'image/jpeg'); assert.equal(got.bytes.length, 3);
+  assert.equal(urls[0], 'https://graph.facebook.com/v23.0/7?phone_number_id=1111');
+  await assert.rejects(c.download('../me'), /bad media id/);
+  lookup = { url: 'https://evil.example.com/x', mime_type: 'image/jpeg', file_size: 3 };
+  const before = urls.length;
+  await assert.rejects(c.download('8'), /unexpected media host/);
+  assert.equal(urls.length, before + 1, 'token never sent to a non-Meta host');
+  lookup = { url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: 1000 };
+  await assert.rejects(c.download('9'), /too large/);
+});
+
+test('webhook: username users (BSUID only), reactions, status reports, other phone ids, charset content type', async () => {
+  const config = loadConfig({ env: 'test', supabaseUrl: SUPA, supabasePublishableKey: 'sb_publishable_test', publicOrigin: ORIGIN, secret: 'x'.repeat(40), trustProxyHops: 0, whatsapp: WA });
+  const db = await sharedDb(); const { privateKey, jwks } = await testKeys();
+  const sent: any[] = [];
+  const fakeFetch = (async (url: string, init: any) => {
+    if (url.endsWith('/1111/messages')) { sent.push(JSON.parse(init.body)); return Response.json({ messages: [{ id: 'wamid.X' }] }); }
+    return new Response('', { status: 404 });
+  }) as typeof fetch;
+  const logs: string[] = [];
+  const ai = { name: 'fake', model: 'fake', chat: async () => 'x', scan: async () => JSON.stringify(JAMABANDI) };
+  const hooks: { idle?: () => Promise<void> } = {};
+  const app = await buildApp({ config, db, provider: fakeProvider(db, privateKey), jwks, logger: true, logLevel: 'info', logStream: { write: (c: string) => { logs.push(c); } },
+    storage: new MemoryStorage(), aiProvider: ai as any, whatsappFetch: fakeFetch, whatsappHooks: hooks });
+  await app.ready();
+  const post = (value: any, contentType = 'application/json') => {
+    const payload = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: '999', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', metadata: { display_phone_number: '15550000000', phone_number_id: '1111' }, ...value } }] }] });
+    return app.inject({ method: 'POST', url: '/api/whatsapp/webhook', headers: { 'content-type': contentType, 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'app-secret').update(payload).digest('hex') }, payload });
+  };
+
+  // A user with a WhatsApp username: no `from`, only the business-scoped user id.
+  const r = await post({ contacts: [{ profile: { name: 'A' }, user_id: 'IN.13491208655302741918' }], messages: [{ id: 'b1', from_user_id: 'IN.13491208655302741918', timestamp: '1', type: 'text', text: { body: 'hi' } }] }, 'application/json; charset=utf-8');
+  assert.equal(r.statusCode, 200);
+  await hooks.idle!();
+  assert.equal(sent.length, 1); assert.equal(sent[0].recipient, 'IN.13491208655302741918'); assert.equal(sent[0].to, undefined); assert.match(sent[0].text.body, /ग्राम साथी/);
+
+  // Same person later also shows their number: same conversation (keyed by BSUID), reply goes to the number.
+  await post({ messages: [{ id: 'b2', from: '919999999999', from_user_id: 'IN.13491208655302741918', type: 'text', text: { body: '1' } }] });
+  await hooks.idle!();
+  assert.equal(sent.length, 2); assert.equal(sent[1].to, '919999999999'); assert.match(sent[1].text.body, /फ़ोटो भेजें/, 'consent carried over');
+
+  // A reaction and a status report get no reply; a failed status is logged with its code only.
+  await post({ messages: [{ id: 'b3', from: '919999999999', type: 'reaction', reaction: { message_id: 'wamid.X', emoji: '👍' } }] });
+  await post({ statuses: [{ id: 'wamid.X', status: 'failed', recipient_id: '919999999999', errors: [{ code: 131047, title: 'Re-engagement message' }] }] });
+  await post({ statuses: [{ id: 'wamid.X', status: 'delivered', recipient_id: '919999999999' }] });
+  // Another phone number id on the same account: ignored, with a hint in the log.
+  const other = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ value: { metadata: { phone_number_id: '2222' }, messages: [{ id: 'b4', from: '919999999999', type: 'text', text: { body: 'hi' } }] } }] }] });
+  assert.equal((await app.inject({ method: 'POST', url: '/api/whatsapp/webhook', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'app-secret').update(other).digest('hex') }, payload: other })).statusCode, 200);
+  // Garbage sender ids are dropped.
+  await post({ messages: [{ id: 'b5', from: 'abc', from_user_id: 'not a bsuid', type: 'text', text: { body: 'hi' } }] });
+  await hooks.idle!();
+  assert.equal(sent.length, 2);
+
+  const all = logs.join('');
+  assert.match(all, /whatsapp message delivery failed/); assert.match(all, /131047/);
+  assert.match(all, /another phone_number_id/);
+  assert.match(all, /whatsapp message received/);
+  assert.doesNotMatch(all, /919999999999/, 'phone numbers never logged');
+  assert.doesNotMatch(all, /EAAtesttoken/, 'token never logged');
+  assert.doesNotMatch(all, /IN\.13491208655302741918/, 'BSUID never logged');
+  await app.close();
+});
+
+test('webhook: a failed reply is logged with the Graph error code, and the webhook still answers 200', async () => {
+  const config = loadConfig({ env: 'test', supabaseUrl: SUPA, supabasePublishableKey: 'sb_publishable_test', publicOrigin: ORIGIN, secret: 'x'.repeat(40), trustProxyHops: 0, whatsapp: WA });
+  const db = await sharedDb(); const { privateKey, jwks } = await testKeys();
+  const fakeFetch = (async () => Response.json({ error: { message: '(#131030) Recipient phone number not in allowed list', code: 131030, error_data: { details: 'Recipient phone number not in allowed list' } } }, { status: 400 })) as typeof fetch;
+  const logs: string[] = [];
+  const hooks: { idle?: () => Promise<void> } = {};
+  const app = await buildApp({ config, db, provider: fakeProvider(db, privateKey), jwks, logger: true, logLevel: 'info', logStream: { write: (c: string) => { logs.push(c); } },
+    storage: new MemoryStorage(), aiProvider: { name: 'fake', model: 'fake', chat: async () => 'x', scan: async () => '{}' } as any, whatsappFetch: fakeFetch, whatsappHooks: hooks });
+  await app.ready();
+  const payload = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ value: { metadata: { phone_number_id: '1111' }, messages: [{ id: 'c1', from: '917777777777', type: 'text', text: { body: 'hi' } }] } }] }] });
+  const res = await app.inject({ method: 'POST', url: '/api/whatsapp/webhook', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'app-secret').update(payload).digest('hex') }, payload });
+  assert.equal(res.statusCode, 200);
+  await hooks.idle!();
+  const all = logs.join('');
+  assert.match(all, /whatsapp message failed/); assert.match(all, /code 131030/); assert.match(all, /API Setup/);
+  assert.doesNotMatch(all, /917777777777/);
+  // wrong verify token and bad signature leave a hint in the log
+  await app.inject({ method: 'GET', url: '/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1' });
+  await app.inject({ method: 'POST', url: '/api/whatsapp/webhook', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=00' }, payload });
+  assert.match(logs.join(''), /verification refused/); assert.match(logs.join(''), /bad signature/);
+  await app.close();
 });

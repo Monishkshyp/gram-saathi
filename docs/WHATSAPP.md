@@ -3,32 +3,148 @@
 A family member sends a photo of their land record on WhatsApp and gets back, in Hindi (or English):
 what was read, two short questions (is the owner alive? who is in the family?), the problems found, and the next office visit with a list of what to carry.
 
-Code: `apps/api/src/modules/whatsapp/` (`bot.ts` = conversation, `cloud.ts` = Meta API, `routes.ts` = webhook). Tests: `apps/api/test/whatsapp.test.ts`.
+> **Status (12 Dec 2026): built and tested against Meta's documented formats with a fake Graph API, NOT verified live.**
+> No Meta app, token or webhook exists yet, and the staging service has no `WHATSAPP_*` variables, so the route is not even mounted there.
+> It counts as working only after step 9 below: a real "hi" from a real phone gets a real reply.
 
-## What it does and does not do
+Code: `apps/api/src/modules/whatsapp/` (`bot.ts` = conversation, `cloud.ts` = Meta Graph API client, `routes.ts` = webhook).
+Tests: `apps/api/test/whatsapp.test.ts`. Self-test for a live setup: `apps/api/scripts/whatsapp-selftest.mts`.
 
-- Uses the same document reader and the same issue and roadmap rules as the web app.
-- Asks for consent before reading any photo. `मिटाओ` / `delete` wipes the chat's data at once; otherwise it is dropped after 24 hours.
-- Conversation state is kept in server memory only, keyed by a keyed hash of the phone number. **A restart or redeploy forgets all chats.** Fine for a demo; a pilot needs a database table.
-- Voice notes are not understood yet (it asks the user to type or send a photo).
+## What the bot does today
+
+- Hindi by default, English on request (`English` / `हिंदी`). Asks for consent before reading any photo.
+- Photo or PDF of a Jamabandi / mutation → reads it with the same AI prompt and validation as the web app → reads back owner, share, village, tehsil, khewat, khasra, area, year (marks unsure values) → `1` correct / `2` send again.
+- Asks if the owner is alive; if not, asks for the family list (`मीरा पत्नी, राजू बेटा, सीता बेटी`) → lists the problems found and the next step (where to go, what to carry), using the same rules as the web app. Every result says it is guidance, not a legal decision.
+- More papers later (e.g. a death certificate) are added to the case. `नया` / `new` starts again. `मिटाओ` / `delete` wipes the chat's data at once; otherwise it is dropped after 24 hours.
+- Voice notes: not understood; it asks the user to type or send a photo. Reactions and system notices get no reply.
 - Limits: 8 photos per chat, the global daily scan cap (`AI_GLOBAL_SCAN_DAILY_LIMIT`), 20 messages a minute per sender.
-- It is guidance, not a legal decision; every result says so.
+- Photo reading needs the server's AI to be configured (`AI_PROVIDER` + key). Without it the bot answers "could not read it right now".
+- Logs: only message types, counts and Meta error codes. Never the phone number, the text or the token.
 
-## Setup (about 30 minutes; MK does the Meta parts, never share the token in chat)
+## What the tests prove (no network; Meta is faked)
 
-1. **Meta developer account**: https://developers.facebook.com → My Apps → Create app → type *Business* → add the **WhatsApp** product.
-2. **WhatsApp → API Setup**: Meta gives a free **test number**. Copy the **Phone number ID**. Under "To", add and verify up to **5 phone numbers** (your team's and the judges' phones). Only these can chat with the test number.
-3. **Access token**: the temporary token on API Setup lasts 24 hours. For the hackathon make a permanent one: Business Settings → System users → add a system user (Admin) → Generate token for your app with `whatsapp_business_messaging` and `whatsapp_business_management`.
-4. **App secret**: App → Settings → Basic → App secret.
-5. **Verify token**: make up a random string of 16+ characters (e.g. `openssl rand -hex 16`).
-6. **Put the four values in Render** (staging service → Environment): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. The service restarts.
-7. **Webhook**: WhatsApp → Configuration → Webhook → Callback URL `https://<staging host>/api/whatsapp/webhook`, Verify token = the one from step 5 → *Verify and save*. Then **Subscribe** to the `messages` field.
-8. From a verified phone, send `नमस्ते` to the test number.
+| Test in `whatsapp.test.ts` | Shows |
+|---|---|
+| `webhook: verify handshake, refuses unsigned posts, …` | `GET ?hub.mode=subscribe&hub.verify_token=…&hub.challenge=42` returns `42`; wrong token → 403; unsigned POST → 401 and nothing sent; a Meta retry of the same message id is handled once; image → `GET /{media-id}` → download with the bearer token → AI read → reply; the token only goes to Meta hosts; two senders have separate chats |
+| `signature check` | `X-Hub-Signature-256: sha256=<HMAC-SHA256(app secret, raw body)>`; wrong secret / missing / malformed header refused |
+| `Cloud API client: …` | exact `POST /{phone-number-id}/messages` text body; reply to a username user by BSUID (`recipient`); Meta errors reported with their code and a hint (131030, 131047, …), phone numbers masked; 4096-character cap without splitting an emoji |
+| `media download: …` | lookup is `GET /{media-id}?phone_number_id=…`; token never sent to a non-Meta host; size cap |
+| `webhook: username users (BSUID only), …` | messages without `from` (WhatsApp usernames) are answered; reactions and status reports get no reply; a `failed` status is logged with its error code; a webhook for another phone number id is ignored with a hint; `application/json; charset=utf-8` accepted; no number, BSUID or token in the logs |
+| `webhook: a failed reply is logged …` | when Meta refuses a reply the log says `code 131030 … API Setup`; the webhook still returns 200; bad verify token / bad signature leave a hint in the log |
+| journey tests | the whole Hindi conversation, English, blurry photo, wrong read-back, per-chat limit, delete, AI failure |
+| `partly configured …` | the API refuses to start if only some `WHATSAPP_*` variables are set |
 
-The test number shows as a Meta test business. A real public number needs Meta business verification (time unknown, can take days); not needed for the demo.
+## Setup, step by step (about 45 minutes)
+
+Who: the **owner of the Meta account and the Render service** does steps 1-7. **Never paste a token or the app secret into chat, an issue, a commit or a screenshot.** They go only into Meta's pages, Render's Environment page, and your own `.env` if you run the self-test.
+
+### 1. Meta developer account and app
+
+1. Go to https://developers.facebook.com, log in with Facebook, and register as a developer (verify your phone / email if asked).
+2. **My Apps → Create app.** Choose the use case **"Connect with customers through WhatsApp"** (older dashboards ask for app type: pick **Business**). Give a name (e.g. `Gram Saathi Staging`) and contact email, pick or create a **business portfolio**, then **Create app**.
+3. If WhatsApp is not already added, find **WhatsApp** in the app's products and click **Set up**.
+
+### 2. Test number and Phone number ID
+
+1. Open **WhatsApp → API Setup** (in newer dashboards: Use cases → Customize → API Setup).
+2. Meta has created a free **test business phone number**. Under **From**, note the **Phone number ID** (a long number such as `106540352242922`). This is `WHATSAPP_PHONE_NUMBER_ID`. Do **not** use the "WhatsApp Business Account ID" or the phone number itself.
+3. Under **To → Manage phone number list**, add each phone that will test the bot (yours, teammates', the judges'). Each gets a confirmation code in WhatsApp; enter it. **The test number can message at most 5 recipient numbers**, and only those. Anyone else gets nothing (Meta error 131030).
+4. Optional check: click **Send message** to send the `hello_world` template to your phone. If it arrives, the Meta side works.
+
+### 3. Access token
+
+- The token shown on API Setup is a **temporary user token**. It expires within hours (Meta: "expire quickly"; regenerate it every few hours). Fine for step 2.4, **not** for the server: the bot would stop answering when it expires (error 190).
+- Make a **System User token** for the server:
+  1. Open **business.facebook.com → Settings (Business settings) → Users → System users → + Add**. Name `gram-saathi-bot`, role **Admin** (an Employee also works, but must be given access to the WhatsApp account explicitly).
+  2. Select the system user → **Assign assets** → **Apps** → your app → **Manage app** (full control) → Save. Also assign the **WhatsApp account** of the test number if it is offered.
+  3. **Generate token** → choose your app → expiry: **Never** (if offered) → permissions `whatsapp_business_messaging`, `whatsapp_business_management` (and `business_management`) → Generate.
+  4. Copy it once, straight into Render (step 6). Meta does not show it again. This is `WHATSAPP_TOKEN`. If it leaks, revoke it on the same page and make a new one.
+
+### 4. App secret
+
+**App dashboard → App settings → Basic → App secret → Show** (asks for your Facebook password). 32 hex characters. This is `WHATSAPP_APP_SECRET`; the server uses it to check that each webhook POST really comes from Meta.
+
+### 5. Verify token
+
+Make up a random string of 16+ characters, e.g. run `openssl rand -hex 16`. This is `WHATSAPP_VERIFY_TOKEN`. You will type the same string into Meta in step 7. It is not a Meta secret, but keep it private.
+
+### 6. Put the variables in Render (owner only)
+
+Render dashboard → service **gram-saathi-staging** → **Environment** → add:
+
+| Key | Value |
+|---|---|
+| `WHATSAPP_TOKEN` | System User token (step 3) |
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID (step 2) |
+| `WHATSAPP_APP_SECRET` | App secret (step 4) |
+| `WHATSAPP_VERIFY_TOKEN` | your random string (step 5) |
+| `WHATSAPP_GRAPH_VERSION` | optional; default `v23.0` (supported by Meta until 8 Oct 2027; latest is newer) |
+
+Save → Render redeploys. **Set all four required ones together**: with only some set the API refuses to start (deploy fails, by design). Without any of them the `/api/whatsapp/*` routes do not exist (404).
+Make sure `AI_PROVIDER` and its key are also set, or photos cannot be read.
+
+### 7. Webhook in Meta
+
+1. Wake the service first (open https://gram-saathi-staging.onrender.com and wait until it loads; a sleeping free service takes about a minute).
+2. **WhatsApp → Configuration → Webhook → Edit**:
+   - Callback URL: `https://gram-saathi-staging.onrender.com/api/whatsapp/webhook`
+   - Verify token: the string from step 5
+   - **Verify and save.** Meta calls `GET …/webhook?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…`; the server answers with the challenge only if the token matches. If it fails: 404 = variables not set / not redeployed; 403 = different verify token (Render log says `verification refused`).
+3. Under **Webhook fields → Manage**, **Subscribe** to **`messages`** (this field carries both incoming messages and delivery statuses).
+
+### 8. Optional: self-test from a laptop
+
+Put the same values in the repository's `.env` (never commit it), then from the repository root:
+
+```sh
+node --env-file-if-exists=.env apps/api/scripts/whatsapp-selftest.mts --check-webhook --to 91XXXXXXXXXX
+```
+
+It (1) checks the config without printing it, (2) prints the webhook URL to paste in Meta, (3) asks Meta for the phone number's name with your token (proves token + Phone number ID), (4) with `--check-webhook`, runs the verify handshake and one signed empty POST against the deployed server (proves the server has the same verify token and app secret), (5) with `--to`, sends one text and prints Meta's real answer, with a hint for known error codes.
+A text is refused with **131047** if that phone has not written to the number in the last 24 hours: send "hi" from the phone first, or add `--template hello_world`. `--dry-run` does no network calls. Needs Node 22.18+.
+
+### 9. End-to-end check (this is the real test)
+
+1. From a phone added in step 2.3, send `hi` (or `नमस्ते`) to the test number.
+2. Expected within seconds: the welcome and consent message. Reply `1`, then send a photo of a (synthetic) Jamabandi.
+3. Render → service → **Logs**. You should see `whatsapp message received` for each message. Problems show as:
+   - nothing at all → the webhook is not reaching us: check step 7 (field `messages` subscribed, URL exact, service awake), the phone is in the allowed list, and you wrote to the right number;
+   - `bad signature` → `WHATSAPP_APP_SECRET` is not this app's secret;
+   - `another phone_number_id` → `WHATSAPP_PHONE_NUMBER_ID` is wrong;
+   - `whatsapp message failed … code NNN` → Meta refused our reply; the log line has a hint (190 expired token, 131030 recipient not allowed, 131047 outside 24 h, 100 wrong id);
+   - `whatsapp message delivery failed` with codes → Meta accepted but could not deliver;
+   - `whatsapp scan failed` → AI provider problem.
+4. Only when the reply arrives on the phone is the integration verified. Write down the date and what was tested.
+
+## Known limits
+
+- **24-hour customer service window.** The bot only *replies*. Meta allows free-form messages only within 24 hours of the user's last message; after that only pre-approved **template** messages can be sent (error 131047). The bot never starts a conversation, so this only matters if a reply is delayed past 24 h, or for the self-test.
+- **Test number.** Up to 5 verified recipient numbers; shows as a Meta test business; not for real users. A real number needs a business portfolio, a phone number you own, a display name review and, for higher limits, business verification (takes days; not needed for a demo). New portfolios can register 2 business numbers at first.
+- **Sessions are in server memory.** A restart, redeploy, or the free plan's spin-down forgets every chat mid-way (the user just starts again with `hi`). A pilot needs a database table.
+- **Render free plan cold start.** Render spins a free service down after 15 minutes without traffic, and waking takes about a minute. The first webhook after a quiet spell may time out at Meta's end; Meta then retries (immediately, then less often, for up to 7 days). The bot de-duplicates retries by message id, so the user gets one (late) reply, unless the service restarted in between. For a demo, open the site a minute before, or use a paid instance.
+- **Usernames.** Users who adopted a WhatsApp username may arrive without a phone number, only a business-scoped user id (BSUID). The bot handles this by replying with `recipient: <BSUID>` (supported by Meta since July 2026); not yet seen live.
+- **Token lifetime.** The API Setup token expires; only the System User token is suitable for the server.
+- Voice notes, stickers, locations, videos are not understood.
 
 ## Demo script
 
 Use a synthetic Jamabandi printout (test-fixtures). Owner deceased, wife + son + daughter.
 `नमस्ते` → `1` → photo → `1` (correct) → `2` (owner has died) → `मीरा पत्नी, राजू बेटा, सीता बेटी` → result.
-Keep a screen recording as backup in case the venue Wi-Fi or Meta is slow.
+Keep a screen recording as backup in case the venue Wi-Fi, Render or Meta is slow.
+
+## Meta and Render pages used (opened 12 Dec 2026)
+
+- Webhook endpoint (verify GET, X-Hub-Signature-256, 200 response, retries for 7 days, up to 1000 updates per POST): https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint
+- Webhooks getting started (hub.mode / hub.challenge / hub.verify_token, valid TLS): https://developers.facebook.com/docs/graph-api/webhooks/getting-started
+- Text message webhook payload (`from`, `id`, `text.body`, `metadata.phone_number_id`): https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/text
+- Image message webhook payload (`image.id`, `mime_type`, `sha256`, `caption`): https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/image
+- Media (GET /{media-id}, URL valid 5 minutes, download with bearer token, size limits): https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media
+- Send messages (POST /{phone-number-id}/messages, 24-hour customer service window, templates outside it): https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages
+- Error codes (190, 131047, 131026, 130429, …; response shape): https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes
+- Get started (test number: up to 5 recipient numbers, hello_world): https://developers.facebook.com/docs/whatsapp/cloud-api/get-started/ and https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started
+- Access tokens (System User token steps and permissions; user tokens expire quickly): https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens
+- Business-scoped user IDs (`from` may be omitted, `from_user_id`, send with `recipient`): https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids
+- Graph API versions (v23.0 expires 8 Oct 2027): https://developers.facebook.com/docs/graph-api/changelog/versions
+- Business phone numbers (2 numbers at first): https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers
+- About the platform (templates are the only messages allowed outside the window): https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform
+- Render free plan (spins down after 15 minutes, about a minute to wake): https://render.com/docs/free
