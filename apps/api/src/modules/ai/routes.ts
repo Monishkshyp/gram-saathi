@@ -203,7 +203,7 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
   app.post('/chat', { schema: { params: Id, body: ChatBody }, preHandler: [minuteLimit] }, async (req) => {
     const p = await prepare(req); const t0 = Date.now(); let answer: string; let degraded = false;
     if (p.refuse) answer = refusalText(p.lang === 'auto' ? detectLanguage(p.message) : p.lang);
-    else try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch { answer = localFallback(p.message, p.lang); degraded = true; }
+    else try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch (e) { req.log.warn({ providerError: (e as any)?.code ?? 'unknown', upstreamStatus: (e as any)?.upstreamStatus }, 'chat provider failed; local fallback used'); answer = localFallback(p.message, p.lang); degraded = true; }
     const messageId = await finish(req, p, answer, degraded, degraded || p.refuse, t0);
     const g = p.refuse ? { grounding: { status: 'refused' as const, unverifiedFigures: [] as string[] }, citations: [] } : checkGrounding(answer, p.message, p.entries, p.state, p.figures);
     return { conversationId: p.convId, messageId, answer, degraded, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang, grounding: g.grounding, citations: g.citations, calculated: p.calculated };
@@ -225,7 +225,8 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
         const room = MAX_ANSWER - acc.length; if (room <= 0) { ac.abort(); degraded = true; break; }
         const piece = chunk.slice(0, room); acc += piece; send('delta', { text: piece });
       }
-    } catch {
+    } catch (e) {
+      if (!ac.signal.aborted) req.log.warn({ providerError: (e as any)?.code ?? 'unknown', upstreamStatus: (e as any)?.upstreamStatus, partial: acc.length > 0 }, 'chat stream provider failed');
       degraded = true;
       if (!acc && !ac.signal.aborted) { acc = localFallback(p.message, p.lang); fellBack = true; send('delta', { text: acc }); } // nothing was streamed: answer honestly with the local fallback
     }

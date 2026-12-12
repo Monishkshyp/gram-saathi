@@ -261,3 +261,14 @@ test('global AI cap: shared by all users, atomic under concurrency, survives an 
   assert.equal((await s.a.get(`/api/cases/${s.caseId}`)).statusCode, 200);
   await done(s);
 });
+
+test('chat leaves room for full Hindi answers (700 output tokens cut them off) and the fallback for an inheritance question points to the record check', async () => {
+  const seen: any[] = [];
+  const p = new OpenAIProvider('k', 'm', (async (_u: any, init: any) => { seen.push(JSON.parse(init.body)); return new Response(JSON.stringify({ output_text: 'ठीक है' })); }) as any);
+  await p.chat({ system: 's', history: [], user: 'u' });
+  assert.ok(seen[0].max_output_tokens >= 2000);
+  const { localFallback } = await import('../src/ai/prompts.ts');
+  const hi = localFallback('मेरे पिता की मौत हो गई, क्या बहन को हिस्सा मिलेगा?', 'hi');
+  assert.match(hi, /रिकॉर्ड का हिसाब जाँचें/); assert.match(hi, /क़ानूनी फ़ैसला नहीं/);
+  assert.match(localFallback('Does my sister get a share?', 'en'), /Check the record adds up/);
+});
