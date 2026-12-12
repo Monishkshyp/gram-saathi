@@ -50,18 +50,25 @@ export const documentRoutes = (o: { db: Database; session: SessionApi; storage: 
     const kind = f.kind ?? 'other'; if (!KINDS.includes(kind)) throw badRequest('Unknown document kind.');
     const title = (f.title ?? '').trim().slice(0, 300) || 'Untitled document';
     const docId = crypto.randomUUID(), key = `${caseId}/${docId}`, sha = crypto.createHash('sha256').update(data).digest('hex');
-    // The exact same file (same bytes) already in this case: keep one copy and say so, so the app can show the earlier
+    // The exact same file (same bytes) already in THIS case: keep one copy and say so, so the app can show the earlier
     // reading instead of paying for a new AI read. Only an identical file matches; a new photo of the same paper does not.
-    const same = await as(req, async q => (await q.query(`select ${COLS} from public.documents where case_id=$1 and sha256=$2 order by created_at desc limit 1`, [caseId, sha])).rows[0]);
-    if (same) return reply.code(200).send({ ...same, duplicate: true });
-    await storage.put(key, data, mime);
+    // Never matched across cases or users: the lookup is limited to this case and runs under the user's row-level security.
+    // A transaction-scoped lock on (case, fingerprint) makes two simultaneous uploads of the same file produce one document.
+    let stored = false;
     try {
-      const row = await as(req, async q => (await q.query(
-        `insert into public.documents(id, case_id, uploaded_by, title, kind, storage_key, mime_type, byte_size, sha256) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLS}`,
-        [docId, caseId, req.user!.id, title, kind, key, mime, data!.length, sha])).rows[0]);
+      const out = await as(req, async q => {
+        await q.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`gs-doc:${caseId}:${sha}`]);
+        const same = (await q.query(`select ${COLS} from public.documents where case_id=$1 and sha256=$2 order by created_at desc limit 1`, [caseId, sha])).rows[0];
+        if (same) return { same };
+        await storage.put(key, data!, mime); stored = true;
+        return { row: (await q.query(
+          `insert into public.documents(id, case_id, uploaded_by, title, kind, storage_key, mime_type, byte_size, sha256) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning ${COLS}`,
+          [docId, caseId, req.user!.id, title, kind, key, mime, data!.length, sha])).rows[0] };
+      });
+      if (out.same) return reply.code(200).send({ ...out.same, duplicate: true });
       await audit(db, { actor: req.user!.id, caseId }, 'document.upload', { documentId: docId, kind });
-      return reply.code(201).send(row);
-    } catch (e) { await storage.delete(key).catch(() => {}); throw e; } // no orphan blobs when the row is refused
+      return reply.code(201).send(out.row);
+    } catch (e) { if (stored) await storage.delete(key).catch(() => {}); throw e; } // no orphan blobs when the row is refused
   });
 
   app.get('/:did/file', { schema: { params: Both } }, async (req, reply) => {

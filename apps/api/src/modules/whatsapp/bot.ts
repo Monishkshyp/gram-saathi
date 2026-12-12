@@ -14,7 +14,7 @@ export interface Session {
   step: Step; lang: Lang; c: CaseState; scans: number; updatedAt: number;
   /** Owners named in the record, asked about one at a time (alive = true/false once answered). */
   owners?: { name: string; alive: boolean | null }[];
-  /** Photos already read in this chat (fingerprint of the exact file + what was read), so the same photo is not sent to the AI twice. Kept across "new", cleared by "delete". */
+  /** Photos already read and added to the current case in this chat (fingerprint of the exact file + what was read), so the same photo is not sent to the AI twice. Cleared by "new" and "delete", like everything else read in the chat. */
   seen?: { sha: string; scan: ScanResult }[];
 }
 export type Incoming =
@@ -27,6 +27,8 @@ export interface BotDeps {
   readMedia(mediaId: string): Promise<{ bytes: Buffer; mime: string }>;
   /** Read a document with the AI provider (same prompt and validation as the web app). */
   scan(bytes: Buffer, mime: string, state: string): Promise<ScanResult>;
+  /** Called just before a real AI reading starts (not for a photo already read in this chat), e.g. to send "Reading…". */
+  onReading?(): Promise<void>;
   now(): Date;
   maxScansPerSession: number;
 }
@@ -76,7 +78,7 @@ const T = {
     en: '📸 Now send one clear photo of your *Jamabandi* (or mutation).\n• Keep the paper flat, in good light\n• The whole page should be in the photo\n• No shadow of your hand',
   },
   reading: { hi: '⏳ पढ़ रहा हूँ… 20-30 सेकंड लगेंगे।', en: '⏳ Reading… this takes 20-30 seconds.' },
-  samePhoto: { hi: '📎 यह वही फ़ोटो है जो आप इस चैट में पहले भेज चुके हैं, इसलिए मैंने इसे दोबारा नहीं पढ़ा। तब जो पढ़ा था, वही नीचे है। अगर काग़ज़ बदला है तो नई फ़ोटो लें।', en: '📎 This is the same photo you already sent in this chat, so I did not read it again. Below is what I read from it before. If the paper has changed, take a new photo.' },
+  samePhoto: { hi: '📎 यह वही फ़ोटो है जो आप इस चैट में पहले भेज चुके हैं। यह आपके केस में पहले से है, इसलिए मैंने इसे दोबारा नहीं पढ़ा और कुछ नहीं बदला। अगर काग़ज़ बदला है तो नई फ़ोटो लें।', en: '📎 This is the same photo you already sent in this chat. It is already in your case, so I did not read it again and nothing has changed. If the paper has changed, take a new photo.' },
   retake: {
     hi: '😕 फ़ोटो साफ़ नहीं पढ़ी जा सकी। कृपया दोबारा भेजें:\n• रोशनी में, बिना परछाईं\n• फ़ोन को काग़ज़ के ठीक ऊपर रखें\n• पूरा पन्ना दिखे',
     en: '😕 I could not read that photo clearly. Please send it again:\n• in good light, no shadow\n• hold the phone straight above the paper\n• show the whole page',
@@ -240,7 +242,7 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
     if (['मिटाओ', 'mitao', 'delete', 'stop', 'बंद'].includes(text)) { const lang = s.lang; Object.assign(s, newSession(s.updatedAt)); return [T.deleted[lang]]; }
     if (text === 'english') { s.lang = 'en'; if (s.step === 'new' || s.step === 'consent') { s.step = 'consent'; return [T.welcome.en]; } }
     if (['हिंदी', 'हिन्दी', 'hindi'].includes(text)) { s.lang = 'hi'; if (s.step === 'new' || s.step === 'consent') { s.step = 'consent'; return [T.welcome.hi]; } }
-    if (RESET.has(text) && s.step !== 'new' && s.step !== 'consent') { const lang = s.lang, seen = s.seen; Object.assign(s, newSession(s.updatedAt), { lang, step: 'photo', seen }); return [T.askPhoto[L()]]; }
+    if (RESET.has(text) && s.step !== 'new' && s.step !== 'consent') { const lang = s.lang; Object.assign(s, newSession(s.updatedAt), { lang, step: 'photo' }); return [T.askPhoto[L()]]; }
   }
   if (m.kind === 'audio') return [T.voice[L()]];
 
@@ -301,35 +303,36 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
 
   // 'photo', 'done' (another paper), or a photo sent during 'confirm'
   if (m.kind === 'media') {
-    let scan: ScanResult; let again = false; let sha = '';
+    let scan: ScanResult; let sha = '';
     try {
       const f = await d.readMedia(m.mediaId);
-      // Exactly the same file as one already read in this chat: reuse that reading, no new AI call and no use of the photo limit.
       sha = crypto.createHash('sha256').update(f.bytes).digest('hex');
-      const prev = (s.seen ?? []).find(x => x.sha === sha);
-      if (prev) { scan = prev.scan; again = true; }
-      else {
-        if (s.scans >= d.maxScansPerSession) return [T.limit[L()]];
-        s.scans += 1;
-        scan = await d.scan(f.bytes, f.mime, s.c.jurisdiction);
+      // Exactly the same file as one already read and added to this case: nothing to do. No AI call, no use of the photo
+      // limit, no change to the case or the conversation; repeat the question the person is on.
+      if ((s.seen ?? []).some(x => x.sha === sha)) {
+        const again = s.step === 'confirm' ? T.confirmQ : s.step === 'done' ? T.after : T.askPhoto;
+        return [T.samePhoto[L()], again[L()]];
       }
+      if (s.scans >= d.maxScansPerSession) return [T.limit[L()]];
+      s.scans += 1;
+      await d.onReading?.().catch(() => {});
+      scan = await d.scan(f.bytes, f.mime, s.c.jurisdiction);
     } catch { return [T.scanFailed[L()]]; }
-    const note = again ? [T.samePhoto[L()]] : [];
     const key = ['owner', 'khewat', 'khasra', 'area'].filter(k => scan.fields[k]?.value).length;
     const isRecord = RECORD_KINDS.has(scan.kind);
     if (!scan.quality.readable || (isRecord && key < 2)) return [T.retake[L()]];
     // Only a usable reading is remembered: a blurry photo sent again gets a real second try.
-    if (!again) s.seen = [...(s.seen ?? []), { sha, scan }].slice(-8);
+    s.seen = [...(s.seen ?? []), { sha, scan }].slice(-8);
     applyScan(s.c, scan, d.now());
     if (!isRecord) {
       const hi = L() === 'hi';
       const what = scan.kind === 'death_certificate' ? (hi ? 'मृत्यु प्रमाण पत्र' : 'death certificate') : scan.kind === 'legal_heir' ? (hi ? 'वारिस / परिवार का काग़ज़' : 'heir / family paper') : (hi ? 'काग़ज़' : 'paper');
       const ack = `✅ ${hi ? `${what} मिल गया, केस में जोड़ दिया।` : `Got the ${what} and added it to your case.`}`;
-      if (s.step === 'done') return [...note, ack, ...result(s, d.now())];
-      return [...note, ack, T.askPhoto[L()]];
+      if (s.step === 'done') return [ack, ...result(s, d.now())];
+      return [ack, T.askPhoto[L()]];
     }
     s.step = 'confirm'; s.owners = undefined;
-    return [...note, `${readBack(scan, L())}\n\n${T.fixHint[L()]}\n\n${T.confirmQ[L()]}`];
+    return [`${readBack(scan, L())}\n\n${T.fixHint[L()]}\n\n${T.confirmQ[L()]}`];
   }
   if (s.step === 'done' && m.kind === 'text' && (GREET.test(m.text) || YES.has(text))) return result(s, d.now());
   return s.step === 'photo' ? [T.askPhoto[L()]] : [T.other[L()]];

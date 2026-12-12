@@ -35,3 +35,5 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 | Removed about 24 h after the last message, checked every 10 minutes; lost on restart | `routes.ts` `sweep`, `SWEEP_EVERY_MS`, `TTL_MS`; test "chats are cleared about 24 hours…" |
 | `delete` / `stop` / `mitao` / `मिटाओ` / `बंद` removes the chat at once | `bot.ts` delete branch; `routes.ts` drops the entry; test "delete removes the chat…" |
 | Meta and the AI provider keep their own copies; we cannot delete them | Not code: WhatsApp terms and the provider's API data terms |
+| Each document keeps its file fingerprint (SHA-256, already stored since 0001) to recognise the exact same file in the same case; never compared across cases or users; deleted with the document, case or account | `modules/documents/routes.ts` upload (case-scoped lookup under RLS); `documents.sha256` cascades; tests "same file …" in `documents.test.ts` / `ai.test.ts` |
+| WhatsApp keeps a fingerprint of each usable photo in chat memory; cleared by `new`, `delete`, the 24-hour cleanup and restarts | `whatsapp/bot.ts` `seen`; test "same photo again …" |

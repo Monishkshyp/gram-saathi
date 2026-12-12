@@ -62,10 +62,11 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
     sweep();
     const s = sessions.get(k) ?? newSession(now().getTime());
     sessions.set(k, s);
-    if (msg.kind === 'media' && ['photo', 'done', 'confirm'].includes(s.step)) await client.sendText(to, readingMessage(s.lang)).catch(e => log.warn({ err: (e as Error).message }, 'whatsapp send failed'));
     const replies = await handle(s, msg, {
       readMedia: id => client.download(id).catch(e => { log.warn({ err: (e as Error).message }, 'whatsapp media download failed'); throw e; }),
       scan: (b, m, st) => scan(b, m, st).catch(e => { log.warn({ err: (e as Error).message }, 'whatsapp scan failed'); throw e; }),
+      // "Reading…" only when a real AI reading starts (after the same-photo check), not for a photo already in the case
+      onReading: async () => { await client.sendText(to, readingMessage(s.lang)).catch(e => log.warn({ err: (e as Error).message }, 'whatsapp send failed')); },
       now, maxScansPerSession: d.maxScansPerSession ?? 8,
     });
     // After "delete" (or declining), nothing is left to keep: drop the entry itself, not just its contents.

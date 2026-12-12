@@ -293,3 +293,74 @@ test('mutation reading: structured fields only, values never invented, other use
   assert.ok(!JSON.stringify(land).includes('Meera Kumar'), 'nothing is written to the land record or family');
   await done(s);
 });
+
+// ---- Same file uploaded again: processing states, re-reading, ownership (mocked AI, synthetic bytes) ----
+async function uploadBytes(c: Client, caseId: string, bytes: Buffer, name = 'a.png') {
+  const fd = new FormData(); fd.set('kind', 'record_of_rights'); fd.set('title', 'Synthetic'); fd.set('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), name);
+  const res = new Response(fd); return c.req('POST', `/api/cases/${caseId}/documents`, Buffer.from(await res.arrayBuffer()), { headers: { 'content-type': res.headers.get('content-type')! } });
+}
+
+test('same file: two simultaneous uploads give one document; two simultaneous reads give one AI call', async () => {
+  let release!: () => void; const gate = new Promise<void>(r => { release = r; }); let scans = 0;
+  const { p } = fake({ scan: async () => { scans++; await gate; return JSON.stringify(GOOD); } });
+  const s = await setup(p); await consent(s.a);
+  const [u1, u2] = await Promise.all([uploadBytes(s.a, s.caseId, PNG, 'one.png'), uploadBytes(s.a, s.caseId, PNG, 'two.png')]);
+  assert.deepEqual([u1.statusCode, u2.statusCode].sort(), [200, 201]);
+  assert.equal((u1.json() as any).id, (u2.json() as any).id);
+  assert.equal(((await s.a.get(`/api/cases/${s.caseId}/documents`)).json() as any).documents.length, 1);
+  const doc = (u1.json() as any).id;
+  const r1 = s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`);
+  await new Promise(r => setTimeout(r, 50));
+  const r2 = await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`); // e.g. a second click while the first is reading
+  assert.equal(r2.statusCode, 409); assert.equal((r2.json() as any).error, 'already_processing');
+  release(); assert.equal((await r1).statusCode, 201);
+  assert.equal(scans, 1, 'one AI call');
+  await done(s);
+});
+
+test('same file: a failed re-read keeps the earlier good reading and status; the latest completed reading is still served', async () => {
+  let n = 0; const { p } = fake({ scan: async () => { if (++n === 2) throw new ProviderError('unavailable'); return JSON.stringify(GOOD); } });
+  const s = await setup(p); await consent(s.a);
+  const doc = ((await uploadBytes(s.a, s.caseId, PNG)).json() as any).id;
+  // first attempt OK, person confirms a field
+  const ex1 = (await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).json() as any;
+  await s.a.post(`/api/cases/${s.caseId}/extractions/${ex1.id}/confirm`, { accept: [{ key: 'village', value: 'Testpur' }], reject: [] });
+  // "Read it again" fails
+  assert.notEqual((await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).statusCode, 201);
+  const list = ((await s.a.get(`/api/cases/${s.caseId}/documents`)).json() as any).documents;
+  assert.equal(list[0].status, 'confirmed', 'not marked failed: the earlier reading still stands');
+  assert.equal(((await s.a.get(`/api/cases/${s.caseId}/documents/${doc}/extraction`)).json() as any).status, 'failed', 'latest attempt is reported honestly');
+  const good = (await s.a.get(`/api/cases/${s.caseId}/documents/${doc}/extraction?completed=1`)).json() as any;
+  assert.equal(good.id, ex1.id); assert.ok(good.fields.some((f: any) => f.key === 'village' && f.state === 'confirmed'));
+  const land = ((await s.a.get(`/api/cases/${s.caseId}/land`)).json() as any).fields;
+  assert.equal(land.find((f: any) => f.key === 'village')?.value, 'Testpur', 'saved values untouched');
+  // uploading the same file again finds the same document; a new reading works normally
+  const again = await uploadBytes(s.a, s.caseId, PNG, 'renamed.png'); assert.equal(again.statusCode, 200); assert.equal((again.json() as any).id, doc);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).statusCode, 201);
+  await done(s);
+});
+
+test('same file: a first reading that failed leaves no "completed" reading, so the app reads it normally on retry', async () => {
+  let n = 0; const { p } = fake({ scan: async () => { if (++n === 1) throw new ProviderError('unavailable'); return JSON.stringify(GOOD); } });
+  const s = await setup(p); await consent(s.a);
+  const doc = ((await uploadBytes(s.a, s.caseId, PNG)).json() as any).id;
+  assert.notEqual((await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).statusCode, 201);
+  assert.equal(((await s.a.get(`/api/cases/${s.caseId}/documents`)).json() as any).documents[0].status, 'failed');
+  assert.equal((await s.a.get(`/api/cases/${s.caseId}/documents/${doc}/extraction?completed=1`)).statusCode, 404);
+  assert.equal((await uploadBytes(s.a, s.caseId, PNG)).statusCode, 200);
+  assert.equal((await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).statusCode, 201, 'normal retry');
+  await done(s);
+});
+
+test('same file: another user learns nothing (own copy, cannot read or re-read the first user\'s document or its readings)', async () => {
+  const { p, calls } = fake(); const s = await setup(p); await consent(s.a); await consent(s.b);
+  const doc = ((await uploadBytes(s.a, s.caseId, PNG)).json() as any).id;
+  await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`);
+  const bCase = ((await s.b.post('/api/cases', { name: 'B', jurisdictionState: 'HR' })).json() as any).id;
+  const bUp = await uploadBytes(s.b, bCase, PNG); assert.equal(bUp.statusCode, 201, 'same bytes in another user\'s case: a normal new upload');
+  const bDoc = bUp.json() as any; assert.notEqual(bDoc.id, doc); assert.equal(bDoc.duplicate, undefined);
+  for (const [m, u] of [['GET', `/api/cases/${s.caseId}/documents/${doc}/extraction`], ['GET', `/api/cases/${s.caseId}/documents/${doc}/extraction?completed=1`], ['POST', `/api/cases/${s.caseId}/documents/${doc}/extract`], ['GET', `/api/cases/${bCase}/documents/${doc}/extraction?completed=1`], ['POST', `/api/cases/${bCase}/documents/${doc}/extract`]] as const)
+    assert.equal((await s.b.req(m, u, m === 'POST' ? {} : undefined)).statusCode, 404, `${m} ${u}`);
+  assert.equal(calls.scan.length, 1, 'no AI call on the other user\'s behalf');
+  await done(s);
+});

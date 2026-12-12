@@ -420,27 +420,67 @@ test('"delete" removes the chat from server memory at once; the reading prompt i
   await w.app.close();
 });
 
-test('the same photo sent again in a chat is not read again; a blurry one is; "delete" forgets it', async () => {
-  let calls = 0; const blurry: ScanResult = { ...TWO_OWNERS, quality: { readable: false, note: 'blur' } };
-  const d: BotDeps = { ...deps(async () => (++calls, TWO_OWNERS)), readMedia: async (id) => ({ bytes: Buffer.from(id === 'b' ? 'blurry-bytes' : 'same-bytes'), mime: 'image/jpeg' }) };
+test('same photo again: not read again at any step, nothing changes, the question is repeated; "new"/"delete" forget it; blurry is retried', async () => {
+  let calls = 0, readings = 0; const blurry: ScanResult = { ...TWO_OWNERS, quality: { readable: false, note: 'blur' } };
+  const d: BotDeps = { ...deps(async () => (++calls, TWO_OWNERS)), onReading: async () => { readings++; },
+    readMedia: async (id) => ({ bytes: Buffer.from(id === 'b' ? 'blurry-bytes' : id === 'other' ? 'other-bytes' : 'same-bytes'), mime: 'image/jpeg' }) };
   const s = newSession();
   await handle(s, { kind: 'text', text: 'English' }, d); await handle(s, { kind: 'text', text: 'yes' }, d);
-  await handle(s, { kind: 'media', mediaId: 'm1', mime: 'image/jpeg' }, d); assert.equal(calls, 1); assert.equal(s.scans, 1);
-  const r = await handle(s, { kind: 'media', mediaId: 'm2', mime: 'image/jpeg' }, d); // new media id, same bytes
-  assert.equal(calls, 1, 'no second AI call'); assert.equal(s.scans, 1, 'does not use up the photo limit');
-  assert.match(r[0]!, /same photo you already sent/); assert.ok(r[1]!.includes('`112//5/2`'), 'the earlier reading is shown again');
-  // still recognised after "new" (same chat)
-  await handle(s, { kind: 'text', text: 'new' }, d);
-  assert.match((await handle(s, { kind: 'media', mediaId: 'm3', mime: 'image/jpeg' }, d))[0]!, /same photo/); assert.equal(calls, 1);
-  // "delete" forgets it: the same photo is read again
+  await handle(s, { kind: 'media', mediaId: 'm1', mime: 'image/jpeg' }, d); assert.equal(calls, 1); assert.equal(readings, 1); assert.equal(s.step, 'confirm');
+  // confirm step: a typed correction survives the same photo arriving again
+  await handle(s, { kind: 'text', text: 'khasra 112//5/2' }, d);
+  const r1 = await handle(s, { kind: 'media', mediaId: 'm2', mime: 'image/jpeg' }, d); // new media id, same bytes (forwarded / re-picked)
+  assert.equal(calls, 1, 'no second AI call'); assert.equal(readings, 1, 'no "Reading…" for a photo already read'); assert.equal(s.scans, 1, 'photo limit untouched');
+  assert.match(r1[0]!, /already in your case/); assert.match(r1[1]!, /correct/i, 'repeats the confirm question');
+  assert.equal(s.step, 'confirm'); assert.equal(s.c.record.khasra.value, '112//5/2'); assert.equal(s.c.record.khasra.source, 'self');
+  // alive / family steps: a photo is never read and never taken as an answer
+  await handle(s, { kind: 'text', text: '1' }, d); assert.equal(s.step, 'alive');
+  const ra = await handle(s, { kind: 'media', mediaId: 'm3', mime: 'image/jpeg' }, d);
+  assert.equal(s.step, 'alive'); assert.ok(s.owners!.every(o => o.alive === null), 'no owner answered by a photo'); assert.match(ra.join('\n'), /Aarav Kumar/);
+  await handle(s, { kind: 'text', text: '1' }, d); await handle(s, { kind: 'text', text: '2' }, d); assert.equal(s.step, 'family');
+  assert.match((await handle(s, { kind: 'media', mediaId: 'm4', mime: 'image/jpeg' }, d))[0]!, /Write like this/); assert.equal(s.step, 'family');
+  await handle(s, { kind: 'text', text: 'Rohan son' }, d); assert.equal(s.step, 'done');
+  // done step: the same photo does not restart the flow
+  const heirs = s.c.heirs.length;
+  const rd = await handle(s, { kind: 'media', mediaId: 'm5', mime: 'image/jpeg' }, d);
+  assert.match(rd[0]!, /already in your case/); assert.equal(s.step, 'done'); assert.equal(s.c.heirs.length, heirs); assert.equal(s.c.ownerDeceased, true);
+  assert.equal(calls, 1); assert.equal(readings, 1);
+  // a different photo is read normally
+  await handle(s, { kind: 'media', mediaId: 'other', mime: 'image/jpeg' }, d); assert.equal(calls, 2); assert.equal(readings, 2);
+  // "new" clears what was read, the fingerprints included (as /privacy says): the same photo is a fresh reading
+  await handle(s, { kind: 'text', text: 'new' }, d); assert.equal(s.seen, undefined);
+  const rn = await handle(s, { kind: 'media', mediaId: 'm6', mime: 'image/jpeg' }, d);
+  assert.equal(calls, 3); assert.doesNotMatch(rn.join('\n'), /already in your case/); assert.equal(s.step, 'confirm');
+  // "delete" forgets it too
   await handle(s, { kind: 'text', text: 'delete' }, d); assert.equal(s.seen, undefined);
   await handle(s, { kind: 'text', text: 'English' }, d); await handle(s, { kind: 'text', text: 'yes' }, d);
-  const r2 = await handle(s, { kind: 'media', mediaId: 'm4', mime: 'image/jpeg' }, d);
-  assert.equal(calls, 2); assert.doesNotMatch(r2.join('\n'), /same photo/);
+  await handle(s, { kind: 'media', mediaId: 'm7', mime: 'image/jpeg' }, d); assert.equal(calls, 4);
   // a photo that could not be read is not remembered: sending it again gets a real second try
   let n = 0; const flaky: BotDeps = { ...d, scan: async () => (++n === 1 ? blurry : TWO_OWNERS) };
   const t = newSession(); await handle(t, { kind: 'text', text: 'English' }, flaky); await handle(t, { kind: 'text', text: 'yes' }, flaky);
   assert.match((await handle(t, { kind: 'media', mediaId: 'b', mime: 'image/jpeg' }, flaky))[0]!, /could not read/);
   const r3 = await handle(t, { kind: 'media', mediaId: 'b', mime: 'image/jpeg' }, flaky);
-  assert.equal(n, 2); assert.doesNotMatch(r3.join('\n'), /same photo/); assert.equal(t.step, 'confirm');
+  assert.equal(n, 2); assert.doesNotMatch(r3.join('\n'), /already in your case/); assert.equal(t.step, 'confirm');
+  // Hindi wording
+  const h = newSession(); await handle(h, { kind: 'text', text: 'नमस्ते' }, d); await handle(h, { kind: 'text', text: '1' }, d);
+  await handle(h, { kind: 'media', mediaId: 'x', mime: 'image/jpeg' }, d);
+  assert.match((await handle(h, { kind: 'media', mediaId: 'y', mime: 'image/jpeg' }, d))[0]!, /पहले से है/);
+});
+
+test('webhook: the same photo twice (two message ids, one POST) is read once and "Reading…" is sent once; a Meta retry is ignored', async () => {
+  const w = await waApp();
+  await w.say('919000000003', { type: 'text', text: { body: 'English' } });
+  await w.say('919000000003', { type: 'text', text: { body: 'yes' } });
+  const before = w.sent.length;
+  const payload = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ value: { metadata: { phone_number_id: '1111' }, messages: [
+    { id: 'p1', from: '919000000003', type: 'image', image: { id: '555', mime_type: 'image/jpeg' } },
+    { id: 'p2', from: '919000000003', type: 'image', image: { id: '555', mime_type: 'image/jpeg' } },
+    { id: 'p1', from: '919000000003', type: 'image', image: { id: '555', mime_type: 'image/jpeg' } }] } }] }] });
+  await w.app.inject({ method: 'POST', url: '/wa/webhook', payload, headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'app-secret').update(payload).digest('hex') } });
+  await w.hooks.idle!();
+  const out = w.sent.slice(before);
+  assert.equal(w.prompts.length, 1, 'one AI reading');
+  assert.equal(out.filter(b => /Reading…/.test(b)).length, 1, '"Reading…" only for the real reading');
+  assert.equal(out.filter(b => /already in your case/.test(b)).length, 1, 'the second copy is recognised; the retried id is ignored');
+  await w.app.close();
 });

@@ -49,6 +49,12 @@ ok((await api('GET', `/api/cases/${cid}/documents`)).data.documents.length === 1
 await page.getByRole('button', { name: /read it again with ai/i }).click();
 await page.waitForFunction(() => !document.querySelector('[data-testid=scan-same-file]') && /Check what the AI read/i.test(document.body.innerText));
 ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore + 1, '"Read it again" makes exactly one new AI reading');
+// the new reading has not been confirmed: the same file again must NOT claim it was checked and saved
+await page.setInputFiles('input[type=file]:not([capture])', png);
+await page.waitForSelector('[data-testid=scan-same-file]');
+const unconf = await page.locator('[data-testid=scan-same-file]').innerText();
+ok(/check it before saving/i.test(unconf) && !/already checked and saved/i.test(unconf), 'same file after an unconfirmed re-read: says to check it, never "checked and saved"', unconf.replace(/\s+/g, ' ').slice(0, 160));
+ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore + 1, 'and still no extra AI reading');
 // manual edit persists
 // --- Family: add member (client uuid) and name it
 await page.getByRole('link', { name: /^family/i }).first().click();
@@ -176,7 +182,7 @@ ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
   await logout();
 }
 for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
-const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 4 && calls.filter(c => c.kind === 'scan').length <= 5 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 4-5 scans (original, the deliberate "Read it again", Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 5 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-5 scans (original, the deliberate "Read it again", Rescue, and each PDF whose upload the next one did not supersede), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
 // --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
 {
