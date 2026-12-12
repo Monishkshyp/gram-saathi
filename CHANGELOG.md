@@ -1,10 +1,10 @@
 # Changelog
-## Unreleased
-- 2026-12-01: Repository prepared for public release: README rewritten, SECURITY.md added, legacy note added, history and issues scanned for secrets (none found), merged branches removed.
-- 2026-11-29: Staging release: auth logout hardening, deletion durability (migration 0007), PMAY-G rule corrections; live evidence in docs/evidence/.
-- 2026-11-28: Repository created. Added audit, read-only live Supabase schema export, live Wix manifest and index.html, architecture decisions, roadmap v4, tracker source.
 
-## Unreleased
+## 2026-12-12 — Hackathon release (`staging` merged into `main`)
+- Same-file check: the exact same file uploaded again to a case (website or WhatsApp) is recognised and its earlier reading reused; safe under simultaneous uploads and reads (Postgres advisory lock), stale readings recovered after 5 minutes, explicit "Read it again with AI", per-minute scan limit `AI_SCAN_PER_MINUTE`. Tests on real Postgres and in the browser.
+- WhatsApp bot fixes after live testing: record numbers shown exactly and always flagged when they contain "/", corrections by message, per-owner questions, result says what was and was not checked, sessions swept after 24 hours, privacy text in English and Hindi.
+- Khewat Proof Engine and Record check page (`/check`): exact-fraction replay of mutation chains, area conservation for partitions (kanal/marla/sarsai), Hindu Succession Act ss. 8-10 Class I checks, reading a mutation from a photo with a person checking each field.
+- Voice guide on every screen, Hindi voice, clearer microphone errors; Sahayak handles longer Hindi answers.
 - Simpler for first-time and phone users: first visit asks for a language with two big tiles (हिंदी / English), remembered on the device; before sign-in a start screen offers "see a sample case", "start my family's case" or "I help families" instead of a login wall; phones get four bottom tabs (home, scan, family, roadmap) with everything else under "More", and state, language and log out behind a Menu button; "PMAY-G" is now called "House schemes"; on phones the scan screen leads with "take a photo"; family members can be added one question at a time; every screen has a read-aloud button; Sahayak is a plain "Ask" button. New e2e script `scripts/e2e/simple.mjs`.
 - New homepage: a slowly turning Earth (NASA imagery) that zooms to India's official boundary and states, then Haryana, then dives through cloud to illustrated farmland where a sample family's killa is outlined, split into shares, flagged and resolved beside a case screen. Imagery in `apps/web/public/earth/` (NASA Visible Earth; India and state boundaries from DataMeet, CC BY 4.0; credits in the footer). The state map stays on the page. The previous homepage component is kept in the code but no longer routed.
 - Saathi Mitra (helper mode): a CSC operator, SHG member or volunteer can run many families' cases from one account. New `/helper` page lists every family with its next step, blockers and consent; "Office trips" groups families whose next step is at the same office; "Send to family" shares the next step over WhatsApp (no IDs or phone numbers). Each family's consent is recorded on their behalf (who, relation, spoken/signed/thumbprint, notice version) and can be withdrawn but never edited; in helper mode the server refuses to store or AI-read a family's papers until it exists. Migration 0008 adds `profiles.helper_mode/helper_org` and `family_consents` with RLS. Guests see three sample families.
@@ -12,3 +12,8 @@
 - Guided navigation: homepage "What do you need today?" task cards and 3-step explainer; dashboard now leads with a "Your next step" card and two numbered paths (Understand my land / Plan my home) in plain questions; sidebar grouped with icons and ticks; Back/Next bar on every screen.
 - Sahayak is a small helper that rests at the screen edge; no automatic pop-ups, one short hint on hover or keyboard focus, click to open the chat.
 - Home: restored the two photos on the Land Clarity / Land to Home cards; new looping hero animation drawn in code (farmer, Sahayak, scanned paper, next step); cards slide up on scroll. Sahayak doodle redrawn smaller and more formal; after the close button it returns from the other side after 6-8 s.
+
+## 2026-11-28 to 2026-12-01
+- 2026-12-01: Repository prepared for public release: README rewritten, SECURITY.md added, legacy note added, history and issues scanned for secrets (none found), merged branches removed.
+- 2026-11-29: Staging release: auth logout hardening, deletion durability (migration 0007), PMAY-G rule corrections; live evidence in docs/evidence/.
+- 2026-11-28: Repository created. Added audit, read-only live Supabase schema export, live Wix manifest and index.html, architecture decisions, roadmap v4, tracker source.

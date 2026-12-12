@@ -5,6 +5,7 @@
 - [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [API_REFERENCE.md](API_REFERENCE.md) · [AUTHENTICATION.md](AUTHENTICATION.md)
 - [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) — design, limits and accepted risks
 - [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [runbooks/](runbooks/)
+- [WHATSAPP.md](WHATSAPP.md) — WhatsApp bot setup, token expiry and pre-demo check
 
 **For judges**
 - [DEMO.md](DEMO.md) — four-minute script and the claims-versus-evidence table
@@ -15,7 +16,9 @@
 - [inventory/PMAY_FACTS.md](inventory/PMAY_FACTS.md) — PMAY-G rules with official sources
 
 **Project management**
-- [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) · [MASTER_CHECKLIST.md](MASTER_CHECKLIST.md) · [BACKLOG_AUDIT_2026-11-29.md](BACKLOG_AUDIT_2026-11-29.md)
+- [../CHANGELOG.md](../CHANGELOG.md) — what changed, by date
+- Open work is tracked in GitHub Issues
+- [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) · [MASTER_CHECKLIST.md](MASTER_CHECKLIST.md) · [BACKLOG_AUDIT_2026-11-29.md](BACKLOG_AUDIT_2026-11-29.md) — planning from 28-29 Nov (dates in them are historical)
 - [adr/DECISIONS.md](adr/DECISIONS.md) — architecture decisions
 
 **Historical (kept for the record, superseded)**
