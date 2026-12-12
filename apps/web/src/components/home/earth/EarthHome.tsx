@@ -3,6 +3,7 @@ import { AppLink } from "@/components/nav";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 import { useCase } from "@/lib/case/store";
 import { startEarth } from "./scene";
+import { createPhotoGround } from "./photoGround";
 import "./earth.css";
 
 const IndiaMap = lazy(() => import("../IndiaMap").then((m) => ({ default: m.IndiaMap })));
@@ -22,7 +23,7 @@ const T = {
     sH: "One family's plot, checked.", sNote: "Sample case. Ramesh Kumar and family are not real people.",
     steps: [["Read the paper", "A photo of the Jamabandi. Owner, khewat 112, khasra 45//12 and one killa of land are read out for the family to confirm."], ["Map the family", "Ramesh died in 2019. His wife Meera, sons Raju and Vikram, and daughter Sita each get an illustrative quarter."], ["Find what blocks them", "The record still shows Ramesh, and Sita lives in Delhi. Her consent is needed before the mutation can go ahead."], ["Know the next visit", "Sita's consent affidavit first, then the death certificate, family ID and record copy to the tehsil."]],
     caseT: "Ramesh Kumar's land", shares: "Illustrative shares", bad: "Record still shows Ramesh (died 2019). Sita lives in Delhi: consent needed.", next: "Next:", nextV: "Sita's consent affidavit, then the tehsil with the death certificate, family ID and record copy.",
-    fieldNote: "The fields here are an illustration, not satellite imagery.",
+    fieldNote: "Punjab drone photograph; sample overlay only, not a survey, partition or legal boundary.",
     fH: "One case file for the land, the family and the house.", fP: "Land problems are rarely one form. They are papers in different places, heirs in different cities and offices nobody explains. Gram Saathi keeps it in one place and tells you the next step.",
     feats: [["Read your papers", "Jamabandi, mutation, death certificate. Every value is shown for you to check before it is used."], ["Map the family", "Spouse, sons and daughters, heirs living away. An illustrative split shows that nobody is left out."], ["Find what blocks you", "A deceased owner still on record, a spelling that does not match, an area that differs. Each with its evidence."], ["Know the next visit", "Which office, what to carry, in what order. Patwari, tehsil, gram panchayat or simply online."], ["Check house schemes", "A first look at PMAY-G and nine other land and housing schemes, with the rule each answer comes from."], ["Saathi Mitra for helpers", "CSC operators and volunteers run many families' cases, record each family's consent and plan one trip per office."]],
     rH: "What is real today.", rP: "No invented users or results. This is what the product does now, and where it stops.",
@@ -30,7 +31,7 @@ const T = {
     note: "Gram Saathi prepares and explains. It does not decide ownership, approve a scheme or replace the Patwari, the tehsil or a lawyer.",
     cH: "Start with one photo.", cP: "No app to install. Works in any phone browser, or ask your village Saathi Mitra to sit with you.",
     tryDemo: "Try the sample case", privacy: "Privacy", footLine: "Land, family and home papers, explained for rural India.",
-    credits: "Guidance, not a legal decision. Your Patwari and tehsil office decide. Earth imagery: NASA Visible Earth (Blue Marble, Earth at Night). Clouds after turban/webgl-earth. India and state boundaries: DataMeet, CC BY 4.0. The close-up farmland is an illustration.",
+    credits: "Guidance, not a legal decision. Your Patwari and tehsil office decide. Earth imagery: NASA Visible Earth (Blue Marble Next Generation). Clouds after turban/webgl-earth. India and state boundaries: DataMeet, CC BY 4.0. Farmland: DP Singh Bhullar (Bhullargraphic), Punjab aerial photograph, CC BY-SA 4.0; colour-graded and resized. Sample parcel overlays are illustrative.",
   },
   hi: {
     where: "हम कहाँ काम करते हैं", sample: "नमूना केस", how: "कैसे काम करता है",
@@ -46,7 +47,7 @@ const T = {
     sH: "एक परिवार की ज़मीन, जाँची गई।", sNote: "नमूना केस। रमेश कुमार और परिवार असली लोग नहीं हैं।",
     steps: [["काग़ज़ पढ़ें", "जमाबंदी की फ़ोटो। मालिक, खेवट 112, खसरा 45//12 और एक किल्ला ज़मीन परिवार को पढ़कर सुनाई जाती है ताकि वे पुष्टि करें।"], ["परिवार जोड़ें", "रमेश का 2019 में देहांत हुआ। पत्नी मीरा, बेटे राजू और विक्रम, और बेटी सीता को अनुमानित चौथाई-चौथाई हिस्सा।"], ["रुकावट पहचानें", "रिकॉर्ड में अब भी रमेश का नाम है, और सीता दिल्ली में रहती हैं। इंतक़ाल से पहले उनकी सहमति चाहिए।"], ["अगला दफ़्तर जानें", "पहले सीता का सहमति शपथ पत्र, फिर मृत्यु प्रमाण पत्र, परिवार पहचान पत्र और रिकॉर्ड की कॉपी लेकर तहसील।"]],
     caseT: "रमेश कुमार की ज़मीन", shares: "अनुमानित हिस्से", bad: "रिकॉर्ड में अब भी रमेश (देहांत 2019)। सीता दिल्ली में: सहमति चाहिए।", next: "अगला:", nextV: "सीता का सहमति शपथ पत्र, फिर मृत्यु प्रमाण पत्र, परिवार पहचान पत्र और रिकॉर्ड कॉपी के साथ तहसील।",
-    fieldNote: "यहाँ के खेत चित्र हैं, उपग्रह की तस्वीर नहीं।",
+    fieldNote: "पंजाब की ड्रोन तस्वीर; नमूना रेखाएँ हैं, सर्वे या कानूनी सीमा नहीं।",
     fH: "ज़मीन, परिवार और घर की एक फ़ाइल।", fP: "ज़मीन की दिक़्क़त कभी एक फ़ॉर्म की नहीं होती। काग़ज़ अलग-अलग जगह, वारिस अलग-अलग शहर, और दफ़्तर जिन्हें कोई नहीं समझाता। ग्राम साथी सब एक जगह रखता है और अगला क़दम बताता है।",
     feats: [["काग़ज़ पढ़ें", "जमाबंदी, इंतक़ाल, मृत्यु प्रमाण पत्र। हर जानकारी इस्तेमाल से पहले आपको जाँचने के लिए दिखाई जाती है।"], ["परिवार जोड़ें", "पति/पत्नी, बेटे-बेटियाँ, बाहर रहने वाले वारिस। अनुमानित बँटवारा दिखाता है कि कोई छूटे नहीं।"], ["रुकावट पहचानें", "रिकॉर्ड में दिवंगत मालिक, नाम की अलग वर्तनी, अलग रकबा। हर बात के सबूत के साथ।"], ["अगला दफ़्तर जानें", "कौन-सा दफ़्तर, क्या ले जाना है, किस क्रम में। पटवारी, तहसील, ग्राम पंचायत या ऑनलाइन।"], ["आवास योजनाएँ जाँचें", "PMAY-G और नौ अन्य ज़मीन व आवास योजनाओं की पहली जाँच, हर जवाब के नियम के साथ।"], ["मदद करने वालों के लिए साथी मित्र", "CSC संचालक और स्वयंसेवक कई परिवारों के केस चलाते हैं, हर परिवार की सहमति दर्ज करते हैं और हर दफ़्तर का एक चक्कर तय करते हैं।"]],
     rH: "आज क्या सच में बना है।", rP: "कोई बनावटी उपयोगकर्ता या नतीजे नहीं। यह है जो उत्पाद आज करता है, और कहाँ रुकता है।",
@@ -54,7 +55,7 @@ const T = {
     note: "ग्राम साथी तैयारी कराता है और समझाता है। मालिकाना हक़ तय नहीं करता, योजना मंज़ूर नहीं करता, न पटवारी, तहसील या वकील की जगह लेता है।",
     cH: "एक फ़ोटो से शुरुआत करें।", cP: "कोई ऐप नहीं डाउनलोड करना। किसी भी फ़ोन के ब्राउज़र में चलता है, या गाँव के साथी मित्र के साथ बैठें।",
     tryDemo: "नमूना केस आज़माएँ", privacy: "गोपनीयता", footLine: "ज़मीन, परिवार और घर के काग़ज़, ग्रामीण भारत के लिए आसान भाषा में।",
-    credits: "यह सलाह है, क़ानूनी फ़ैसला नहीं। फ़ैसला पटवारी और तहसील का। पृथ्वी की तस्वीरें: NASA Visible Earth। बादल: turban/webgl-earth से। भारत और राज्यों की सीमाएँ: DataMeet, CC BY 4.0। पास से दिखने वाले खेत चित्र हैं।",
+    credits: "यह सलाह है, क़ानूनी फ़ैसला नहीं। फ़ैसला पटवारी और तहसील का। पृथ्वी की तस्वीरें: NASA Visible Earth। बादल: turban/webgl-earth से। भारत और राज्यों की सीमाएँ: DataMeet, CC BY 4.0। खेतों की तस्वीर: डी. पी. सिंह भुल्लर, पंजाब, CC BY-SA 4.0; रंग व आकार बदले गए। नमूना सीमाएँ केवल समझाने के लिए हैं।",
   },
 };
 
@@ -73,6 +74,8 @@ export function EarthHome() {
   const c = T[lang === "hi" ? "hi" : "en"];
   const cv = useRef<HTMLCanvasElement>(null);
   const story = useRef<HTMLElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+  const parcelSlot = useRef<HTMLDivElement>(null);
   const caseRef = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState<string>("…");
   const [active, setActive] = useState(0);
@@ -81,20 +84,53 @@ export function EarthHome() {
     const els = () => ids.map((id) => document.getElementById(id)!).filter(Boolean);
     const chapter = () => { const mid = innerHeight * 0.5, list = els(); for (let i = 0; i < list.length; i++) { const r = list[i]!.getBoundingClientRect(); if (mid >= r.top && mid < r.bottom) return i + (mid - r.top) / r.height; } return list[0] && list[0].getBoundingClientRect().top > 0 ? 0 : list.length - 0.01; };
     const storyProgress = () => { const r = story.current?.getBoundingClientRect(); return r ? Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) : 0; };
+    const photo = photoRef.current && parcelSlot.current && cv.current ? createPhotoGround(photoRef.current, parcelSlot.current, cv.current) : null;
     let shown = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (shown) caseRef.current?.classList.add("in");
     const onStory = (sp: number, ch: number) => {
       setActive(sp < 0.26 ? 0 : sp < 0.46 ? 1 : sp < 0.72 ? 2 : 3);
+      photo?.paint(ch, sp);
       if (!shown && ch > 3.1) { shown = true; caseRef.current?.classList.add("in"); }
     };
     const stop = cv.current ? startEarth(cv.current, { chapter, storyProgress, onStory, onLoad: setLoad, base: "/earth/" }) : null;
-    if (!stop) { setLoad(""); const f = () => onStory(storyProgress(), chapter()); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }
-    return stop;
+    if (!stop) {
+      setLoad(""); const f = () => onStory(storyProgress(), chapter()); f();
+      addEventListener("scroll", f, { passive: true }); addEventListener("resize", f);
+      return () => { removeEventListener("scroll", f); removeEventListener("resize", f); photo?.stop(); };
+    }
+    return () => { stop(); photo?.stop(); };
   }, []);
   const hi = lang === "hi";
   return (
     <div className="eh" lang={hi ? "hi" : "en"}>
       <canvas id="earth" ref={cv} aria-hidden="true" />
+      <div className="photo-ground" ref={photoRef} data-stage={active} aria-hidden="true">
+        <div className="photo-backdrop" />
+        <div className="photo-map">
+          <picture>
+            <source media="(max-width: 820px)" srcSet="/earth/farmland-mobile.webp" />
+            <img src="/earth/farmland-4k.webp" alt="" loading="lazy" decoding="async" draggable={false} />
+          </picture>
+          <svg viewBox="0 0 1200 675" aria-hidden="true">
+            <path className="parcel-fill" d="M596 199 L844 199 L842 330 L595 334 Z" />
+            <g className="parcel-shares">
+              <path fill="#173c31" d="M596 199 L658 199 L657 333 L595 334 Z" />
+              <path fill="#243f4d" d="M658 199 L720 199 L719 332 L657 333 Z" />
+              <path fill="#214e37" d="M720 199 L782 199 L781 331 L719 332 Z" />
+              <path fill="#304c49" d="M782 199 L844 199 L842 330 L781 331 Z" />
+              <path className="parcel-divisions" d="M658 199 L657 333 M720 199 L719 332 M782 199 L781 331" />
+            </g>
+            <path className="parcel-issue" d="M782 199 L844 199 L842 330 L781 331 Z" />
+            <path className="parcel-shadow" d="M596 199 L844 199 L842 330 L595 334 Z" pathLength={1} />
+            <path className="parcel-outline" data-testid="sample-parcel-outline" d="M596 199 L844 199 L842 330 L595 334 Z" pathLength={1} />
+            <path className="parcel-next" d="M596 199 L844 199 L842 330 L595 334 Z" />
+          </svg>
+        </div>
+        <div className="parcel-tag" data-testid="parcel-stage-label">
+          <b>{String(active+1).padStart(2,"0")}/04 · {c.steps[active]?.[0]}</b>
+          <span>{hi ? "नमूना खसरा" : "Sample parcel"} · 45//12</span>
+        </div>
+      </div>
       <main>
         <nav className="nav" aria-label={hi ? "मुख्य" : "Main"}>
           <a className="brand" href="#top" aria-label="Gram Saathi home"><svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="16" fill="#1f5a3e" /><text x="16" y="22" textAnchor="middle" fontSize="17" fontWeight="700" fill="#f7f4e8" fontFamily="Mukta, sans-serif">स</text></svg>Gram Saathi <span className="hi">ग्राम साथी</span></a>
@@ -136,22 +172,23 @@ export function EarthHome() {
 
         <section className="story" id="story" ref={story}>
           <div className="stick"><div className="wrap stage">
-            <div className="steps">
+            <div className="steps" data-stage={active}>
               <h2>{c.sH}</h2>
               <p className="sample">{c.sNote}</p>
               <ol>
                 {c.steps.map(([b, p], i) => (
-                  <li key={b} className={i === active ? "on" : i < active ? "done" : ""}><span className="n">{i + 1}</span><b>{b}</b><p>{p}</p></li>
+                  <li key={b} aria-current={i === active ? "step" : undefined} className={i === active ? "on" : i < active ? "done" : ""}><span className="n">{i + 1}</span><b>{b}</b><p>{p}</p></li>
                 ))}
               </ol>
             </div>
-            <div className={`case${active >= 3 ? " fixed" : ""}`} ref={caseRef} aria-label={c.caseT}>
-              <header data-s="0" className="lit"><div><b>{c.caseT}</b><span>Khewat 112 · Khasra 45//12 · 1 killa</span></div><span className="pill">{c.sample}</span></header>
-              <div data-s="1" className={active >= 1 ? "lit" : ""}><h4>{c.shares}</h4>
+            <div className="parcel-slot" ref={parcelSlot} aria-hidden="true" />
+            <div className="case" ref={caseRef} aria-label={c.caseT}>
+              <header data-s="0" className={`lit${active===0?" current":""}`}><div><b>{c.caseT}</b><span>Khewat 112 · Khasra 45//12 · 1 killa</span></div><span className="pill">{c.sample}</span></header>
+              <div data-s="1" className={`shares-block${active>=1?" lit":""}${active===1?" current":""}`}><h4>{c.shares}</h4>
                 {(hi ? ["मीरा", "राजू", "विक्रम", "सीता"] : ["Meera", "Raju", "Vikram", "Sita"]).map((n, i) => <div key={n} className={`share${i === 3 ? " flag" : ""}`}><span>{n}</span><i /><em>¼</em></div>)}
               </div>
-              <div className={`row bad${active >= 2 ? " lit" : ""}`} data-s="2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[2]} /></svg><span>{c.bad}</span></div>
-              <div className={`row next${active >= 3 ? " lit" : ""}`} data-s="3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[3]} /></svg><span><b>{c.next}</b> {c.nextV}</span></div>
+              <div className={`row bad${active >= 2 ? " lit" : ""}${active===2?" current":""}`} data-s="2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[2]} /></svg><span>{c.bad}</span></div>
+              <div className={`row next${active >= 3 ? " lit" : ""}${active===3?" current":""}`} data-s="3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[3]} /></svg><span><b>{c.next}</b> {c.nextV}</span></div>
             </div>
           </div><p className="fieldnote">{c.fieldNote}</p></div>
         </section>
@@ -190,7 +227,10 @@ export function EarthHome() {
             <footer className="foot">
               <div><a className="brand" href="#top">Gram Saathi <span className="hi">ग्राम साथी</span></a><p>{c.footLine}</p></div>
               <nav aria-label="Footer"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a><a href="/privacy">{c.privacy}</a></nav>
-              <small>{c.credits}</small>
+              <small>{c.credits}{" "}
+                <a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_agricultural_fields_in_Punjab,_India.jpg">{hi ? "फ़ोटो का स्रोत" : "Photograph source"}</a>{" · "}
+                <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+              </small>
             </footer>
           </div></div>
         </section>
@@ -198,3 +238,4 @@ export function EarthHome() {
     </div>
   );
 }
+
