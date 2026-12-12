@@ -86,25 +86,37 @@ export function EarthHome() {
     const chapter = () => { const mid = innerHeight * 0.5, list = els(); for (let i = 0; i < list.length; i++) { const r = list[i]!.getBoundingClientRect(); if (mid >= r.top && mid < r.bottom) return i + (mid - r.top) / r.height; } return list[0] && list[0].getBoundingClientRect().top > 0 ? 0 : list.length - 0.01; };
     const storyProgress = () => { const r = story.current?.getBoundingClientRect(); return r ? Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) : 0; };
     const photo = photoRef.current && parcelSlot.current && cv.current ? createPhotoGround(photoRef.current, parcelSlot.current, cv.current) : null;
-    let shown = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (shown) caseRef.current?.classList.add("in");
-    const onStory = (sp: number, ch: number) => {
+    const canvas = cv.current;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const sp = storyProgress(), ch = chapter();
       setActive(sp < 0.26 ? 0 : sp < 0.46 ? 1 : sp < 0.72 ? 2 : 3);
       photo?.paint(ch, sp);
-      if (!shown && ch > 3.1) { shown = true; caseRef.current?.classList.add("in"); }
+      // Reversible, scroll-linked appearance, rather than a one-shot mount animation.
+      if (caseRef.current) caseRef.current.style.opacity = String(Math.min(1, Math.max(0, (ch - 2.9) / .2)));
     };
-    const canvas = cv.current;
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const onLoad = (value: string) => { setLoad(value); setWebglReady(value === ""); };
-    const onContextLost = () => { setWebglReady(false); setLoad(""); };
+    const onContextLost = () => { setWebglReady(false); setLoad(""); schedule(); };
     let stop: (() => void) | null = null;
-    try { if (canvas) stop = startEarth(canvas, { chapter, storyProgress, onStory, onLoad, base: "/earth/" }); } catch { /* Still imagery and the HTML story remain usable. */ }
+    try { if (canvas) stop = startEarth(canvas, { chapter, onLoad, base: "/earth/" }); } catch { /* Still imagery and the HTML story remain usable. */ }
+    if (!stop) setLoad("");
+    // This driver also runs while textures load, after context loss and without WebGL.
+    const observer = new ResizeObserver(schedule);
+    if (story.current) observer.observe(story.current);
+    const nav = document.querySelector<HTMLElement>(".eh .nav");
+    const measureNav = () => { if (nav) document.querySelector<HTMLElement>(".eh")?.style.setProperty("--nav-height", `${nav.getBoundingClientRect().height}px`); schedule(); };
+    const navObserver = new ResizeObserver(measureNav);
+    if (nav) navObserver.observe(nav);
+    addEventListener("scroll", schedule, { passive: true }); addEventListener("resize", measureNav);
     canvas?.addEventListener("webglcontextlost", onContextLost);
-    if (!stop) {
-      setLoad(""); const f = () => onStory(storyProgress(), chapter()); f();
-      addEventListener("scroll", f, { passive: true }); addEventListener("resize", f);
-      return () => { removeEventListener("scroll", f); removeEventListener("resize", f); canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop(); };
-    }
-    return () => { stop(); canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop(); };
+    measureNav(); paint();
+    return () => {
+      stop?.(); cancelAnimationFrame(frame); observer.disconnect(); navObserver.disconnect();
+      removeEventListener("scroll", schedule); removeEventListener("resize", measureNav);
+      canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop();
+    };
   }, []);
   const hi = lang === "hi";
   return (
@@ -116,7 +128,7 @@ export function EarthHome() {
         <div className="photo-map">
           <picture>
             <source media="(max-width: 820px)" srcSet="/earth/farmland-mobile.webp" />
-            <img src="/earth/farmland-4k.webp" alt="" loading="lazy" decoding="async" draggable={false} />
+            <img src="/earth/farmland-4k.webp" alt="" loading="eager" decoding="async" draggable={false} />
           </picture>
           <svg viewBox="0 0 1200 675" aria-hidden="true">
             <path className="parcel-fill" d="M596 199 L844 199 L842 330 L595 334 Z" />
@@ -142,7 +154,7 @@ export function EarthHome() {
         <nav className="nav" aria-label={hi ? "मुख्य" : "Main"}>
           <a className="brand" href="#top" aria-label="Gram Saathi home"><svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="16" fill="#1f5a3e" /><text x="16" y="22" textAnchor="middle" fontSize="17" fontWeight="700" fill="#f7f4e8" fontFamily="Mukta, sans-serif">स</text></svg>Gram Saathi <span className="hi">ग्राम साथी</span></a>
           <div className="links"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a></div>
-          <div className="navr"><LanguageSelect /><AppLink dest={{ to: "/login" }} className="btn o">{t("login")}</AppLink></div>
+          <div className="navr"><button type="button" className="short-ask" aria-label={hi ? "सहायक खोलें" : "Open Sahayak"} onClick={() => window.dispatchEvent(new CustomEvent("saathi:ask", { detail: "" }))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-9.5A8.5 8.5 0 1 1 21 11.5Z" /></svg></button><LanguageSelect /><AppLink dest={{ to: "/login" }} className="btn o">{t("login")}</AppLink></div>
         </nav>
         <header className="hero" id="top">
           <div className="wrap">

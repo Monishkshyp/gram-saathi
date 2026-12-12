@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { Volume2 } from "lucide-react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { Square, Volume2 } from "lucide-react";
 import type { Provenance } from "@/lib/case/types";
-import { say } from "@/lib/case/speech";
+import { say, stopSpeaking, subscribeSpeech, speechSnapshot } from "@/lib/case/speech";
 import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
 
@@ -86,9 +86,11 @@ export function ProvBadge({ p, confidence }: { p: Provenance; confidence?: numbe
 
 export function SpeakButton({ text, className }: { text: string; className?: string }) {
   const { lang, t } = useCase();
+  const speaking = useSyncExternalStore(subscribeSpeech, speechSnapshot, () => false);
+  useEffect(() => () => stopSpeaking(), [text, lang]);
   return (
-    <button type="button" onClick={() => say(text, lang)} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-semibold transition-colors hover:border-primary hover:text-primary", className)}>
-      <Volume2 className="h-3.5 w-3.5" /> {t("readAloud")}
+    <button type="button" aria-pressed={speaking} onClick={() => speaking ? stopSpeaking() : say(text, lang)} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-semibold transition-colors hover:border-primary hover:text-primary", className)}>
+      {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />} {speaking ? (lang === "hi" ? "रोकें" : "Stop reading") : t("readAloud")}
     </button>
   );
 }

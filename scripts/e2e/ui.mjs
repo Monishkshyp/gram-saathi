@@ -31,7 +31,7 @@ ok(await page.getByRole('button', { name: /choose photo or pdf/i }).isDisabled()
 const noConsent = await api('POST', `/api/cases/${cid}/documents/00000000-0000-4000-8000-000000000000/extract`, {}); ok([403, 404].includes(noConsent.status), 'server also refuses extraction without consent', String(noConsent.status));
 await page.getByRole('button', { name: /i agree/i }).click(); await page.waitForFunction(() => !document.body.innerText.includes('Before you use the AI'));
 ok((await api('GET', '/api/consents/ai')).data.granted === true, 'consent recorded on the server');
-await page.setInputFiles('input[type=file]:not([capture])', '/tmp/synthetic-jamabandi.png');
+await page.setInputFiles('input[type=file]:not([capture])', png);
 await page.waitForSelector('text=/Check what the AI read/i'); await page.waitForSelector('text=/Demo Nagar/');
 ok(true, 'upload stored privately and AI proposal displayed for review');
 ok(((await api('GET', `/api/cases/${cid}/land`)).data.fields).length === 0, 'NOTHING written to the land record before confirmation');

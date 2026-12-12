@@ -21,7 +21,7 @@ function camera(k:number[],asp:number,narrow:boolean){
   const T=mul(N,RE),tl=tilt*D2R,L=alt/Math.max(.2,Math.cos(tl));
   const pos=add(T,mul(add(mul(N,Math.cos(tl)),mul(Nth,-Math.sin(tl))),L));
   let F=norm(sub(T,pos)),R=norm(cross(F,Nth)),U=cross(R,F);
-  const ox=narrow?0:ox0,oy=narrow?(alt>22000?.52:alt>1000?.48:.32):oy0;
+  const ox=narrow?0:ox0,oy=narrow?lerp(.32,lerp(.48,.52,ss(22000,26000,alt)),ss(700,1300,alt)):oy0;
   F=norm(sub(sub(F,mul(R,ox*TAN*asp)),mul(U,oy*TAN)));
   R=norm(cross(F,Nth));U=cross(R,F);
   return {pos,F,R,U};
@@ -29,8 +29,6 @@ function camera(k:number[],asp:number,narrow:boolean){
 
 export interface SceneHooks {
   chapter():number;
-  storyProgress():number;
-  onStory(progress:number,chapter:number):void;
   onLoad(text:string):void;
   base:string;
 }
@@ -39,7 +37,7 @@ export interface SceneHooks {
 export function startEarth(cv:HTMLCanvasElement,hooks:SceneHooks):(()=>void)|null{
   const gl=cv.getContext("webgl2",{antialias:false,alpha:false});
   if(!gl)return null;
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const make=(t:number,s:string)=>{const x=gl.createShader(t)!;gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x)??"shader");return x;};
   const program=gl.createProgram()!;
   try{
@@ -75,23 +73,22 @@ export function startEarth(cv:HTMLCanvasElement,hooks:SceneHooks):(()=>void)|nul
     gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MIN_FILTER,gl!.LINEAR_MIPMAP_LINEAR);gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MAG_FILTER,gl!.LINEAR);
     gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_WRAP_S,i<2?gl!.REPEAT:gl!.CLAMP_TO_EDGE);gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_WRAP_T,gl!.CLAMP_TO_EDGE);
     if(aniso)gl!.texParameterf(gl!.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl!.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    loaded[i]=true;if(i===0)hooks.onLoad("");wake();
+    loaded[i]=true;wake();
   }
   // The globe appears as soon as its day texture arrives; optional layers never take down the homepage.
   const optional=(i:number)=>load(i).catch(()=>{});
   void (async()=>{try{await load(0);}catch{try{await load(0,"earth-day.jpg");}catch{if(!stopped)hooks.onLoad("error");}}
     if(!stopped){void optional(1);void optional(2);void optional(3);}
   })();
-  let W=0,H=0,last=performance.now(),running=false,raf=0;
-  let c=hooks.chapter(),p=hooks.storyProgress();
+  let W=0,H=0,running=false,raf=0,announcedReady=false;
   const sun=norm(surf(23,45));
   function frame(now:number){
-    if(stopped)return;const dt=Math.min(.05,(now-last)/1000);last=now;
-    const tc=hooks.chapter(),tp=hooks.storyProgress(),k=reduce?1:Math.min(1,dt*7);
-    c=lerp(c,tc,k);p=lerp(p,tp,k);
-    hooks.onStory(p,c);
+    if(stopped)return;
+    const reduce=motion.matches;
+    // The DOM scrolls immediately: the camera uses that same position.
+    const c=hooks.chapter();
     if(c<2.98&&W>0&&H>0&&loaded[0]){
-      const gk=keys(Math.min(c,2.7)),g=camera(gk,W/H,W<820);
+      const gk=keys(reduce?0:Math.min(c,2.7)),g=camera(gk,W/H,W<820);
       const u=(name:string,v:number)=>gl!.uniform1f(U[name]??null,v);
       gl!.uniform2f(U.uRes??null,cv.width,cv.height);u("uTan",TAN);
       gl!.uniform3fv(U.gPos??null,g.pos);gl!.uniform3fv(U.gR??null,g.R);gl!.uniform3fv(U.gU??null,g.U);gl!.uniform3fv(U.gF??null,g.F);gl!.uniform3fv(U.uSun??null,sun);
@@ -99,12 +96,13 @@ export function startEarth(cv:HTMLCanvasElement,hooks:SceneHooks):(()=>void)|nul
       u("uIndia",loaded[2]?ss(.55,1.15,c):0);u("uWork",loaded[2]?ss(1.25,1.6,c):0);u("uHar",loaded[2]?ss(1.85,2.15,c):0);
       u("uCloud",loaded[1]?1-.87*ss(.9,1.9,c):0);u("uDetail",loaded[3]?ss(1.75,2.35,c):0);
       gl!.drawArrays(gl!.TRIANGLES,0,3);
+      if(!announcedReady){announcedReady=true;hooks.onLoad("");}
     }
-    if(Math.abs(tc-c)>.0003||Math.abs(tp-p)>.0003||(!reduce&&c<.75&&!document.hidden))raf=requestAnimationFrame(frame);else running=false;
+    if(!reduce&&c<.75&&!document.hidden)raf=requestAnimationFrame(frame);else running=false;
   }
-  function wake(){if(!running&&!stopped){running=true;last=performance.now();raf=requestAnimationFrame(frame);}}
+  function wake(){if(!running&&!stopped){running=true;raf=requestAnimationFrame(frame);}}
   function resize(){const dpr=Math.min(devicePixelRatio||1,innerWidth<820?1.5:1.75);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);gl!.viewport(0,0,cv.width,cv.height);wake();}
   const ro=new ResizeObserver(resize);ro.observe(document.documentElement);
-  addEventListener("scroll",wake,{passive:true});document.addEventListener("visibilitychange",wake);resize();
-  return()=>{stopped=true;ctrl.abort();cancelAnimationFrame(raf);ro.disconnect();removeEventListener("scroll",wake);document.removeEventListener("visibilitychange",wake);for(const t of texs)gl.deleteTexture(t);gl.deleteBuffer(buffer);gl.deleteProgram(program);};
+  motion.addEventListener("change",wake);addEventListener("scroll",wake,{passive:true});document.addEventListener("visibilitychange",wake);resize();
+  return()=>{stopped=true;motion.removeEventListener("change",wake);ctrl.abort();cancelAnimationFrame(raf);ro.disconnect();removeEventListener("scroll",wake);document.removeEventListener("visibilitychange",wake);for(const t of texs)gl.deleteTexture(t);gl.deleteBuffer(buffer);gl.deleteProgram(program);};
 }
