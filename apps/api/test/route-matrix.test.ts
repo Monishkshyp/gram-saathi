@@ -32,7 +32,7 @@ const SPECS: Record<string, Spec> = {
   'GET /api/cases/:id/inputs/:module': { cls: 'case', memberOk: true }, 'PUT /api/cases/:id/inputs/:module': { cls: 'case', body: { version: 1, data: { hijacked: true } } },
   'GET /api/cases/:id/documents': { cls: 'case', memberOk: true }, 'POST /api/cases/:id/documents': { cls: 'case', noBody: true },
   'GET /api/cases/:id/documents/:did/file': { cls: 'case', memberOk: true }, 'DELETE /api/cases/:id/documents/:did': { cls: 'case' },
-  'POST /api/cases/:id/documents/:did/extract': { cls: 'case', noBody: true }, 'GET /api/cases/:id/documents/:did/extraction': { cls: 'case', memberOk: true },
+  'POST /api/cases/:id/documents/:did/extract': { cls: 'case', noBody: true }, 'POST /api/cases/:id/documents/:did/extract-mutation': { cls: 'case', noBody: true }, 'GET /api/cases/:id/documents/:did/extraction': { cls: 'case', memberOk: true },
   'POST /api/cases/:id/extractions/:eid/confirm': { cls: 'case', body: { accept: [{ key: 'village', value: 'hijacked' }], reject: [] } }, 'GET /api/cases/:id/extractions/:eid': { cls: 'case', memberOk: true },
   'POST /api/cases/:id/chat': { cls: 'case', body: { message: 'hello' } }, 'POST /api/cases/:id/chat/stream': { cls: 'case', body: { message: 'hello' } },
   'GET /api/cases/:id/conversations': { cls: 'case', memberOk: true }, 'GET /api/cases/:id/conversations/:cid/messages': { cls: 'case' /* a conversation is private to the user who had it, even among case members */ },

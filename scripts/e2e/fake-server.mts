@@ -11,6 +11,12 @@ const provider: AiProvider & { name: string; model: string } = {
   async scan(i) {
     calls.push({ kind: 'scan', mime: i.mime, bytes: i.bytes.length });
     if (i.bytes.includes(Buffer.from('UNREADABLE'))) throw new ProviderError('blocked');
+    if (i.prompt.includes('land mutation record')) { // canned synthetic mutation (sample family's M-008: Sia not named; Rohan's share read with low confidence)
+      const c = (value: string | null, confidence = 0.95) => ({ value, confidence });
+      return JSON.stringify({ isMutation: true, synthetic: true, language: 'Hindi/English', summary: 'Synthetic inheritance mutation for Demo Nagar.', quality: { readable: true, handwritten: false, note: '' },
+        mutation: { mutationNo: c('M-008'), kind: c('inheritance'), eventDate: c('04-01-2025'), entryDate: c('20-02-2025'), status: c('sanctioned', 0.8), khewat: c('K-014'), fromName: c('Aarav Kumar'), totalArea: c(null, 0) },
+        parties: [{ name: c('Meera Kumar'), relation: c('widow'), share: c('1/4'), area: c(null, 0) }, { name: c('Rohan Kumar'), relation: c('son'), share: c('1/4', 0.6), area: c(null, 0) }] });
+    }
     return JSON.stringify({ kind: 'record_of_rights', language: 'English', summary: 'Synthetic jamabandi for Demo Nagar', synthetic: true, quality: { readable: true, note: '' },
       fields: { village: { value: 'Demo Nagar', confidence: 0.97 }, khasra: { value: '112//5/2', confidence: 0.9 }, owner: { value: 'Aarav Kumar', confidence: 0.55 } }, facts: { owners: 'Aarav Kumar' } });
   },

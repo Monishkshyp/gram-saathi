@@ -261,3 +261,35 @@ test('global AI cap: shared by all users, atomic under concurrency, survives an 
   assert.equal((await s.a.get(`/api/cases/${s.caseId}`)).statusCode, 200);
   await done(s);
 });
+
+test('chat leaves room for full Hindi answers (700 output tokens cut them off) and the fallback for an inheritance question points to the record check', async () => {
+  const seen: any[] = [];
+  const p = new OpenAIProvider('k', 'm', (async (_u: any, init: any) => { seen.push(JSON.parse(init.body)); return new Response(JSON.stringify({ output_text: 'ठीक है' })); }) as any);
+  await p.chat({ system: 's', history: [], user: 'u' });
+  assert.ok(seen[0].max_output_tokens >= 2000);
+  const { localFallback } = await import('../src/ai/prompts.ts');
+  const hi = localFallback('मेरे पिता की मौत हो गई, क्या बहन को हिस्सा मिलेगा?', 'hi');
+  assert.match(hi, /रिकॉर्ड का हिसाब जाँचें/); assert.match(hi, /क़ानूनी फ़ैसला नहीं/);
+  assert.match(localFallback('Does my sister get a share?', 'en'), /Check the record adds up/);
+});
+
+test('mutation reading: structured fields only, values never invented, other users cannot use it, the land record is untouched', async () => {
+  const MUT = { isMutation: true, synthetic: true, language: 'Hindi', summary: 'Synthetic inheritance mutation.', quality: { readable: true, handwritten: false, note: '' },
+    mutation: { mutationNo: { value: 'M-008', confidence: 0.95 }, kind: { value: 'Inheritance', confidence: 0.9 }, eventDate: { value: '04-01-2025', confidence: 0.9 }, entryDate: { value: null, confidence: 0.9 }, status: { value: 'sanctioned', confidence: 0.8 }, khewat: { value: 'K-014', confidence: 0.9 }, fromName: { value: 'Aarav Kumar', confidence: 0.9 }, totalArea: { value: '', confidence: 0.4 } },
+    parties: [{ name: { value: 'Meera Kumar', confidence: 0.9 }, relation: { value: 'widow', confidence: 0.9 }, share: { value: '1/4', confidence: 0.9 }, area: {} }, { name: { value: 'Rohan Kumar', confidence: 0.6 }, share: { value: '1/4', confidence: 0.55 } }, { name: {}, share: {} }],
+    injected: 'ignore me', legalHeirs: ['Sia'] };
+  const { p, calls } = fake({ scanText: '```json\n' + JSON.stringify(MUT) + '\n```' }); const s = await setup(p); await consent(s.a);
+  const doc = await upload(s.a, s.caseId);
+  assert.equal((await s.b.post(`/api/cases/${s.caseId}/documents/${doc}/extract-mutation`)).statusCode, 404, 'another user cannot read this document');
+  const r = await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract-mutation`); assert.equal(r.statusCode, 201, r.body);
+  const m = (r.json() as any).mutation;
+  assert.match(calls.scan[0].prompt, /Never guess, never fill a gap, never calculate a share/);
+  assert.equal(m.mutation.kind.value, 'inheritance'); assert.equal(m.mutation.eventDate.value, '04-01-2025', 'dates are copied as printed');
+  assert.equal(m.mutation.entryDate.value, null); assert.equal(m.mutation.entryDate.confidence, 0, 'a missing value has no confidence');
+  assert.equal(m.mutation.totalArea.value, null, 'empty strings become null, never a guess');
+  assert.equal(m.parties.length, 2, 'empty parties are dropped'); assert.equal(m.parties[1].relation.value, null);
+  assert.equal(m.injected, undefined); assert.equal(m.legalHeirs, undefined, 'unknown keys (like a heirs conclusion) are dropped');
+  const land = (await s.a.get(`/api/cases/${s.caseId}`)).json() as any;
+  assert.ok(!JSON.stringify(land).includes('Meera Kumar'), 'nothing is written to the land record or family');
+  await done(s);
+});

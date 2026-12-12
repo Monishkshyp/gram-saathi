@@ -1,4 +1,4 @@
-import { known, unread, type Chain, type InheritanceEntry } from "./proof.ts";
+import { known, unread, type Chain, type InheritanceEntry, type PartitionEntry, type Val } from "./proof.ts";
 
 /** Synthetic demo chains (made-up people and villages) for the Khewat Proof Engine. */
 const h = (over: Partial<InheritanceEntry> & Pick<InheritanceEntry, "id" | "mutationNo" | "deceasedId" | "family" | "recorded">): InheritanceEntry => ({
@@ -19,6 +19,16 @@ const ramFamily = [
   { id: "geeta", name: "Geeta", relation: "daughter" as const, alive: true },
 ];
 const ramPeople = [{ id: "ram", name: "Ram Singh" }, ...ramFamily.map(({ id, name }) => ({ id, name }))];
+
+const brothers = [{ id: "jagdish", name: "Jagdish" }, { id: "ramesh", name: "Ramesh" }, { id: "dinesh", name: "Dinesh" }];
+const part = (parcels: { personId: string; area: Val<string> }[]): PartitionEntry => ({
+  kind: "partition", id: "p1", mutationNo: "6120", partitionDate: known("2019-04-15"), entryDate: known("2019-06-03"), parcels,
+});
+const twoBrothers = (parcels: { personId: string; area: Val<string> }[]): Chain => ({
+  khewat: "204", village: "Demo Nagar", people: brothers.slice(0, 2), area: known("8K-0M"),
+  start: [{ personId: "jagdish", share: "1/2" }, { personId: "ramesh", share: "1/2" }],
+  entries: [part(parcels)],
+});
 
 export type ProofDemo = { id: string; title: string; titleHi: string; story: string; storyHi: string; chain: Chain };
 
@@ -104,6 +114,42 @@ export const PROOF_DEMOS: ProofDemo[] = [
       khewat: "112", village: "Demo Nagar", people: ramPeople, start: [{ personId: "ram", share: "1" }],
       entries: [h({ id: "m1", mutationNo: "4471", deceasedId: "ram", deathDate: unread(), family: ramFamily,
         recorded: ramFamily.map((m, i) => ({ personId: m.id, share: i === 3 ? { value: "1/4", confirmed: false } : known("1/4") })) })],
+    },
+  },
+  {
+    id: "partition-ok",
+    title: "Partition adds up",
+    titleHi: "बँटवारा सही",
+    story: "Two brothers each held an undivided 1/2 of an 8K-0M khewat. The partition gave each a separate 4K-0M parcel.",
+    storyHi: "दो भाइयों के पास 8K-0M खेवट का 1/2-1/2 अविभाजित हिस्सा था। बँटवारे में दोनों को 4K-0M का अलग टुकड़ा मिला।",
+    chain: twoBrothers([{ personId: "jagdish", area: known("4K-0M") }, { personId: "ramesh", area: known("4 kanal") }]),
+  },
+  {
+    id: "partition-mismatch",
+    title: "Partition area does not add up",
+    titleHi: "बँटवारे का रकबा नहीं मिलता",
+    story: "Same 8K-0M khewat, but the parcels written are 4K-0M and 4K-10M: 10 marla more than the khewat has.",
+    storyHi: "वही 8K-0M खेवट, पर लिखे गए टुकड़े 4K-0M और 4K-10M हैं: खेवट से 10 मरला ज़्यादा।",
+    chain: twoBrothers([{ personId: "jagdish", area: known("4K-0M") }, { personId: "ramesh", area: known("4K-10M") }]),
+  },
+  {
+    id: "partition-missing",
+    title: "Parcel area unread",
+    titleHi: "टुकड़े का रकबा पढ़ा नहीं गया",
+    story: "Same partition, but Ramesh's parcel area could not be read from the paper.",
+    storyHi: "वही बँटवारा, पर रमेश के टुकड़े का रकबा काग़ज़ से पढ़ा नहीं जा सका।",
+    chain: twoBrothers([{ personId: "jagdish", area: known("4K-0M") }, { personId: "ramesh", area: unread() }]),
+  },
+  {
+    id: "partition-unequal",
+    title: "Unequal but complete partition",
+    titleHi: "बराबर नहीं, पर पूरा बँटवारा",
+    story: "Three brothers each held 1/3 of an 8K-0M khewat (notionally 2K-13M-3S each). The parcels are 3K-0M, 2K-10M and 2K-10M: the total is right, but the split is not equal.",
+    storyHi: "तीन भाइयों के पास 8K-0M खेवट का 1/3-1/3 था (हिसाब से हर एक का 2K-13M-3S)। टुकड़े 3K-0M, 2K-10M और 2K-10M हैं: कुल सही है, पर बँटवारा बराबर नहीं।",
+    chain: {
+      khewat: "204", village: "Demo Nagar", people: brothers, area: known("8K-0M"),
+      start: brothers.map((b) => ({ personId: b.id, share: "1/3" })),
+      entries: [part([{ personId: "jagdish", area: known("3K-0M") }, { personId: "ramesh", area: known("2K-10M") }, { personId: "dinesh", area: known("2 kanal 10 marla") }])],
     },
   },
 ];

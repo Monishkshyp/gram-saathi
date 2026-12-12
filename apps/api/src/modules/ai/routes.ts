@@ -7,7 +7,7 @@ import type { SessionApi } from '../../plugins/session.ts';
 import { limitBy, type RateLimiter } from '../../plugins/rate-limit.ts';
 import type { BlobStorage } from '../../storage/storage.ts';
 import { ProviderError, streamOf, type AiProvider, type ChatInput, type ChatTurn } from '../../ai/provider.ts';
-import { SCAN_RECORD_KEYS, ScanParseError, buildDocumentScanPrompt, buildSystemPrompt, detectLanguage, localFallback, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
+import { SCAN_RECORD_KEYS, ScanParseError, buildDocumentScanPrompt, buildMutationScanPrompt, normalizeMutationScan, type MutationScan, buildSystemPrompt, detectLanguage, localFallback, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
 import { AppError, conflict, forbidden, notFound, tooMany, aiBudgetReached } from '../../errors.ts';
 import { audit } from '../../audit.ts';
 import { detectTopics, loadCaseState, verifiedFor, type Verified } from '../../ai/calc.ts';
@@ -55,7 +55,9 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
   const asU = <T>(req: any, fn: (q: Queryable) => Promise<T>) => d.db.asUser({ sub: req.user.id }, fn);
   const Both = Type.Object({ id: Type.String({ format: 'uuid' }), did: Type.String({ format: 'uuid' }) });
 
-  app.post('/:did/extract', { schema: { params: Both }, preHandler: [limitBy(d.limiter, { bucket: 'ai_scan_min', max: 4, windowSec: 60 }, r => r.user?.id)] }, async (req, reply) => {
+  const scanLimit = limitBy(d.limiter, { bucket: 'ai_scan_min', max: 4, windowSec: 60 }, (r: any) => r.user?.id);
+  /** One pipeline for both readers: the Jamabandi (record fields, confirmed field by field) and a mutation (structured fields for the record check, confirmed by the person in the form). */
+  const extract = (mode: 'record' | 'mutation') => async (req: any, reply: any) => {
     const uid = req.user!.id;
     // 1) authorise + consent + claim the document, in one short transaction. No network call happens inside it.
     const claim = await asU(req, async q => {
@@ -78,11 +80,11 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
       await asU(rq, async q => { await q.query("update public.document_extractions set status='failed', error_code=$2, completed_at=now() where id=$1", [exId, code]); await q.query("update public.documents set status='failed' where id=$1", [docId]); }).catch(() => {});
     }
     // 2) read the blob and call the provider OUTSIDE any transaction
-    let scan; let status: 'ok' | 'error' | 'blocked' = 'ok';
+    let scan: any; let status: 'ok' | 'error' | 'blocked' = 'ok';
     try {
       const bytes = await d.storage.get(claim.doc.storage_key); if (!bytes) throw new ProviderError('empty');
-      const text = await d.provider.scan({ prompt: buildDocumentScanPrompt(claim.doc.jurisdiction_state), mime: claim.doc.mime_type, bytes });
-      scan = normalizeDocumentScan(parseModelJson(text));
+      const text = await d.provider.scan({ prompt: mode === 'mutation' ? buildMutationScanPrompt(claim.doc.jurisdiction_state) : buildDocumentScanPrompt(claim.doc.jurisdiction_state), mime: claim.doc.mime_type, bytes });
+      scan = mode === 'mutation' ? normalizeMutationScan(parseModelJson(text)) : normalizeDocumentScan(parseModelJson(text));
     } catch (e) {
       const code = e instanceof ProviderError ? e.code : e instanceof ScanParseError ? 'bad_output' : 'error';
       status = code === 'blocked' ? 'blocked' : 'error';
@@ -91,10 +93,26 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
       if (code === 'blocked') throw new AppError(422, 'unreadable', 'The document could not be read. Please try a clearer scan.');
       throw new AppError(502, 'scan_failed', 'The document could not be read right now. Please try again shortly.'); // provider details never reach the client
     }
+    if (mode === 'mutation') {
+      const ms = scan as MutationScan;
+      // proposals are kept as facts for traceability; the record check only uses them after the person ticks "checked against the paper"
+      const out = await asU(req, async q => {
+        await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1", [claim.extractionId, ms.summary, ms.quality.readable, ms.quality.note.slice(0, 500), ms.isMutation ? 'mutation' : 'other', ms.language]);
+        const facts: [string, string][] = [];
+        for (const [k, c] of Object.entries(ms.mutation)) if (c.value !== null) facts.push([`mutation_${k}`, c.value]);
+        ms.parties.forEach((x, i) => facts.push([`party_${i + 1}`, [x.name.value ?? '?', x.relation.value ?? '', x.share.value ?? '', x.area.value ?? ''].join(' | ')]));
+        for (const [k, v] of facts.slice(0, 40)) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value) values ($1,'fact',$2,$3) on conflict do nothing", [claim.extractionId, k.slice(0, 60), v.slice(0, 500)]);
+        await q.query("update public.documents set status='extracted', synthetic=$2, kind=$3 where id=$1", [req.params.did, ms.synthetic, ms.isMutation ? 'mutation' : 'other']);
+        return { extractionId: claim.extractionId, documentId: req.params.did, mutation: ms };
+      });
+      await usage(d, { userId: uid, caseId: req.params.id, kind: 'scan', status: 'ok', ms: Date.now() - t0 });
+      await audit(d.db, { actor: uid, caseId: req.params.id }, 'document.extract', { documentId: req.params.did, mode });
+      return reply.code(201).send(out);
+    }
     // 3) persist proposed values; nothing touches the land record until the user confirms
     const out = await asU(req, async q => {
       await q.query("update public.document_extractions set status='completed', summary=$2, readable=$3, quality_note=$4, detected_kind=$5, language=$6, completed_at=now() where id=$1", [claim.extractionId, scan.summary, scan.quality.readable, scan.quality.note, scan.kind, scan.language]);
-      for (const [key, c] of Object.entries(scan.fields)) if (c.value !== null) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value, confidence) values ($1,'record',$2,$3,$4)", [claim.extractionId, key, c.value, c.confidence]);
+      for (const [key, c] of Object.entries(scan.fields as Record<string, { value: string | null; confidence: number }>)) if (c.value !== null) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value, confidence) values ($1,'record',$2,$3,$4)", [claim.extractionId, key, c.value, c.confidence]);
       for (const [key, v] of Object.entries(scan.facts)) await q.query("insert into public.extraction_fields(extraction_id, kind, key, value) values ($1,'fact',$2,$3) on conflict do nothing", [claim.extractionId, key, v]);
       await q.query("update public.documents set status='extracted', synthetic=$2 where id=$1", [req.params.did, scan.synthetic]);
       return fetchExtraction(q, claim.extractionId);
@@ -102,7 +120,9 @@ export const extractionRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async 
     await usage(d, { userId: uid, caseId: req.params.id, kind: 'scan', status: 'ok', ms: Date.now() - t0 });
     await audit(d.db, { actor: uid, caseId: req.params.id }, 'document.extract', { documentId: req.params.did });
     return reply.code(201).send(out);
-  });
+  };
+  app.post('/:did/extract', { schema: { params: Both }, preHandler: [scanLimit] }, extract('record'));
+  app.post('/:did/extract-mutation', { schema: { params: Both }, preHandler: [scanLimit] }, extract('mutation'));
 
   app.get('/:did/extraction', { schema: { params: Both } }, async (req) => asU(req, async q => {
     const e = (await q.query('select id from public.document_extractions where document_id=$1 and case_id=$2 order by created_at desc limit 1', [req.params.did, req.params.id])).rows[0];
@@ -203,7 +223,7 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
   app.post('/chat', { schema: { params: Id, body: ChatBody }, preHandler: [minuteLimit] }, async (req) => {
     const p = await prepare(req); const t0 = Date.now(); let answer: string; let degraded = false;
     if (p.refuse) answer = refusalText(p.lang === 'auto' ? detectLanguage(p.message) : p.lang);
-    else try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch { answer = localFallback(p.message, p.lang); degraded = true; }
+    else try { answer = (await d.provider.chat(p.input)).slice(0, MAX_ANSWER); } catch (e) { req.log.warn({ providerError: (e as any)?.code ?? 'unknown', upstreamStatus: (e as any)?.upstreamStatus }, 'chat provider failed; local fallback used'); answer = localFallback(p.message, p.lang); degraded = true; }
     const messageId = await finish(req, p, answer, degraded, degraded || p.refuse, t0);
     const g = p.refuse ? { grounding: { status: 'refused' as const, unverifiedFigures: [] as string[] }, citations: [] } : checkGrounding(answer, p.message, p.entries, p.state, p.figures);
     return { conversationId: p.convId, messageId, answer, degraded, language: p.lang === 'auto' ? detectLanguage(p.message) : p.lang, grounding: g.grounding, citations: g.citations, calculated: p.calculated };
@@ -225,7 +245,8 @@ export const chatRoutes = (d: AiDeps): FastifyPluginAsyncTypebox => async (app) 
         const room = MAX_ANSWER - acc.length; if (room <= 0) { ac.abort(); degraded = true; break; }
         const piece = chunk.slice(0, room); acc += piece; send('delta', { text: piece });
       }
-    } catch {
+    } catch (e) {
+      if (!ac.signal.aborted) req.log.warn({ providerError: (e as any)?.code ?? 'unknown', upstreamStatus: (e as any)?.upstreamStatus, partial: acc.length > 0 }, 'chat stream provider failed');
       degraded = true;
       if (!acc && !ac.signal.aborted) { acc = localFallback(p.message, p.lang); fellBack = true; send('delta', { text: acc }); } // nothing was streamed: answer honestly with the local fallback
     }

@@ -150,5 +150,75 @@ describe("audit cases (12 Dec)", () => {
   it("missing information: no mutation at all is 'insufficient'", () => {
     const c = base(); c.entries = []; expect(runProof(c).outcome).toBe("insufficient");
   });
-  it.todo("area conservation across a partition (NOT IMPLEMENTED: mutations carry no area yet)");
+});
+
+describe("partition: area conservation (PLRA 1887 Ch. IX, Haryana units)", () => {
+  const chainOf = (id: string) => JSON.parse(JSON.stringify(PROOF_DEMOS.find((d) => d.id === id)!.chain));
+  const codes = (r: ReturnType<typeof runProof>, i = 0) => r.steps[i]!.checks.map((c) => `${c.code}:${c.state}`);
+  it("two brothers, 4K-0M each of an 8K-0M khewat: consistent, with notional before and parcels after", () => {
+    const r = demo("partition-ok"); expect(r.outcome).toBe("consistent");
+    const s = r.steps[0]!;
+    expect(codes(r)).toEqual(expect.arrayContaining(["entry_after:ok", "partition_owners_ok:ok", "undivided:ok", "area_conserved:ok", "area_matches_share:ok", "total_ok:ok"]));
+    expect(s.areaBefore).toEqual([{ name: "Jagdish", area: "4K-0M" }, { name: "Ramesh", area: "4K-0M" }]);
+    expect(s.areaAfter).toEqual([{ name: "Jagdish", area: "4K-0M" }, { name: "Ramesh", area: "4K-0M" }]);
+    expect(s.checks.find((c) => c.code === "undivided")!.detail).toMatch(/fraction of the whole khewat \(8K-0M\).*notional.*Only the partition creates separate parcels/);
+  });
+  it("parcels adding to more than the khewat: inconsistent, both numbers in K-M", () => {
+    const r = demo("partition-mismatch"); expect(r.outcome).toBe("inconsistent");
+    expect(r.steps[0]!.checks.find((c) => c.code === "area_not_conserved")!.detail).toMatch(/add up to 8K-10M, but the khewat's recorded area is 8K-0M \(difference 0K-10M\)/);
+  });
+  it("parcels adding to less is also inconsistent", () => {
+    const c = chainOf("partition-ok"); c.entries[0].parcels[1].area = { value: "3K-15M", confirmed: true };
+    expect(runProof(c).steps[0]!.checks.find((x) => x.code === "area_not_conserved")!.detail).toMatch(/7K-15M.*8K-0M.*0K-5M/);
+  });
+  it("one parcel unread: insufficient, never a guess", () => {
+    const r = demo("partition-missing"); expect(r.outcome).toBe("insufficient");
+    expect(r.steps[0]!.checks.filter((c) => c.state === "missing").map((c) => c.detail)).toEqual([expect.stringMatching(/Parcel area for Ramesh: not filled in/)]);
+    expect(codes(r)).not.toContain("area_conserved:ok"); expect(codes(r).some((x) => x.startsWith("area_not_conserved"))).toBe(false);
+  });
+  it("unconfirmed or absent khewat total area: insufficient", () => {
+    const c = chainOf("partition-ok"); c.area = { value: "8K-0M", confirmed: false }; expect(runProof(c).outcome).toBe("insufficient");
+    delete c.area; const r = runProof(c); expect(r.outcome).toBe("insufficient");
+    expect(r.steps[0]!.checks.find((x) => x.code === "missing")!.detail).toMatch(/Total recorded area of the khewat/);
+  });
+  it("an area that is not a land measure fails 'not an area'", () => {
+    const c = chainOf("partition-ok"); c.entries[0].parcels[0].area = { value: "4 bigha", confirmed: true };
+    const r = runProof(c); expect(r.outcome).toBe("inconsistent");
+    expect(r.steps[0]!.checks.find((x) => x.code === "not_area")!.detail).toMatch(/Parcel area for Jagdish: "4 bigha" is not an area/);
+  });
+  it("a co-owner left out of the partition fails, naming them", () => {
+    const c = chainOf("partition-ok"); c.entries[0].parcels = [{ personId: "jagdish", area: { value: "8K-0M", confirmed: true } }];
+    const r = runProof(c); expect(r.outcome).toBe("inconsistent");
+    expect(r.steps[0]!.checks.find((x) => x.code === "partition_left_out")!.detail).toBe("Ramesh held a share before the partition but got no parcel.");
+  });
+  it("someone with no share who gets a parcel fails, naming them", () => {
+    const c = chainOf("partition-ok"); c.people.push({ id: "z", name: "Outsider" });
+    c.entries[0].parcels = [{ personId: "jagdish", area: { value: "4K-0M", confirmed: true } }, { personId: "ramesh", area: { value: "2K-0M", confirmed: true } }, { personId: "z", area: { value: "2K-0M", confirmed: true } }];
+    const r = runProof(c); expect(r.outcome).toBe("inconsistent");
+    expect(r.steps[0]!.checks.find((x) => x.code === "partition_outsider")!.detail).toMatch(/Outsider held no share in khewat 204/);
+  });
+  it("unequal but conserved partition goes to an expert, never 'fail'", () => {
+    const r = demo("partition-unequal"); expect(r.outcome).toBe("expert_review");
+    const s = r.steps[0]!; expect(s.checks.some((c) => c.state === "fail")).toBe(false);
+    expect(s.areaBefore!.map((x) => x.area)).toEqual(["2K-13M-3S", "2K-13M-3S", "2K-13M-3S"]);
+    expect(s.areaAfter!.map((x) => x.area)).toEqual(["3K-0M", "2K-10M", "2K-10M"]);
+    const d = s.checks.find((c) => c.code === "area_differs_share")!;
+    expect(d.state).toBe("review"); expect(d.detail).toMatch(/Jagdish: parcel 3K-0M, notional share × total 2K-13M-3S/);
+    expect(checkText(d.code, d.p, "hi", d.items).detail).toMatch(/Jagdish: टुकड़ा 3K-0M/);
+  });
+  it("entries after a partition go to an expert instead of share arithmetic", () => {
+    const c = chainOf("partition-ok");
+    c.entries.push({ kind: "sale", id: "s2", mutationNo: "6301", fromId: "jagdish", toId: "ramesh", share: { value: "1", confirmed: true }, deedDate: { value: "2020-01-01", confirmed: true }, entryDate: { value: "2020-02-01", confirmed: true } });
+    const r = runProof(c); expect(r.steps[0]!.outcome).toBe("consistent"); expect(r.outcome).toBe("expert_review");
+    const s = r.steps[1]!; expect(codes(r, 1)).toEqual(["entry_after:ok", "after_partition:review"]);
+    expect(s.checks[1]!.detail).toMatch(/partitioned at mutation 6120\. After partition each parcel is its own holding; not modelled/);
+    expect(s.after).toEqual(s.before); // no share arithmetic happened (the oversale is not checked against the old khewat)
+  });
+  it("a chain with an area but no partition behaves exactly as before", () => {
+    const plain = JSON.parse(JSON.stringify(PROOF_DEMOS[0]!.chain)); const withArea = { ...plain, area: { value: "8K-0M", confirmed: true } };
+    const a = runProof(plain), b = runProof(withArea); expect(JSON.stringify(b)).toBe(JSON.stringify(a)); expect(b.steps[0]!.areaBefore).toBeUndefined();
+  });
+  it("deterministic", () => {
+    for (const id of ["partition-ok", "partition-mismatch", "partition-missing", "partition-unequal"]) expect(JSON.stringify(runProof(chainOf(id)))).toBe(JSON.stringify(runProof(chainOf(id))));
+  });
 });

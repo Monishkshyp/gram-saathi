@@ -23,6 +23,9 @@ export class NullProvider implements AiProvider {
   async scan(): Promise<string> { throw new ProviderError('not_configured'); }
 }
 
+/** Room for a full answer: Devanagari text uses several times more tokens per word than English, and reasoning models spend output tokens before answering.
+ * The 700 used before cut Hindi answers off (status "incomplete"), which fell back to a generic local reply. Answers are still capped by MAX_ANSWER characters. */
+export const CHAT_MAX_OUTPUT_TOKENS = 2000;
 const withTimeout = (ms: number, signal?: AbortSignal) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
 const classify = (e: unknown) => (e instanceof ProviderError ? e : new ProviderError((e as Error)?.name === 'TimeoutError' ? 'timeout' : 'unavailable'));
 
@@ -49,13 +52,13 @@ export class OpenAIProvider implements AiProvider {
   private static input(i: ChatInput) { return [...i.history.map(h => ({ role: h.role, content: h.content })), { role: 'user', content: i.user }]; }
 
   async chat(i: ChatInput): Promise<string> {
-    const res = await this.post({ instructions: i.system, input: OpenAIProvider.input(i), max_output_tokens: 700 }, 30_000, i.signal);
+    const res = await this.post({ instructions: i.system, input: OpenAIProvider.input(i), max_output_tokens: CHAT_MAX_OUTPUT_TOKENS }, 45_000, i.signal);
     const data: any = await res.json().catch(() => null);
     const t = OpenAIProvider.text(data); if (!t) throw new ProviderError(data?.status === 'incomplete' ? 'incomplete' : 'empty'); return t;
   }
 
   async *chatStream(i: ChatInput): AsyncGenerator<string> {
-    const res = await this.post({ instructions: i.system, input: OpenAIProvider.input(i), max_output_tokens: 700, stream: true }, 60_000, i.signal);
+    const res = await this.post({ instructions: i.system, input: OpenAIProvider.input(i), max_output_tokens: CHAT_MAX_OUTPUT_TOKENS, stream: true }, 60_000, i.signal);
     if (!res.body) throw new ProviderError('empty');
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''; let completed = false; let any = false;
     try {
