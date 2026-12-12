@@ -66,5 +66,14 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   await h.close();
   ok(errors.length === 0, 'no page errors', errors.join(' | '));
 }
+// --- photo reading in the sample: the button is off and says why; typing still works
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => { localStorage.setItem('gram-saathi-lang', 'en'); localStorage.setItem('gram-saathi-guide', 'off'); });
+  const p = await ctx.newPage(); await p.goto(base + '/login?guest=1'); await p.waitForSelector('[data-testid=proof-card]', { timeout: 20000 }); await p.getByTestId('proof-card').click();
+  await p.waitForSelector('[data-testid=case-check]');
+  ok(await p.getByTestId('read-mutation-photo').isDisabled() && /works after you sign in/.test(await p.getByTestId('photo-signin-note').innerText()), 'sample: "read from photo" is off and says it needs sign-in; manual entry stays');
+  await ctx.close();
+}
 await browser.close();
 console.log(failed ? `${failed} FAILED` : 'ALL PASS'); process.exit(failed ? 1 : 0);

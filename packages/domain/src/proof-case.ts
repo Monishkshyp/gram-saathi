@@ -19,6 +19,8 @@ export type CaseMutation = {
   share: string;
   /** a person has checked every value above against the paper */
   checked: boolean;
+  /** set when the values were read from a photo by AI: what to double-check */
+  fromPhoto?: { extractionId: string; low: string[]; unmatched: { name: string; share: string }[]; handwritten: boolean; synthetic: boolean; note: string };
 };
 export type CaseProof = {
   deceasedSex: "" | "male" | "female";
@@ -87,3 +89,77 @@ export function caseChain(c: CaseState): Chain {
   });
   return { khewat: c.record.khewat.value || "—", village: c.record.village.value || "", people, start, entries };
 }
+
+
+/* ---------- AI reading of a mutation photo → a draft the person must check ---------- */
+
+type ScanCell = { value: string | null; confidence: number };
+/** The shape returned by POST /api/cases/:id/documents/:did/extract-mutation (field "mutation"). */
+export type MutationScanLike = {
+  isMutation: boolean; synthetic: boolean;
+  quality: { readable: boolean; handwritten: boolean; note: string };
+  mutation: { mutationNo: ScanCell; kind: ScanCell; eventDate: ScanCell; entryDate: ScanCell; status: ScanCell; khewat: ScanCell; fromName: ScanCell; totalArea: ScanCell };
+  parties: { name: ScanCell; relation: ScanCell; share: ScanCell; area: ScanCell }[];
+};
+/** Below this, a value is marked for a careful look (it is still never accepted without the tick). */
+export const LOW_CONFIDENCE = 0.8;
+
+/** A printed date → YYYY-MM-DD only when it is unambiguous (day-month-year with a 4-digit year, or ISO). Otherwise "" (the person types it). */
+export function isoFromPrinted(s: string | null): string {
+  if (!s) return "";
+  const t = s.trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return valid(+m[1]!, +m[2]!, +m[3]!);
+  m = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/); // Indian records print day first
+  if (m) return valid(+m[3]!, +m[2]!, +m[1]!);
+  return "";
+  function valid(y: number, mo: number, d: number) {
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "";
+  }
+}
+
+/**
+ * Turns an AI reading into a mutation draft for the form. Deterministic: names are matched to the family list
+ * (no new people are created), dates are converted only when unambiguous, nothing missing is filled in,
+ * and `checked` is always false: the person must compare it with the paper and tick it.
+ */
+export function mutationFromScan(scan: MutationScanLike, heirs: Heir[], extractionId: string, id: string):
+  { ok: true; draft: CaseMutation } | { ok: false; reason: "not_mutation" | "unreadable" | "unsupported_kind"; kind?: string } {
+  if (!scan.isMutation) return { ok: false, reason: "not_mutation" };
+  if (!scan.quality.readable) return { ok: false, reason: "unreadable" };
+  const m = scan.mutation;
+  const kind = m.kind.value;
+  if (kind !== "inheritance" && kind !== "sale" && kind !== "gift") return { ok: false, reason: "unsupported_kind", kind: kind ?? "unknown" };
+  const low: string[] = [];
+  const flag = (key: string, c: ScanCell) => { if (c.value === null || c.confidence < LOW_CONFIDENCE) low.push(key); };
+  flag("mutationNo", m.mutationNo); flag("eventDate", m.eventDate); flag("entryDate", m.entryDate);
+  const eventDate = isoFromPrinted(m.eventDate.value), entryDate = isoFromPrinted(m.entryDate.value);
+  if (m.eventDate.value && !eventDate && !low.includes("eventDate")) low.push("eventDate");
+  if (m.entryDate.value && !entryDate && !low.includes("entryDate")) low.push("entryDate");
+  const match = (name: string | null) => (name ? c_heir(heirs, name) : undefined);
+  const unmatched: { name: string; share: string }[] = [];
+  const draft: CaseMutation = {
+    id, kind, mutationNo: m.mutationNo.value ?? "", eventDate, entryDate,
+    shares: Object.fromEntries(heirs.map((h) => [h.id, ""])), fromId: "", toName: "", share: "", checked: false,
+    fromPhoto: { extractionId, low, unmatched, handwritten: scan.quality.handwritten, synthetic: scan.synthetic, note: scan.quality.note },
+  };
+  if (kind === "inheritance") {
+    for (const p of scan.parties) {
+      const h = match(p.name.value);
+      if (!h) { unmatched.push({ name: p.name.value ?? "?", share: p.share.value ?? "" }); continue; }
+      draft.shares[h.id] = p.share.value ?? "";
+      if (p.share.value === null || p.share.confidence < LOW_CONFIDENCE || p.name.confidence < LOW_CONFIDENCE) low.push(`share:${h.id}`);
+    }
+  } else {
+    const from = match(m.fromName.value);
+    draft.fromId = from?.id ?? "";
+    if (!from) { low.push("fromId"); if (m.fromName.value) unmatched.push({ name: m.fromName.value, share: "" }); }
+    const to = scan.parties[0];
+    draft.toName = to?.name.value ?? ""; draft.share = to?.share.value ?? "";
+    if (!to || to.name.value === null || to.name.confidence < LOW_CONFIDENCE) low.push("toName");
+    if (!to || to.share.value === null || to.share.confidence < LOW_CONFIDENCE) low.push("share");
+  }
+  return { ok: true, draft };
+}
+const c_heir = (heirs: Heir[], name: string) => heirs.find((h) => nameSimilarity(h.name, name) >= 0.85);
