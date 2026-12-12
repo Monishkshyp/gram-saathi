@@ -108,8 +108,8 @@ export const OUTCOME = OUT;
 function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entry: ChainEntry }) {
   const L = (en: string, h: string) => (hi ? h : en);
   const o = OUT[s.outcome];
-  const tx = entry.kind === "inheritance" ? entry.deathDate.value : entry.deedDate.value;
-  const kind = entry.kind === "inheritance" ? L("Inheritance", "विरासत") : entry.kind === "sale" ? L("Sale", "बिक्री") : L("Gift", "दान");
+  const tx = entry.kind === "inheritance" ? entry.deathDate.value : entry.kind === "partition" ? entry.partitionDate.value : entry.deedDate.value;
+  const kind = entry.kind === "inheritance" ? L("Inheritance", "विरासत") : entry.kind === "sale" ? L("Sale", "बिक्री") : entry.kind === "partition" ? L("Partition", "बँटवारा") : L("Gift", "दान");
   return (
     <li className="relative rounded-[1.5rem] border border-border bg-card p-5 md:p-6" data-testid="proof-step">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -118,7 +118,7 @@ function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entr
           <div>
             <p className="font-display text-xl font-bold">{kind} · {L("Mutation", "इंतक़ाल")} {s.mutationNo}</p>
             <p className="text-sm text-muted-foreground">
-              {entry.kind === "inheritance" ? L("Death", "मृत्यु") : L("Deed", "दस्तावेज़")}: {tx ?? L("not read", "पढ़ी नहीं गई")} → {L("entered", "दर्ज")}: {entry.entryDate.value ?? L("not read", "पढ़ी नहीं गई")}
+              {entry.kind === "inheritance" ? L("Death", "मृत्यु") : entry.kind === "partition" ? L("Partition order", "बँटवारे का आदेश") : L("Deed", "दस्तावेज़")}: {tx ?? L("not read", "पढ़ी नहीं गई")} → {L("entered", "दर्ज")}: {entry.entryDate.value ?? L("not read", "पढ़ी नहीं गई")}
             </p>
           </div>
         </div>
@@ -129,6 +129,13 @@ function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entr
         <Holdings title={L("Before", "पहले")} rows={s.before} />
         <Holdings title={L("After (as recorded)", "बाद में (जैसा दर्ज है)")} rows={s.after} />
       </div>
+
+      {s.areaBefore && s.areaAfter && (
+        <div className="mt-3 grid gap-3 md:grid-cols-2" data-testid="area-trace">
+          <AreaList title={L("Area before: each share of the whole khewat (notional, not a piece of land)", "पहले रकबा: पूरे खेवट में हर हिस्सा (काल्पनिक, ज़मीन का टुकड़ा नहीं)")} rows={s.areaBefore} />
+          <AreaList title={L("Area after partition: separate parcels (as recorded)", "बँटवारे के बाद रकबा: अलग-अलग टुकड़े (जैसा दर्ज है)")} rows={s.areaAfter} />
+        </div>
+      )}
 
       {s.shares.some((r) => r.expected !== undefined) && (
         <div className="mt-5 overflow-x-auto">
@@ -161,6 +168,15 @@ function Step({ s, n, hi, entry }: { s: StepResult; n: number; hi: boolean; entr
         })}
       </ul>
     </li>
+  );
+}
+
+function AreaList({ title, rows }: { title: string; rows: { name: string; area: string }[] }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border p-4">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+      <ul className="mt-2 space-y-1 text-sm">{rows.map((r) => <li key={r.name} className="flex justify-between gap-2"><span>{r.name}</span><span className="font-mono font-semibold">{r.area}</span></li>)}</ul>
+    </div>
   );
 }
 

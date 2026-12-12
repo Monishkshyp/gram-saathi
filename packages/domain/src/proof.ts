@@ -12,6 +12,7 @@
  */
 
 import { checkText, type CheckCode, type Mismatch, type Params } from "./proof-text.ts";
+import { fmtArea, parseArea } from "./proof-area.ts";
 
 // ---------- exact fractions ----------
 export type Q = { n: bigint; d: bigint };
@@ -81,8 +82,26 @@ export type TransferEntry = {
   deedDate: Val<string>;
   entryDate: Val<string>;
 };
-export type ChainEntry = InheritanceEntry | TransferEntry;
-export type Chain = { khewat: string; village: string; people: Person[]; start: { personId: string; share: string }[]; entries: ChainEntry[] };
+/**
+ * Partition of the joint khewat (Punjab Land Revenue Act 1887, Chapter IX, as applicable in Haryana).
+ * Before it, every co-owner holds an undivided share: a fraction of the whole khewat, not a physical piece.
+ * The partition gives each co-owner a separate parcel; `area` is the parcel's area as written (e.g. "4K-10M").
+ */
+export type PartitionEntry = {
+  kind: "partition";
+  id: string;
+  mutationNo: string;
+  /** transaction date = date of the partition order or agreement */
+  partitionDate: Val<string>;
+  entryDate: Val<string>;
+  parcels: { personId: string; area: Val<string> }[];
+};
+export type ChainEntry = InheritanceEntry | TransferEntry | PartitionEntry;
+export type Chain = {
+  khewat: string; village: string; people: Person[]; start: { personId: string; share: string }[]; entries: ChainEntry[];
+  /** the khewat's total recorded area, as written (e.g. "8K-0M"); needed only to check a partition */
+  area?: Val<string>;
+};
 
 // ---------- output ----------
 export type Outcome = "consistent" | "inconsistent" | "expert_review" | "insufficient";
@@ -99,6 +118,10 @@ export type StepResult = {
   shares: ShareRow[];
   before: { name: string; share: string }[];
   after: { name: string; share: string }[];
+  /** partition steps only: each owner's NOTIONAL area before (undivided share × total area), formatted "K-M" */
+  areaBefore?: { name: string; area: string }[];
+  /** partition steps only: each owner's parcel after the partition, formatted "K-M" */
+  areaAfter?: { name: string; area: string }[];
 };
 export type ProofResult = { outcome: Outcome; steps: StepResult[]; total: string; summary: string };
 
@@ -106,6 +129,7 @@ const mk = (code: CheckCode, state: CheckState, p: Params = {}, law?: string, it
 
 /** Hindu Succession (Amendment) Act, 2005 came into force on 9 Sep 2005; it omitted s.4(2), so HSA governs agricultural land for deaths from that day. */
 export const HSA_2005 = "2005-09-09";
+const PLRA_IX = "Punjab Land Revenue Act 1887 (Haryana), Ch. IX";
 const isDate = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const RANK: Record<Outcome, number> = { consistent: 0, expert_review: 1, insufficient: 2, inconsistent: 3 };
 const worst = (xs: Outcome[]): Outcome => xs.reduce<Outcome>((w, o) => (RANK[o] > RANK[w] ? o : w), "consistent");
@@ -151,6 +175,7 @@ export function runProof(chain: Chain): ProofResult {
   const total = qSum([...hold.values()]);
   const snapshot = () => [...hold.entries()].filter(([, v]) => v.n !== 0n).map(([id, v]) => ({ name: nm(id), share: qFmt(v) }));
   const steps: StepResult[] = [];
+  let partitionedAt: string | null = null;
   const startCheck = qEq(total, q(1)) ? mk("start_sum", "ok", { total: qFmt(total) }) : mk("start_not_one", "fail", { total: qFmt(total) });
 
   for (const e of chain.entries) {
@@ -171,7 +196,68 @@ export function runProof(chain: Chain): ProofResult {
       }
     };
 
-    if (e.kind === "inheritance") {
+    if (partitionedAt != null) {
+      // after a partition each parcel is a separate holding; share arithmetic on the old khewat no longer applies
+      if (e.kind === "inheritance") dates("death", e.deathDate, e.entryDate);
+      else if (e.kind === "partition") dates("partition", e.partitionDate, e.entryDate);
+      else dates(e.kind === "sale" ? "deed_sale" : "deed_gift", e.deedDate, e.entryDate);
+      checks.push(mk("after_partition", "review", { mutationNo: partitionedAt }, PLRA_IX));
+      steps.push({ entryId: e.id, mutationNo: e.mutationNo, kind: e.kind, outcome: outcomeOf(checks), checks, shares, before, after: snapshot() });
+      continue;
+    }
+    let areaBefore: StepResult["areaBefore"], areaAfter: StepResult["areaAfter"];
+
+    if (e.kind === "partition") {
+      dates("partition", e.partitionDate, e.entryDate);
+      partitionedAt = e.mutationNo;
+      const holders = [...hold.entries()].filter(([, v]) => v.n > 0n);
+      const holderIds = new Set(holders.map(([id]) => id));
+      const area = chain.area ?? { value: null, confirmed: false };
+      let whole: Q | null = null;
+      if (need("area_total", area)) {
+        whole = parseArea(area.value);
+        if (!whole) checks.push(mk("not_area", "fail", { label: "area_total", value: String(area.value) }));
+      }
+      const parcel = new Map<string, Q>();
+      let parcelsOk = true;
+      for (const pc of e.parcels) {
+        if (!need("area_for", pc.area, { name: nm(pc.personId) })) { parcelsOk = false; continue; }
+        const v = parseArea(pc.area.value);
+        if (!v) { parcelsOk = false; checks.push(mk("not_area", "fail", { label: "area_for", name: nm(pc.personId), value: String(pc.area.value) })); continue; }
+        parcel.set(pc.personId, qAdd(parcel.get(pc.personId) ?? q(0), v));
+      }
+      const partyIds = new Set(e.parcels.map((pc) => pc.personId));
+      const left = holders.filter(([id]) => !partyIds.has(id)).map(([id]) => nm(id));
+      const outsiders = [...partyIds].filter((id) => !holderIds.has(id)).map(nm);
+      if (left.length) checks.push(mk("partition_left_out", "fail", { names: left.join(", ") }, PLRA_IX));
+      if (outsiders.length) checks.push(mk("partition_outsider", "fail", { names: outsiders.join(", "), khewat: chain.khewat }, PLRA_IX));
+      if (!left.length && !outsiders.length) checks.push(mk("partition_owners_ok", "ok", { names: holders.map(([id]) => nm(id)).join(", ") }, PLRA_IX));
+      if (whole) {
+        checks.push(mk("undivided", "ok", { total: fmtArea(whole) }, PLRA_IX));
+        areaBefore = holders.map(([id, v]) => ({ name: nm(id), area: fmtArea(qMul(v, whole!)) }));
+      }
+      if (parcel.size) areaAfter = [...parcel.entries()].map(([id, v]) => ({ name: nm(id), area: fmtArea(v) }));
+      if (whole && parcelsOk) {
+        const sum = qSum([...parcel.values()]);
+        const diff = qCmp(sum, whole) >= 0 ? qSub(sum, whole) : qSub(whole, sum);
+        checks.push(qEq(sum, whole)
+          ? mk("area_conserved", "ok", { sum: fmtArea(sum), total: fmtArea(whole) })
+          : mk("area_not_conserved", "fail", { sum: fmtArea(sum), total: fmtArea(whole), diff: fmtArea(diff) }));
+      }
+      if (whole) {
+        const differ: Mismatch[] = [];
+        let compared = 0;
+        for (const [id, share] of holders) {
+          const got = parcel.get(id);
+          if (!got) continue;
+          compared++;
+          const notional = qMul(share, whole);
+          if (!qEq(got, notional)) differ.push({ name: nm(id), got: fmtArea(got), rule: fmtArea(notional) });
+        }
+        if (differ.length) checks.push(mk("area_differs_share", "review", {}, PLRA_IX, differ));
+        else if (compared && parcelsOk) checks.push(mk("area_matches_share", "ok"));
+      }
+    } else if (e.kind === "inheritance") {
       const estate = hold.get(e.deceasedId) ?? q(0);
       dates("death", e.deathDate, e.entryDate);
       if (estate.n === 0n) checks.push(mk("no_holding", "fail", { name: nm(e.deceasedId), khewat: chain.khewat }));
@@ -236,7 +322,7 @@ export function runProof(chain: Chain): ProofResult {
     }
     const now = qSum([...hold.values()]);
     checks.push(qEq(now, total) ? mk("total_ok", "ok", { total: qFmt(now) }) : mk("total_fail", "fail", { now: qFmt(now), total: qFmt(total) }));
-    steps.push({ entryId: e.id, mutationNo: e.mutationNo, kind: e.kind, outcome: outcomeOf(checks), checks, shares, before, after: snapshot() });
+    steps.push({ entryId: e.id, mutationNo: e.mutationNo, kind: e.kind, outcome: outcomeOf(checks), checks, shares, before, after: snapshot(), ...(areaBefore ? { areaBefore } : {}), ...(areaAfter ? { areaAfter } : {}) });
   }
   const outcome = steps.length ? worst(steps.map((s) => s.outcome)) : "insufficient";
   const SUM: Record<Outcome, string> = {

@@ -9,11 +9,13 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   await ctx.addInitScript(() => { if (!localStorage.getItem('gram-saathi-lang')) localStorage.setItem('gram-saathi-lang', 'en'); });
   const p = await ctx.newPage(); const errors = []; p.on('pageerror', e => errors.push(String(e)));
   await p.goto(base + '/check'); await p.waitForSelector('[data-testid=proof-page]');
-  const expect = { clean: 'consistent', 'daughter-left-out': 'inconsistent', 'predeceased-son': 'consistent', 'before-2005': 'expert_review', oversold: 'inconsistent', unknown: 'insufficient' };
+  const expect = { clean: 'consistent', 'daughter-left-out': 'inconsistent', 'predeceased-son': 'consistent', 'before-2005': 'expert_review', oversold: 'inconsistent', unknown: 'insufficient', 'partition-ok': 'consistent', 'partition-mismatch': 'inconsistent', 'partition-missing': 'insufficient', 'partition-unequal': 'expert_review' };
   for (const [id, out] of Object.entries(expect)) {
     await p.getByTestId(`proof-demo-${id}`).click();
     ok(await p.getByTestId('proof-outcome').getAttribute('data-outcome') === out, `${vp.width}px: ${id} → ${out}`);
   }
+  await p.getByTestId('proof-demo-partition-mismatch').click();
+  ok(await p.getByTestId('area-trace').isVisible() && /notional/i.test(await p.getByTestId('area-trace').innerText()) && /8K-10M/.test(await p.innerText('body')), `${vp.width}px: partition shows area before (notional) and after, and the 10-marla discrepancy`);
   await p.getByTestId('proof-demo-daughter-left-out').click();
   ok(/Geeta: left out, rule gives 1\/4/.test(await p.innerText('body')), 'the report names who was left out and the exact share');
   ok(!/\bproven\b/i.test(await p.innerText('body')), 'never says proven');
