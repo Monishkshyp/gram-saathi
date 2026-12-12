@@ -50,6 +50,10 @@ export const documentRoutes = (o: { db: Database; session: SessionApi; storage: 
     const kind = f.kind ?? 'other'; if (!KINDS.includes(kind)) throw badRequest('Unknown document kind.');
     const title = (f.title ?? '').trim().slice(0, 300) || 'Untitled document';
     const docId = crypto.randomUUID(), key = `${caseId}/${docId}`, sha = crypto.createHash('sha256').update(data).digest('hex');
+    // The exact same file (same bytes) already in this case: keep one copy and say so, so the app can show the earlier
+    // reading instead of paying for a new AI read. Only an identical file matches; a new photo of the same paper does not.
+    const same = await as(req, async q => (await q.query(`select ${COLS} from public.documents where case_id=$1 and sha256=$2 order by created_at desc limit 1`, [caseId, sha])).rows[0]);
+    if (same) return reply.code(200).send({ ...same, duplicate: true });
     await storage.put(key, data, mime);
     try {
       const row = await as(req, async q => (await q.query(

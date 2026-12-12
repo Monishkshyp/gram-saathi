@@ -39,6 +39,16 @@ await page.getByRole('button', { name: /Add \d+ fields to my case/i }).click();
 await page.waitForSelector('text=/added to your case/i');
 const land = (await api('GET', `/api/cases/${cid}/land`)).data.fields; ok(land.find(f => f.key === 'village')?.source === 'confirmed' && land.find(f => f.key === 'khasra')?.value === '112//5/2' && !land.some(f => f.key === 'owner'), 'only confident values were pre-selected; the 55%-confidence owner stayed out until the user ticks it', land.map(f => f.key + ':' + f.source).join(','));
 const docs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(docs.length === 1 && docs[0].synthetic === true && /jamabandi/i.test(docs[0].summary ?? ''), 'document list carries summary + synthetic flag');
+// --- The exact same file again: the earlier reading is shown, no new AI call, no second copy; "Read it again" asks the AI
+const scansBefore = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length;
+await page.setInputFiles('input[type=file]:not([capture])', png);
+await page.waitForSelector('[data-testid=scan-same-file]');
+ok(/same file before/i.test(await page.locator('[data-testid=scan-same-file]').innerText()) && /already checked and saved/i.test(await page.locator('[data-testid=scan-same-file]').innerText()), 'same file again: says it was added and saved before');
+ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore, 'same file again: no new AI reading');
+ok((await api('GET', `/api/cases/${cid}/documents`)).data.documents.length === 1, 'same file again: not stored twice');
+await page.getByRole('button', { name: /read it again with ai/i }).click();
+await page.waitForFunction(() => !document.querySelector('[data-testid=scan-same-file]') && /Check what the AI read/i.test(document.body.innerText));
+ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore + 1, '"Read it again" makes exactly one new AI reading');
 // manual edit persists
 // --- Family: add member (client uuid) and name it
 await page.getByRole('link', { name: /^family/i }).first().click();
@@ -166,7 +176,7 @@ ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
   await logout();
 }
 for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
-const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 4 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-4 scans (original, Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 4 && calls.filter(c => c.kind === 'scan').length <= 5 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 4-5 scans (original, the deliberate "Read it again", Rescue, PDF, and the unreadable PDF if its request was not superseded), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
 // --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
 {

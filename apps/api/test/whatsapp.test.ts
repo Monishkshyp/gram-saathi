@@ -21,7 +21,7 @@ const JAMABANDI: ScanResult = {
   facts: {},
 };
 const deps = (scan: () => Promise<ScanResult> = async () => JAMABANDI): BotDeps => ({
-  readMedia: async () => ({ bytes: Buffer.from('img'), mime: 'image/jpeg' }), scan, now: () => new Date('2026-12-11T10:00:00Z'), maxScansPerSession: 3,
+  readMedia: async (id) => ({ bytes: Buffer.from(`img-${id}`), mime: 'image/jpeg' }), scan, now: () => new Date('2026-12-11T10:00:00Z'), maxScansPerSession: 3,
 });
 
 test('family list in Hindi or English is understood; nonsense is refused', () => {
@@ -418,4 +418,29 @@ test('"delete" removes the chat from server memory at once; the reading prompt i
   await w.say('919000000002', { type: 'text', text: { body: 'delete' } });
   assert.equal(w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /deleted/);
   await w.app.close();
+});
+
+test('the same photo sent again in a chat is not read again; a blurry one is; "delete" forgets it', async () => {
+  let calls = 0; const blurry: ScanResult = { ...TWO_OWNERS, quality: { readable: false, note: 'blur' } };
+  const d: BotDeps = { ...deps(async () => (++calls, TWO_OWNERS)), readMedia: async (id) => ({ bytes: Buffer.from(id === 'b' ? 'blurry-bytes' : 'same-bytes'), mime: 'image/jpeg' }) };
+  const s = newSession();
+  await handle(s, { kind: 'text', text: 'English' }, d); await handle(s, { kind: 'text', text: 'yes' }, d);
+  await handle(s, { kind: 'media', mediaId: 'm1', mime: 'image/jpeg' }, d); assert.equal(calls, 1); assert.equal(s.scans, 1);
+  const r = await handle(s, { kind: 'media', mediaId: 'm2', mime: 'image/jpeg' }, d); // new media id, same bytes
+  assert.equal(calls, 1, 'no second AI call'); assert.equal(s.scans, 1, 'does not use up the photo limit');
+  assert.match(r[0]!, /same photo you already sent/); assert.ok(r[1]!.includes('`112//5/2`'), 'the earlier reading is shown again');
+  // still recognised after "new" (same chat)
+  await handle(s, { kind: 'text', text: 'new' }, d);
+  assert.match((await handle(s, { kind: 'media', mediaId: 'm3', mime: 'image/jpeg' }, d))[0]!, /same photo/); assert.equal(calls, 1);
+  // "delete" forgets it: the same photo is read again
+  await handle(s, { kind: 'text', text: 'delete' }, d); assert.equal(s.seen, undefined);
+  await handle(s, { kind: 'text', text: 'English' }, d); await handle(s, { kind: 'text', text: 'yes' }, d);
+  const r2 = await handle(s, { kind: 'media', mediaId: 'm4', mime: 'image/jpeg' }, d);
+  assert.equal(calls, 2); assert.doesNotMatch(r2.join('\n'), /same photo/);
+  // a photo that could not be read is not remembered: sending it again gets a real second try
+  let n = 0; const flaky: BotDeps = { ...d, scan: async () => (++n === 1 ? blurry : TWO_OWNERS) };
+  const t = newSession(); await handle(t, { kind: 'text', text: 'English' }, flaky); await handle(t, { kind: 'text', text: 'yes' }, flaky);
+  assert.match((await handle(t, { kind: 'media', mediaId: 'b', mime: 'image/jpeg' }, flaky))[0]!, /could not read/);
+  const r3 = await handle(t, { kind: 'media', mediaId: 'b', mime: 'image/jpeg' }, flaky);
+  assert.equal(n, 2); assert.doesNotMatch(r3.join('\n'), /same photo/); assert.equal(t.step, 'confirm');
 });
