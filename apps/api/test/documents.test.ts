@@ -101,10 +101,34 @@ test('deleting a case also removes its stored files (no orphaned private documen
   const mem = new (await import('../src/storage/storage.ts')).MemoryStorage();
   const ctx = await makeApp({ uploadMaxBytes: 4096, storage: mem } as any); const a = await signup(ctx, 'del@example.test');
   const cid = ((await a.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any).id as string;
-  assert.equal((await upload(a, cid, PDF)).statusCode, 201); assert.equal((await upload(a, cid, PDF)).statusCode, 201);
+  assert.equal((await upload(a, cid, PDF)).statusCode, 201); assert.equal((await upload(a, cid, PNG, { type: 'image/png', name: 'p.png' })).statusCode, 201);
   const keys = () => [...((mem as any).m?.keys?.() ?? (mem as any).store?.keys?.() ?? [])];
   assert.equal(keys().length, 2);
   const other = await signup(ctx, 'del2@example.test'); assert.equal((await other.del(`/api/cases/${cid}`)).statusCode, 404); assert.equal(keys().length, 2, 'a stranger deleting must not touch files');
   assert.equal((await a.del(`/api/cases/${cid}`)).statusCode, 204); assert.equal(keys().length, 0);
+  await ctx.app.close(); await ctx.db.close();
+});
+
+test('the exact same file uploaded again in a case is not stored twice: the earlier document comes back marked duplicate', async () => {
+  const mem = new (await import('../src/storage/storage.ts')).MemoryStorage();
+  const ctx = await makeApp({ uploadMaxBytes: 4096, storage: mem } as any); const a = await signup(ctx, 'same@example.test');
+  const cid = ((await a.post('/api/cases', { name: 'n', jurisdictionState: 'HR' })).json() as any).id as string;
+  const first = await upload(a, cid, PDF); assert.equal(first.statusCode, 201); const d1 = first.json() as any; assert.equal(d1.duplicate, undefined);
+  const again = await upload(a, cid, PDF, { name: 'renamed.pdf' }); assert.equal(again.statusCode, 200, 'same bytes, even under another name');
+  const d2 = again.json() as any; assert.equal(d2.duplicate, true); assert.equal(d2.id, d1.id); assert.equal(d2.created_at, d1.created_at);
+  assert.doesNotMatch(again.body, /storage_key/);
+  const keys = () => [...((mem as any).m?.keys?.() ?? (mem as any).store?.keys?.() ?? [])];
+  assert.equal(keys().length, 1, 'one stored copy');
+  assert.equal(((await a.get(`/api/cases/${cid}/documents`)).json() as any).documents.length, 1);
+  // a different file is a new document
+  assert.equal((await upload(a, cid, PNG, { type: 'image/png', name: 'p.png' })).statusCode, 201);
+  // the same file in ANOTHER case (or another user's case) is never matched
+  const cid2 = ((await a.post('/api/cases', { name: 'm', jurisdictionState: 'HR' })).json() as any).id as string;
+  assert.equal((await upload(a, cid2, PDF)).statusCode, 201);
+  const b = await signup(ctx, 'other@example.test'); const cb = ((await b.post('/api/cases', { name: 'x', jurisdictionState: 'HR' })).json() as any).id as string;
+  const rb = await upload(b, cb, PDF); assert.equal(rb.statusCode, 201); assert.notEqual((rb.json() as any).id, d1.id);
+  // after deleting it, the same file can be added again as new
+  assert.equal((await a.del(`/api/cases/${cid}/documents/${d1.id}`)).statusCode, 204);
+  assert.equal((await upload(a, cid, PDF)).statusCode, 201);
   await ctx.app.close(); await ctx.db.close();
 });

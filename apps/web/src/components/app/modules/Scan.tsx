@@ -26,7 +26,7 @@ export const KIND_LABEL: Record<DocKind, string> = {
   other: "Other",
 };
 
-type Pending = { name: string; mime: string; url: string; blob: Blob; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading" };
+type Pending = { name: string; mime: string; url: string; blob: Blob; extractionId?: string; result: ScanResult | null; error: string | null; busy: boolean; stage?: "uploading" | "reading"; dup?: { docId: string; at: string; confirmed: boolean } };
 
 function isRecordKind(k: string) {
   return k === "record_of_rights";
@@ -87,22 +87,46 @@ export function ScanModule() {
       form.set("kind", "other");
       form.set("title", name.slice(0, 300));
       form.set("file", new File([ready], name, { type: mime }));
-      const doc = await api<{ id: string }>("POST", `/api/cases/${caseId}/documents`, undefined, { form, signal: ctrl.signal });
+      const doc = await api<{ id: string; duplicate?: boolean; created_at?: string; status?: string }>("POST", `/api/cases/${caseId}/documents`, undefined, { form, signal: ctrl.signal });
+      // 1b) the exact same file was added before: show that earlier reading, no new AI call (the person can still ask for one)
+      if (doc.duplicate) {
+        const prev = await api<Extraction>("GET", `/api/cases/${caseId}/documents/${doc.id}/extraction`, undefined, { signal: ctrl.signal }).catch(() => null);
+        if (prev && prev.status === "completed") {
+          show(prev, url, { docId: doc.id, at: doc.created_at ?? "", confirmed: doc.status === "confirmed" });
+          return;
+        }
+      }
       setP((x) => (x && x.url === url ? { ...x, stage: "reading" } : x));
       // 2) read it with the AI; the result is only a PROPOSAL
       const ex = await api<Extraction>("POST", `/api/cases/${caseId}/documents/${doc.id}/extract`, {}, { signal: ctrl.signal });
-      const result = toScanResult(ex);
-      const found = keys.filter((k) => result.fields[k]?.value);
-      // pre-select only confident, unlocked values; shaky ones need a deliberate tick
-      setAccept(found.filter((k) => (result.fields[k]?.confidence ?? 0) >= 0.8 && c.record[k].source !== "confirmed" && c.record[k].source !== "self"));
-      setOverwrite([]);
-      void refreshDocs();
-      setP((x) => (x && x.url === url ? { ...x, result, extractionId: ex.id, busy: false } : x));
+      show(ex, url);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
       void refreshDocs();
       const msg = e instanceof ApiError ? (e.code === "consent_required" ? L("Please agree to the AI notice first.", "पहले AI सहमति दें।") : e.message) : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।");
       setP((x) => (x && x.url === url ? { ...x, busy: false, error: msg } : x));
+    }
+  };
+
+  const show = (ex: Extraction, url: string, dup?: Pending["dup"]) => {
+    const result = toScanResult(ex);
+    const found = keys.filter((k) => result.fields[k]?.value);
+    // pre-select only confident, unlocked values; shaky ones need a deliberate tick
+    setAccept(found.filter((k) => (result.fields[k]?.confidence ?? 0) >= 0.8 && c.record[k].source !== "confirmed" && c.record[k].source !== "self"));
+    setOverwrite([]);
+    void refreshDocs();
+    setP((x) => (x && x.url === url ? { ...x, result, extractionId: ex.id, busy: false, dup } : x));
+  };
+  /** The person chose a fresh AI reading of a file they had added before. */
+  const readAgain = async () => {
+    if (!p?.dup || !caseId) return;
+    const { url } = p, docId = p.dup.docId;
+    setP((x) => (x ? { ...x, result: null, dup: undefined, busy: true, stage: "reading", error: null } : x));
+    try {
+      const ex = await api<Extraction>("POST", `/api/cases/${caseId}/documents/${docId}/extract`, {});
+      show(ex, url);
+    } catch (e) {
+      setP((x) => (x && x.url === url ? { ...x, busy: false, error: e instanceof ApiError ? e.message : L("Could not read this document.", "दस्तावेज़ नहीं पढ़ सका।") } : x));
     }
   };
 
@@ -240,6 +264,20 @@ export function ScanModule() {
               )}
               {r && (
                 <div className="space-y-4">
+                  {p.dup && (
+                    <div className="rounded-2xl border border-primary/30 bg-secondary px-4 py-3 text-sm" data-testid="scan-same-file">
+                      <p className="font-semibold">
+                        {L("You added this same file before", "आप यही फ़ाइल पहले जोड़ चुके हैं")}
+                        {p.dup.at ? ` (${new Date(p.dup.at).toLocaleDateString(L("en-IN", "hi-IN"), { day: "numeric", month: "short", year: "numeric" })})` : ""}.
+                      </p>
+                      <p className="mt-1 text-muted-foreground">
+                        {p.dup.confirmed
+                          ? L("Below is what was read then, and you already checked and saved it. No new AI reading was done.", "नीचे वही है जो तब पढ़ा गया था, और आप इसे जाँचकर सेव कर चुके हैं। AI ने दोबारा नहीं पढ़ा।")
+                          : L("Below is what was read then. No new AI reading was done. Please check it before saving.", "नीचे वही है जो तब पढ़ा गया था। AI ने दोबारा नहीं पढ़ा। सेव करने से पहले जाँच लें।")}
+                      </p>
+                      <button type="button" onClick={() => void readAgain()} className="mt-2 font-semibold text-primary underline">{L("Read it again with AI", "AI से दोबारा पढ़वाएँ")}</button>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <Pill tone="good">{KIND_LABEL[r.kind]}</Pill>
                     {r.language && <Pill>{r.language}</Pill>}
