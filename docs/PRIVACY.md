@@ -24,3 +24,14 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 ## Operating it
 - Dry run: `npm run retention` (counts only). Apply: `npm run retention -- --apply`. Environment: `RETENTION_AUDIT_DAYS` (400), `RETENTION_AI_USAGE_DAYS` (180), `RETENTION_INTERVAL_HOURS` (6).
 - Tests use synthetic accounts only; no existing account or document is ever deleted by tooling.
+
+
+## WhatsApp bot (added 12 Dec 2026)
+
+| Statement on /privacy | Code |
+|---|---|
+| Photos are held in memory only and sent to the AI provider (OpenAI on staging) after the user replies 1 | `modules/whatsapp/routes.ts` `scan()`; `bot.ts` consent step |
+| Chat state only in server memory, keyed by an HMAC of the number; number and text not logged | `routes.ts` `sessions`, `keyOf`, log calls |
+| Removed about 24 h after the last message, checked every 10 minutes; lost on restart | `routes.ts` `sweep`, `SWEEP_EVERY_MS`, `TTL_MS`; test "chats are cleared about 24 hours…" |
+| `delete` / `stop` / `mitao` / `मिटाओ` / `बंद` removes the chat at once | `bot.ts` delete branch; `routes.ts` drops the entry; test "delete removes the chat…" |
+| Meta and the AI provider keep their own copies; we cannot delete them | Not code: WhatsApp terms and the provider's API data terms |

@@ -3,9 +3,16 @@
 A family member sends a photo of their land record on WhatsApp and gets back, in Hindi (or English):
 what was read, two short questions (is the owner alive? who is in the family?), the problems found, and the next office visit with a list of what to carry.
 
-> **Status (12 Dec 2026): built and tested against Meta's documented formats with a fake Graph API, NOT verified live.**
-> No Meta app, token or webhook exists yet, and the staging service has no `WHATSAPP_*` variables, so the route is not even mounted there.
-> It counts as working only after step 9 below: a real "hi" from a real phone gets a real reply.
+> **Status (12 Dec 2026, evening):**
+> - **Verified live, once (by MK, staging `ed6b5ca`, Meta test number):** a real phone got replies; one synthetic two-owner Jamabandi went through the English flow end to end (consent → photo → AI reading → confirm → owner question → next office).
+> - **Problems that live test found:** khasra `112//5/2` shown as `112/5/2`; one "alive?" question for two owners; an over-sure "no major problem" result; WhatsApp missing from /privacy. Fixed on branch `fix/whatsapp-live` (mocked tests only until deployed and re-tested).
+> - **Not verified live:** the Hindi flow, the two-owner mixed answer, `delete`, the 24-hour cleanup, PDFs, more than one paper, reading accuracy in general.
+> - Setup problems met on the way: the Meta app was unpublished (webhooks blocked); the app was not in the WhatsApp Business Account's subscribed apps; the temporary token expired (code 190, subcode 463).
+
+### Record numbers: what the live check showed
+
+On 12 Dec 2026 the staging web scanner (same prompt as WhatsApp, OpenAI) read a synthetic Jamabandi with khasra `112//5/2` four times (two clean, two tilted on cream paper). **All four came back `112/5/2` with confidence 1.0**, although the prompt already says "copy … slashes … exactly". Our own code (prompt, `normalizeDocumentScan`, read-back, Cloud API send) does not touch slashes; the unit test sends `112//5/2` through the webhook and Meta's request body carries it unchanged. So the AI's reading is the cause, and its confidence cannot be trusted for record numbers.
+What the bot now does: shows khewat / khatauni / khasra in monospace, **always** marks a number containing `/` with ⚠️ "please check", asks the person to compare it character by character, and accepts a correction such as `khasra 112//5/2` (kept exactly as typed). WhatsApp also adds an extra prompt rule about `//`; whether that changes the AI's reading is **not yet verified**.
 
 Code: `apps/api/src/modules/whatsapp/` (`bot.ts` = conversation, `cloud.ts` = Meta Graph API client, `routes.ts` = webhook).
 Tests: `apps/api/test/whatsapp.test.ts`. Self-test for a live setup: `apps/api/scripts/whatsapp-selftest.mts`.
@@ -15,7 +22,9 @@ Tests: `apps/api/test/whatsapp.test.ts`. Self-test for a live setup: `apps/api/s
 - Hindi by default, English on request (`English` / `हिंदी`). Asks for consent before reading any photo.
 - Photo or PDF of a Jamabandi / mutation → reads it with the same AI prompt and validation as the web app → reads back owner, share, village, tehsil, khewat, khasra, area, year (marks unsure values) → `1` correct / `2` send again.
 - Asks if the owner is alive; if not, asks for the family list (`मीरा पत्नी, राजू बेटा, सीता बेटी`) → lists the problems found and the next step (where to go, what to carry), using the same rules as the web app. Every result says it is guidance, not a legal decision.
-- More papers later (e.g. a death certificate) are added to the case. `नया` / `new` starts again. `मिटाओ` / `delete` wipes the chat's data at once; otherwise it is dropped after 24 hours.
+- More papers later (e.g. a death certificate) are added to the case. `नया` / `new` starts again. `मिटाओ` / `delete` / `stop` / `बंद` removes the chat from server memory at once; otherwise a timer (every 10 minutes) removes it about 24 hours after its last message, and any restart loses it earlier. Meta and the AI provider keep their own copies under their own rules.
+- Two or more owners: each is asked about separately; the result lists each owner's own status. If more than one has passed away, the chat covers the first and says to type `new` for the others.
+- The result lists what was checked (deceased owner still named, age of the copy, remarks column, area across papers) and what was not (latest record, pending mutations, loans, court cases, boundaries).
 - Voice notes: not understood; it asks the user to type or send a photo. Reactions and system notices get no reply.
 - Limits: 8 photos per chat, the global daily scan cap (`AI_GLOBAL_SCAN_DAILY_LIMIT`), 20 messages a minute per sender.
 - Photo reading needs the server's AI to be configured (`AI_PROVIDER` + key). Without it the bot answers "could not read it right now".
@@ -53,12 +62,21 @@ Who: the **owner of the Meta account and the Render service** does steps 1-7. **
 
 ### 3. Access token
 
-- The token shown on API Setup is a **temporary user token**. It expires within hours (Meta: "expire quickly"; regenerate it every few hours). Fine for step 2.4, **not** for the server: the bot would stop answering when it expires (error 190).
+- The token shown on API Setup is a **temporary user token**. It expires within hours (Meta: "expire quickly"; regenerate it every few hours). Fine for step 2.4, **not** for the server: the bot would stop answering when it expires (error 190; MK saw code 190 subcode 463 = expired on 12 Dec 2026).
 - Make a **System User token** for the server:
   1. Open **business.facebook.com → Settings (Business settings) → Users → System users → + Add**. Name `gram-saathi-bot`, role **Admin** (an Employee also works, but must be given access to the WhatsApp account explicitly).
   2. Select the system user → **Assign assets** → **Apps** → your app → **Manage app** (full control) → Save. Also assign the **WhatsApp account** of the test number if it is offered.
   3. **Generate token** → choose your app → expiry: **Never** (if offered) → permissions `whatsapp_business_messaging`, `whatsapp_business_management` (and `business_management`) → Generate.
   4. Copy it once, straight into Render (step 6). Meta does not show it again. This is `WHATSAPP_TOKEN`. If it leaks, revoke it on the same page and make a new one.
+- **"Never" is not a promise.** A System User token set to never expire still stops working if it is revoked or regenerated, if the system user loses access to the app or the WhatsApp account, if permissions are removed, if the app secret is reset, or if Meta invalidates it (for example after a security event). Check it before every demo.
+- **Changing the token or permissions is MK's job, not the code's.** The branch changes nothing in Meta or Render.
+
+### Before every demo: is the token still good? (2 minutes)
+
+1. Meta's **Access Token Debugger** (developers.facebook.com/tools/debug/accesstoken): paste the token *in your own browser only*. Check *Valid: True*, the *Expires* line, and that the scopes include `whatsapp_business_messaging`. Do not screenshot it.
+2. Or from a laptop with the values in `.env`: `node --env-file-if-exists=.env apps/api/scripts/whatsapp-selftest.mts`. It asks Meta for the phone number's name with the token; code 190 means expired or revoked.
+3. Open https://gram-saathi-staging.onrender.com a minute before (the free plan sleeps), then send `hi` from the demo phone and wait for the welcome. Only this proves the whole chain.
+4. If the token is dead: make a new one (step 3), paste it into Render → Environment → `WHATSAPP_TOKEN`, save (Render redeploys), wait for "Live", then repeat 3.
 
 ### 4. App secret
 
@@ -123,7 +141,7 @@ A text is refused with **131047** if that phone has not written to the number in
 - **Sessions are in server memory.** A restart, redeploy, or the free plan's spin-down forgets every chat mid-way (the user just starts again with `hi`). A pilot needs a database table.
 - **Render free plan cold start.** Render spins a free service down after 15 minutes without traffic, and waking takes about a minute. The first webhook after a quiet spell may time out at Meta's end; Meta then retries (immediately, then less often, for up to 7 days). The bot de-duplicates retries by message id, so the user gets one (late) reply, unless the service restarted in between. For a demo, open the site a minute before, or use a paid instance.
 - **Usernames.** Users who adopted a WhatsApp username may arrive without a phone number, only a business-scoped user id (BSUID). The bot handles this by replying with `recipient: <BSUID>` (supported by Meta since July 2026); not yet seen live.
-- **Token lifetime.** The API Setup token expires; only the System User token is suitable for the server.
+- **Token lifetime.** The API Setup token expires within hours; a System User token lasts longer but can still be invalidated (see step 3). Check it before every demo.
 - Voice notes, stickers, locations, videos are not understood.
 
 ## Demo script

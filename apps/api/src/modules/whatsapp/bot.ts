@@ -9,7 +9,11 @@ import type { ScanResult } from '../../ai/prompts.ts';
 
 export type Lang = 'hi' | 'en';
 export type Step = 'new' | 'consent' | 'photo' | 'confirm' | 'alive' | 'family' | 'done';
-export interface Session { step: Step; lang: Lang; c: CaseState; scans: number; updatedAt: number }
+export interface Session {
+  step: Step; lang: Lang; c: CaseState; scans: number; updatedAt: number;
+  /** Owners named in the record, asked about one at a time (alive = true/false once answered). */
+  owners?: { name: string; alive: boolean | null }[];
+}
 export type Incoming =
   | { kind: 'text'; text: string }
   | { kind: 'media'; mediaId: string; mime: string }
@@ -26,8 +30,31 @@ export interface BotDeps {
 
 export const NOTICE_VERSION = 'wa-2026-12';
 const LOW = 0.6;
+/** Record numbers decide which land is meant, so anything below this is flagged for a character-by-character check. */
+const ID_SURE = 0.9;
+const ID_KEYS = new Set(['khewat', 'khatauni', 'khasra']);
+const ID_WORDS: [RegExp, 'khewat' | 'khatauni' | 'khasra'][] = [[/^(khewat|खेवट|khata|खाता)$/iu, 'khewat'], [/^(khatauni|खतौनी)$/iu, 'khatauni'], [/^(khasra|खसरा|survey)$/iu, 'khasra']];
 
-export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now }; }
+/** "khasra 112//5/2", "खसरा: 112//5/2" → a correction typed by the person (kept exactly as typed). */
+export function parseCorrection(text: string): { key: 'khewat' | 'khatauni' | 'khasra'; value: string } | null {
+  const m = text.trim().match(/^([^\s:=\-–]+)\s*(?:number|no\.?|नंबर|नं\.?)?\s*[:=\-–]?\s*(\S(?:.*\S)?)$/iu);
+  if (!m) return null;
+  const hit = ID_WORDS.find(([re]) => re.test(m[1]!));
+  if (!hit || m[2]!.length > 40 || /^(no|number|नं|नंबर)$/iu.test(m[2]!)) return null;
+  return { key: hit[1], value: m[2]! };
+}
+
+/** "Aarav Kumar (1/2); Meera Kumar (1/2)" → ["Aarav Kumar", "Meera Kumar"]. Shares and notes in brackets are dropped; names are kept as written. */
+export function parseOwners(value: string): string[] {
+  const out: string[] = [];
+  for (const part of value.split(/;|\n|,|\s+and\s+|\s+और\s+|\s*&\s*/iu)) {
+    const name = part.replace(/\([^)]*\)/gu, ' ').replace(/[—–-]?\s*\d+\s*\/\s*\d+\s*(share|hissa|हिस्सा)?\s*$/iu, ' ').replace(/\s+/g, ' ').trim();
+    if (name.length >= 2 && /\p{L}/u.test(name) && !out.includes(name)) out.push(name.slice(0, 80));
+  }
+  return out.slice(0, 6);
+}
+
+export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined }; }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[।.!?]+$/u, '');
 const YES = new Set(['1', 'haan', 'han', 'ha', 'hā', 'yes', 'y', 'ok', 'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'ठीक', 'sahi', 'सही']);
@@ -37,8 +64,8 @@ const GREET = /^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्�
 
 const T = {
   welcome: {
-    hi: '🙏 नमस्ते! मैं *ग्राम साथी* हूँ।\nमैं आपकी ज़मीन के काग़ज़ (जमाबंदी / इंतक़ाल) पढ़कर बताता हूँ कि कौन-सी बात ठीक करनी है और किस दफ़्तर में क्या लेकर जाना है।\n\n*ज़रूरी बात:* आपकी भेजी फ़ोटो एक AI सेवा पढ़ेगी। जानकारी सिर्फ़ इस बातचीत के लिए रखी जाती है, 24 घंटे बाद अपने-आप मिट जाती है, और आप कभी भी *मिटाओ* लिखकर इसे मिटा सकते हैं। यह सलाह है, क़ानूनी फ़ैसला नहीं।\n\nक्या आप सहमत हैं? *1* लिखें = हाँ, *2* = नहीं\n(English के लिए *English* लिखें)',
-    en: '🙏 Namaste! I am *Gram Saathi*.\nI read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.\n\n*Please note:* an AI service will read the photo you send. Your details are kept only for this chat, deleted automatically after 24 hours, and you can type *delete* at any time. This is guidance, not a legal decision.\n\nDo you agree? Type *1* = yes, *2* = no\n(हिंदी के लिए *हिंदी* लिखें)',
+    hi: '🙏 नमस्ते! मैं *ग्राम साथी* हूँ।\nमैं आपकी ज़मीन के काग़ज़ (जमाबंदी / इंतक़ाल) पढ़कर बताता हूँ कि कौन-सी बात ठीक करनी है और किस दफ़्तर में क्या लेकर जाना है।\n\n*ज़रूरी बात:* आपकी भेजी फ़ोटो एक AI सेवा पढ़ेगी। जानकारी सिर्फ़ इस बातचीत के लिए हमारे सर्वर पर रखी जाती है, आपके आख़िरी संदेश के लगभग 24 घंटे बाद अपने-आप मिट जाती है, और आप कभी भी *मिटाओ* लिखकर इसे मिटा सकते हैं। WhatsApp (Meta) और AI सेवा अपने नियमों से संदेश रख सकते हैं। यह सलाह है, क़ानूनी फ़ैसला नहीं।\n\nक्या आप सहमत हैं? *1* लिखें = हाँ, *2* = नहीं\n(English के लिए *English* लिखें)',
+    en: '🙏 Namaste! I am *Gram Saathi*.\nI read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.\n\n*Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.\n\nDo you agree? Type *1* = yes, *2* = no\n(हिंदी के लिए *हिंदी* लिखें)',
   },
   declined: { hi: 'ठीक है, कोई बात नहीं। जब चाहें *नमस्ते* लिखकर फिर से शुरू करें। 🙏', en: 'No problem. Type *hi* whenever you want to start again. 🙏' },
   askPhoto: {
@@ -53,10 +80,19 @@ const T = {
   scanFailed: { hi: '⚠️ अभी फ़ोटो पढ़ नहीं पाया। थोड़ी देर बाद फिर भेजें।', en: '⚠️ I could not read it right now. Please try again in a little while.' },
   limit: { hi: 'आज के लिए फ़ोटो की सीमा पूरी हो गई। कल फिर कोशिश करें, या अपने नज़दीकी CSC / ग्राम साथी मित्र से मदद लें।', en: 'You have reached today\'s photo limit. Please try tomorrow, or ask your nearest CSC / Saathi Mitra helper.' },
   confirmQ: { hi: 'क्या यह सही है? *1* = हाँ सही है, *2* = नहीं, दोबारा फ़ोटो भेजूँगा', en: 'Is this correct? *1* = yes, *2* = no, I will send a new photo' },
-  aliveQ: (owner: string) => ({
-    hi: `👤 रिकॉर्ड में मालिक *${owner || 'जो लिखे हैं'}* — क्या वे अभी जीवित हैं?\n*1* = हाँ, जीवित हैं\n*2* = नहीं, उनका देहांत हो गया है`,
-    en: `👤 The record shows *${owner || 'the owner'}* — are they alive?\n*1* = yes\n*2* = no, they have passed away`,
+  aliveQ: (owner: string, i = 0, n = 1) => ({
+    hi: `👤 ${n > 1 ? `रिकॉर्ड में *${n}* मालिक हैं। मालिक ${i + 1}/${n}: ` : 'रिकॉर्ड में मालिक '}*${owner || 'जो लिखे हैं'}* — क्या वे अभी जीवित हैं?\n*1* = हाँ, जीवित हैं\n*2* = नहीं, उनका देहांत हो गया है`,
+    en: `👤 ${n > 1 ? `The record names *${n}* owners. Owner ${i + 1} of ${n}: ` : 'The record shows '}*${owner || 'the owner'}* — is this person alive?\n*1* = yes\n*2* = no, they have passed away`,
   }),
+  familyOf: (name: string) => ({
+    hi: `🙏 दुख की बात है। अब *${name}* के परिवार के *सभी* सदस्यों के नाम और रिश्ता लिखें, कॉमा से अलग करके। बेटियों को भी लिखें, शादीशुदा हों तब भी।\nजैसे: *मीरा पत्नी, राजू बेटा, सीता बेटी*\n(कोई और नहीं है तो *0* लिखें)`,
+    en: `🙏 Sorry for your loss. Now write the name and relation of *every* family member of *${name}*, separated by commas. Include daughters, married or not.\nFor example: *Meera wife, Raju son, Sita daughter*\n(type *0* if there is no one)`,
+  }),
+  fixHint: {
+    hi: '🔢 खेवट और खसरा नंबर काग़ज़ से *एक-एक निशान* मिलाकर देखें (जैसे // और / अलग होते हैं)। कोई नंबर ग़लत हो तो ऐसे लिखें: *खसरा 112//5/2* या *खेवट K-014*',
+    en: '🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*',
+  },
+  fixed: (label: string, value: string) => ({ hi: `✏️ ${label} बदलकर \`${value}\` कर दिया।`, en: `✏️ ${label} changed to \`${value}\`.` }),
   familyQ: {
     hi: '🙏 दुख की बात है। अब परिवार के *सभी* सदस्यों के नाम और रिश्ता लिखें, कॉमा से अलग करके। बेटियों को भी लिखें, शादीशुदा हों तब भी।\nजैसे: *मीरा पत्नी, राजू बेटा, सीता बेटी*\n(कोई और नहीं है तो *0* लिखें)',
     en: '🙏 Sorry for your loss. Now write the name and relation of *every* family member, separated by commas. Include daughters, married or not.\nFor example: *Meera wife, Raju son, Sita daughter*\n(type *0* if there is no one)',
@@ -65,7 +101,7 @@ const T = {
   pickNumber: { hi: 'कृपया *1* या *2* लिखें।', en: 'Please type *1* or *2*.' },
   voice: { hi: '🎤 आवाज़ वाला संदेश अभी समझ नहीं पाता। कृपया फ़ोटो भेजें या लिखकर बताएँ।', en: '🎤 I cannot understand voice notes yet. Please send a photo or type your answer.' },
   other: { hi: 'कृपया फ़ोटो भेजें या लिखकर जवाब दें।', en: 'Please send a photo or type your reply.' },
-  deleted: { hi: '🗑️ आपकी सारी जानकारी मिटा दी गई। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ Everything you shared has been deleted. Type *hi* to start again.' },
+  deleted: { hi: '🗑️ आपकी सारी जानकारी ग्राम साथी के सर्वर से मिटा दी गई। इस चैट के संदेश आपके फ़ोन और WhatsApp पर रहते हैं; उन्हें आप WhatsApp में मिटा सकते हैं। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ Everything you shared has been deleted from Gram Saathi\'s server. The messages in this chat stay on your phone and with WhatsApp; you can delete them in WhatsApp. Type *hi* to start again.' },
   disclaimer: { hi: '_यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_', en: '_This is guidance, not a legal decision. The Patwari / tehsil office decides._' },
   after: { hi: 'और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। सब मिटाने के लिए: *मिटाओ*', en: 'Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*' },
 };
@@ -126,12 +162,16 @@ function readBack(s: ScanResult, lang: Lang): string {
   const f = s.fields; const hi = lang === 'hi';
   const show = (label: string, key: string) => {
     const v = f[key]; if (!v?.value) return null;
+    // Record numbers (khewat, khasra…) are shown character for character in monospace, so "112//5/2" cannot look like "112/5/2".
+    // Live test, 12 Dec 2026: the AI read "112//5/2" as "112/5/2" four times out of four, each time with confidence 1.0.
+    // So a number with a slash is always flagged for a character-by-character check, whatever the AI's confidence says.
+    if (ID_KEYS.has(key)) return `• ${label}: \`${v.value}\`${v.confidence < ID_SURE || v.value.includes('/') ? (hi ? ' ⚠️ (ध्यान से मिलाएँ)' : ' ⚠️ (please check)') : ''}`;
     return `• ${label}: *${v.value}*${v.confidence < LOW ? (hi ? ' (पक्का नहीं)' : ' (not sure)') : ''}`;
   };
   const area = f.area?.value ? `${f.area.value}${f.unit?.value ? ' ' + f.unit.value : ''}` : null;
   const lines = [
     show(hi ? 'मालिक' : 'Owner', 'owner'), show(hi ? 'हिस्सा' : 'Share', 'share'), show(hi ? 'गाँव' : 'Village', 'village'), show(hi ? 'तहसील' : 'Tehsil', 'tehsil'),
-    show(hi ? 'खेवट' : 'Khewat', 'khewat'), show(hi ? 'खसरा' : 'Khasra', 'khasra'),
+    show(hi ? 'खेवट' : 'Khewat', 'khewat'), show(hi ? 'खतौनी' : 'Khatauni', 'khatauni'), show(hi ? 'खसरा' : 'Khasra', 'khasra'),
     area ? `• ${hi ? 'रकबा' : 'Area'}: *${area}*${(f.area?.confidence ?? 1) < LOW ? (hi ? ' (पक्का नहीं)' : ' (not sure)') : ''}` : null,
     show(hi ? 'साल' : 'Year', 'year'),
   ].filter(Boolean);
@@ -140,7 +180,8 @@ function readBack(s: ScanResult, lang: Lang): string {
   return `${head}\n${lines.join('\n')}${demo}`;
 }
 
-function result(c: CaseState, lang: Lang, now: Date): string[] {
+function result(s: Session, now: Date): string[] {
+  const c = s.c, lang = s.lang;
   const hi = lang === 'hi';
   const issues = detectIssues(c, now).filter(i => i.id !== 'low-confidence');
   const road = buildRoadmap(c).filter(s => !s.done && s.id !== 'check-record' && s.id !== 'house');
@@ -148,8 +189,17 @@ function result(c: CaseState, lang: Lang, now: Date): string[] {
   const issueText = (i: Issue) => (hi ? ISSUE_HI[i.id.startsWith('area-') ? 'area' : i.id] ?? i.title : `${i.title}. ${i.action}`);
   const first = issues.length
     ? `${hi ? (issues.length > 1 ? `🔍 मुझे *${issues.length}* बातें मिलीं जिन पर ध्यान देना है:` : '🔍 मुझे *1* बात मिली जिस पर ध्यान देना है:') : `🔍 I found *${issues.length}* thing${issues.length > 1 ? 's' : ''} to sort out:`}\n\n${issues.slice(0, 5).map(i => `${icon(i)} ${issueText(i)}`).join('\n\n')}`
-    : hi ? '✅ इन काग़ज़ों में मुझे कोई बड़ी गड़बड़ी नहीं दिखी।' : '✅ I did not find any major problem in these papers.';
-  const out = [first];
+    : hi ? '✅ जो जाँच मैं इस काग़ज़ और आपके जवाबों से कर सकता हूँ, उनमें मुझे कोई दिक़्क़त नहीं मिली।' : '✅ In the checks I can do from this paper and your answers, I did not find a problem.';
+  const scope = hi
+    ? '🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम, और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं।\n*नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, या ज़मीन की असली हद। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।'
+    : '🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.\n*What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.';
+  const owners = s.owners ?? [];
+  const dead = owners.filter(o => o.alive === false);
+  const ownerLines = owners.length > 1 ? (hi ? '👥 *मालिक:*\n' : '👥 *Owners:*\n') + owners.map(o => o.alive === false
+    ? (hi ? `• ${o.name}: देहांत हो गया → इनके हिस्से का विरासत इंतक़ाल होगा` : `• ${o.name}: passed away → their share needs an inheritance mutation`)
+    : (hi ? `• ${o.name}: जीवित → इनका हिस्सा इन्हीं के नाम रहेगा` : `• ${o.name}: alive → their share stays in their name`)).join('\n')
+    + (dead.length > 1 ? (hi ? `\n_यह बातचीत ${dead[0]!.name} के परिवार के लिए है। गुज़र चुके हर मालिक का इंतक़ाल अलग होता है; बाकी के लिए *नया* लिखकर फिर से शुरू करें।_` : `\n_This chat covers ${dead[0]!.name}'s family. Each owner who has passed away needs a separate inheritance mutation; type *new* to go through the others._`) : '') : null;
+  const out = ownerLines ? [ownerLines, `${first}\n\n${scope}`] : [`${first}\n\n${scope}`];
   const step = road[0];
   if (step) {
     const carry = step.carry.map(x => `• ${hi ? CARRY_HI[x] ?? x : x}`).join('\n');
@@ -201,29 +251,47 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
       return [T.welcome[L()]];
     }
     case 'confirm': {
+      if (m.kind === 'text') {
+        const fix = parseCorrection(m.text);
+        if (fix) {
+          (s.c.record as any)[fix.key] = { value: fix.value, source: 'self' };
+          const label = { khewat: L() === 'hi' ? 'खेवट' : 'Khewat', khatauni: L() === 'hi' ? 'खतौनी' : 'Khatauni', khasra: L() === 'hi' ? 'खसरा' : 'Khasra' }[fix.key];
+          return [T.fixed(label, fix.value)[L()], T.confirmQ[L()]];
+        }
+      }
       if (YES.has(text)) {
         confirmRecord(s.c); s.step = 'alive';
-        return [T.aliveQ(s.c.record.owner.value)[L()]];
+        const names = parseOwners(s.c.record.owner.value);
+        s.owners = (names.length ? names : [s.c.record.owner.value]).map(name => ({ name, alive: null }));
+        return [T.aliveQ(s.owners[0]!.name, 0, s.owners.length)[L()]];
       }
       if (NO.has(text)) { s.step = 'photo'; return [T.askPhoto[L()]]; }
       if (m.kind === 'media') break; // a new photo instead of an answer: read it
       return [T.pickNumber[L()], T.confirmQ[L()]];
     }
     case 'alive': {
-      if (YES.has(text)) { s.c.ownerDeceased = false; s.step = 'done'; return result(s.c, L(), d.now()); }
-      if (NO.has(text)) { s.c.ownerDeceased = true; s.c.deceasedName = s.c.record.owner.value; s.step = 'family'; return [T.familyQ[L()]]; }
-      return [T.pickNumber[L()], T.aliveQ(s.c.record.owner.value)[L()]];
+      const owners = s.owners ?? (s.owners = [{ name: s.c.record.owner.value, alive: null }]);
+      const i = owners.findIndex(o => o.alive === null);
+      const cur = owners[i]!;
+      if (!YES.has(text) && !NO.has(text)) return [T.pickNumber[L()], T.aliveQ(cur.name, i, owners.length)[L()]];
+      cur.alive = YES.has(text); // each owner gets their own answer; one answer is never applied to everyone
+      const next = owners.findIndex(o => o.alive === null);
+      if (next >= 0) return [T.aliveQ(owners[next]!.name, next, owners.length)[L()]];
+      const dead = owners.filter(o => o.alive === false);
+      if (!dead.length) { s.c.ownerDeceased = false; s.step = 'done'; return result(s, d.now()); }
+      s.c.ownerDeceased = true; s.c.deceasedName = dead[0]!.name; s.step = 'family';
+      return [owners.length > 1 ? T.familyOf(dead[0]!.name)[L()] : T.familyQ[L()]];
     }
     case 'family': {
       if (m.kind !== 'text') return [T.familyRetry[L()]];
-      if (text === '0') { s.step = 'done'; return result(s.c, L(), d.now()); }
+      if (text === '0') { s.step = 'done'; return result(s, d.now()); }
       const fam = parseFamily(m.text);
       if (!fam) return [T.familyRetry[L()]];
       s.c.heirs = fam.map((h, i) => ({ id: `h${i + 1}`, name: h.name, relation: h.relation, alive: true, away: false }));
       s.step = 'done';
       const hi = L() === 'hi';
       const got = `${hi ? '📝 परिवार:' : '📝 Family:'} ${fam.map(h => `${h.name} (${relLabel(h.relation, L())})`).join(', ')}`;
-      return [got, ...result(s.c, L(), d.now())];
+      return [got, ...result(s, d.now())];
     }
   }
 
@@ -242,13 +310,13 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
       const hi = L() === 'hi';
       const what = scan.kind === 'death_certificate' ? (hi ? 'मृत्यु प्रमाण पत्र' : 'death certificate') : scan.kind === 'legal_heir' ? (hi ? 'वारिस / परिवार का काग़ज़' : 'heir / family paper') : (hi ? 'काग़ज़' : 'paper');
       const ack = `✅ ${hi ? `${what} मिल गया, केस में जोड़ दिया।` : `Got the ${what} and added it to your case.`}`;
-      if (s.step === 'done') return [ack, ...result(s.c, L(), d.now())];
+      if (s.step === 'done') return [ack, ...result(s, d.now())];
       return [ack, T.askPhoto[L()]];
     }
-    s.step = 'confirm';
-    return [`${readBack(scan, L())}\n\n${T.confirmQ[L()]}`];
+    s.step = 'confirm'; s.owners = undefined;
+    return [`${readBack(scan, L())}\n\n${T.fixHint[L()]}\n\n${T.confirmQ[L()]}`];
   }
-  if (s.step === 'done' && m.kind === 'text' && (GREET.test(m.text) || YES.has(text))) return result(s.c, L(), d.now());
+  if (s.step === 'done' && m.kind === 'text' && (GREET.test(m.text) || YES.has(text))) return result(s, d.now());
   return s.step === 'photo' ? [T.askPhoto[L()]] : [T.other[L()]];
 }
 

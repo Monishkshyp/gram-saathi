@@ -4,7 +4,9 @@ import crypto from 'node:crypto';
 import { loadConfig } from '../src/config.ts';
 import { buildApp } from '../src/app.ts';
 import { MemoryStorage } from '../src/storage/storage.ts';
-import { handle, newSession, parseFamily, type BotDeps } from '../src/modules/whatsapp/bot.ts';
+import Fastify from 'fastify';
+import { handle, newSession, parseCorrection, parseFamily, parseOwners, type BotDeps } from '../src/modules/whatsapp/bot.ts';
+import { whatsappRoutes, SWEEP_EVERY_MS } from '../src/modules/whatsapp/routes.ts';
 import { clip, GraphError, validSignature, WhatsAppClient } from '../src/modules/whatsapp/cloud.ts';
 import type { ScanResult } from '../src/ai/prompts.ts';
 import { fakeProvider, sharedDb, testKeys, SUPA, ORIGIN } from './helpers.ts';
@@ -272,4 +274,148 @@ test('webhook: a failed reply is logged with the Graph error code, and the webho
   await app.inject({ method: 'POST', url: '/api/whatsapp/webhook', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=00' }, payload });
   assert.match(logs.join(''), /verification refused/); assert.match(logs.join(''), /bad signature/);
   await app.close();
+});
+
+// ---- Regressions from the first live Meta test (12 Dec 2026). All mocked: no Meta, no AI provider. ----
+
+/** The synthetic two-owner Jamabandi from test-fixtures (khasra 112//5/2). */
+const TWO_OWNERS: ScanResult = {
+  ...JAMABANDI,
+  fields: { ...JAMABANDI.fields, khewat: field('K-014'), khatauni: field('KH-022'), khasra: field('112//5/2'), area: field('0.800'), unit: field('hectare'),
+    owner: field('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)'), year: field('2025-26') },
+};
+const startEnglish = async (s: ReturnType<typeof newSession>, d: BotDeps) => {
+  await handle(s, { kind: 'text', text: 'English' }, d); await handle(s, { kind: 'text', text: 'yes' }, d);
+  return (await handle(s, { kind: 'media', mediaId: '1', mime: 'image/jpeg' }, d)).join('\n');
+};
+
+test('record numbers are shown exactly as read: "112//5/2" is never shown as "112/5/2"', async () => {
+  const s = newSession(); const readBack = await startEnglish(s, deps(async () => TWO_OWNERS));
+  assert.ok(readBack.includes('`112//5/2`'), 'khasra in monospace, both slashes kept');
+  assert.ok(!/112\/5\/2/.test(readBack.replace(/112\/\/5\/2/g, '')), 'no collapsed form anywhere');
+  assert.ok(readBack.includes('`K-014`') && readBack.includes('`KH-022`'));
+  assert.match(readBack, /character by character/i, 'tells the person how to check and correct');
+  assert.match(readBack, /`112\/\/5\/2` ⚠️ \(please check\)/, 'a number with slashes is always flagged, even at full confidence');
+  assert.doesNotMatch(readBack, /`K-014` ⚠️/, 'a confident number without slashes is not flagged');
+});
+
+test('the live failure: "112/5/2" read with full confidence is still flagged for checking', async () => {
+  const collapsed: ScanResult = { ...TWO_OWNERS, fields: { ...TWO_OWNERS.fields, khasra: field('112/5/2', 1) } };
+  const readBack = await startEnglish(newSession(), deps(async () => collapsed));
+  assert.match(readBack, /`112\/5\/2` ⚠️ \(please check\)/);
+});
+
+test('an unsure record number is flagged, and a typed correction is kept exactly', async () => {
+  const unsure: ScanResult = { ...TWO_OWNERS, fields: { ...TWO_OWNERS.fields, khasra: field('112/5/2', 0.7) } };
+  const s = newSession(); const d = deps(async () => unsure);
+  const readBack = await startEnglish(s, d);
+  assert.match(readBack, /`112\/5\/2` ⚠️ \(please check\)/);
+  const r = await handle(s, { kind: 'text', text: 'khasra 112//5/2' }, d);
+  assert.match(r[0]!, /`112\/\/5\/2`/); assert.equal(s.step, 'confirm', 'still asks to confirm after a correction');
+  assert.equal(s.c.record.khasra.value, '112//5/2'); assert.equal(s.c.record.khasra.source, 'self');
+  // Hindi correction words work too
+  await handle(s, { kind: 'text', text: 'खेवट: K-014A' }, d);
+  assert.equal(s.c.record.khewat.value, 'K-014A');
+});
+
+test('correction and owner parsing', () => {
+  assert.deepEqual(parseCorrection('khasra 112//5/2'), { key: 'khasra', value: '112//5/2' });
+  assert.deepEqual(parseCorrection('Khasra no. 45//12/1'), { key: 'khasra', value: '45//12/1' });
+  assert.deepEqual(parseCorrection('खसरा नंबर: 112//5/2'), { key: 'khasra', value: '112//5/2' });
+  assert.deepEqual(parseCorrection('khatauni = KH-022'), { key: 'khatauni', value: 'KH-022' });
+  assert.equal(parseCorrection('yes'), null); assert.equal(parseCorrection('khasra'), null); assert.equal(parseCorrection('owner Ram'), null);
+  assert.deepEqual(parseOwners('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)'), ['Aarav Kumar', 'Meera Kumar']);
+  assert.deepEqual(parseOwners('Aarav Kumar (1/2), Meera Kumar (1/2)'), ['Aarav Kumar', 'Meera Kumar']);
+  assert.deepEqual(parseOwners('राम और श्याम'), ['राम', 'श्याम']);
+  assert.deepEqual(parseOwners('Ramesh Kumar'), ['Ramesh Kumar']);
+});
+
+test('two owners are asked about one by one; a mixed answer is not applied to both', async () => {
+  const s = newSession(); const d = deps(async () => TWO_OWNERS);
+  await startEnglish(s, d);
+  const q1 = (await handle(s, { kind: 'text', text: 'yes' }, d))[0]!;
+  assert.match(q1, /\*2\* owners/); assert.match(q1, /Aarav Kumar/); assert.doesNotMatch(q1, /Meera/);
+  const q2 = (await handle(s, { kind: 'text', text: '1' }, d))[0]!; // Aarav: alive
+  assert.match(q2, /Meera Kumar/); assert.equal(s.step, 'alive');
+  const q3 = (await handle(s, { kind: 'text', text: '2' }, d))[0]!; // Meera: passed away
+  assert.match(q3, /Meera Kumar/); assert.equal(s.step, 'family');
+  assert.equal(s.c.deceasedName, 'Meera Kumar', 'only the owner who passed away is treated as deceased');
+  const r = await handle(s, { kind: 'text', text: 'Rohan son, Isha daughter' }, d);
+  const all = r.join('\n');
+  assert.match(all, /Aarav Kumar: alive → their share stays in their name/);
+  assert.match(all, /Meera Kumar: passed away → their share needs an inheritance mutation/);
+});
+
+test('two owners both alive: no deceased-owner problem; both passed away: the second is not dropped', async () => {
+  const s = newSession(); const d = deps(async () => TWO_OWNERS);
+  await startEnglish(s, d); await handle(s, { kind: 'text', text: 'yes' }, d); await handle(s, { kind: 'text', text: '1' }, d);
+  const r = (await handle(s, { kind: 'text', text: '1' }, d)).join('\n');
+  assert.equal(s.c.ownerDeceased, false); assert.equal(s.step, 'done'); assert.doesNotMatch(r, /passed away →/);
+  const t = newSession();
+  await startEnglish(t, d); await handle(t, { kind: 'text', text: 'yes' }, d); await handle(t, { kind: 'text', text: '2' }, d); await handle(t, { kind: 'text', text: '2' }, d);
+  const r2 = (await handle(t, { kind: 'text', text: 'Rohan son' }, d)).join('\n');
+  assert.match(r2, /This chat covers Aarav Kumar's family/); assert.match(r2, /type \*new\*/);
+});
+
+test('the result names what was and was not checked, and never says "no major problem"', async () => {
+  for (const lang of ['English', 'हिंदी']) {
+    const s = newSession(); const d = deps(async () => TWO_OWNERS);
+    await handle(s, { kind: 'text', text: lang }, d); await handle(s, { kind: 'text', text: '1' }, d);
+    await handle(s, { kind: 'media', mediaId: '1', mime: 'image/jpeg' }, d);
+    await handle(s, { kind: 'text', text: '1' }, d); await handle(s, { kind: 'text', text: '1' }, d);
+    const r = (await handle(s, { kind: 'text', text: '1' }, d)).join('\n');
+    assert.equal(s.step, 'done');
+    assert.doesNotMatch(r, /major problem|बड़ी गड़बड़ी/);
+    if (lang === 'English') { assert.match(r, /In the checks I can do/); assert.match(r, /What I could not check/); assert.match(r, /latest record/); assert.match(r, /court cases/); }
+    else { assert.match(r, /नहीं जाँच सका/); assert.match(r, /कोर्ट केस/); }
+  }
+});
+
+/** Mounts only the WhatsApp routes, with a clock the test controls. */
+async function waApp(scanText = JSON.stringify(TWO_OWNERS)) {
+  let t = new Date('2026-12-12T10:00:00Z').getTime();
+  const prompts: string[] = []; const sent: string[] = [];
+  const fakeFetch = (async (url: string, init: any) => {
+    if (url.endsWith('/1111/messages')) { sent.push(JSON.parse(init.body).text.body); return new Response('{}', { status: 200 }); }
+    if (url.includes('/555?')) return Response.json({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: 3 });
+    if (url.startsWith('https://lookaside.fbsbx.com/')) return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    return new Response('', { status: 404 });
+  }) as typeof fetch;
+  const hooks: { idle?: () => Promise<void>; sweep?: () => void; size?: () => number } = {};
+  const app = Fastify();
+  await app.register(whatsappRoutes({ wa: { token: 'EAAtesttoken', phoneNumberId: '1111', appSecret: 'app-secret', verifyToken: 'verify-token-123456', graphVersion: 'v23.0' },
+    provider: { name: 'fake', model: 'fake', chat: async () => 'x', scan: async (a: { prompt: string }) => { prompts.push(a.prompt); return scanText; } } as any,
+    secret: 'x'.repeat(40), maxBytes: 1_000_000, globalScanDailyLimit: 50, fetchImpl: fakeFetch, now: () => new Date(t), hooks }), { prefix: '/wa' });
+  await app.ready();
+  let n = 0;
+  const say = async (from: string, m: object) => {
+    const payload = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ value: { metadata: { phone_number_id: '1111' }, messages: [{ id: `m${++n}`, from, ...m }] } }] }] });
+    await app.inject({ method: 'POST', url: '/wa/webhook', payload, headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'app-secret').update(payload).digest('hex') } });
+    await hooks.idle!();
+  };
+  return { app, hooks, prompts, sent, say, advance: (ms: number) => { t += ms; } };
+}
+
+test('chats are cleared about 24 hours after the last message even if nobody writes again', async () => {
+  const w = await waApp();
+  await w.say('919000000001', { type: 'text', text: { body: 'English' } });
+  await w.say('919000000001', { type: 'text', text: { body: 'yes' } });
+  assert.equal(w.hooks.size!(), 1);
+  w.advance(23 * 3600_000); w.hooks.sweep!(); assert.equal(w.hooks.size!(), 1, 'kept within 24 hours');
+  w.advance(3600_000 + SWEEP_EVERY_MS); w.hooks.sweep!(); assert.equal(w.hooks.size!(), 0, 'gone after 24 hours, with no new message');
+  assert.ok(SWEEP_EVERY_MS <= 10 * 60_000, 'the timer runs at least every 10 minutes');
+  await w.app.close();
+});
+
+test('"delete" removes the chat from server memory at once; the reading prompt insists on exact record numbers', async () => {
+  const w = await waApp();
+  await w.say('919000000002', { type: 'text', text: { body: 'English' } });
+  await w.say('919000000002', { type: 'text', text: { body: 'yes' } });
+  await w.say('919000000002', { type: 'image', image: { id: '555', mime_type: 'image/jpeg' } });
+  assert.ok(w.sent.join('\n').includes('`112//5/2`'), 'the Cloud API body carries the identifier unchanged');
+  assert.match(w.prompts[0]!, /never merge "\/\/" into "\/"/);
+  assert.equal(w.hooks.size!(), 1);
+  await w.say('919000000002', { type: 'text', text: { body: 'delete' } });
+  assert.equal(w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /deleted/);
+  await w.app.close();
 });
