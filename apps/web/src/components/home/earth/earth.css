@@ -244,3 +244,9 @@
  .eh .parcel-tag span{font-size:9px}
  .eh .story .fieldnote{bottom:36px;font-size:9px}
 }
+
+/* Static NASA-derived globe while 3D loads, or if the browser has no WebGL. */
+.eh .earth-fallback{position:fixed;inset:0;z-index:0;pointer-events:none;background:#04060b url("/earth/globe-fallback.webp") right 5% center / min(66vw,88vh) auto no-repeat}
+.eh .earth-fallback.ready{display:none}
+.eh #earth:not(.ready){visibility:hidden}
+@media(max-width:820px){.eh .earth-fallback{background-position:center 9%;background-size:min(94vw,50vh) auto}}

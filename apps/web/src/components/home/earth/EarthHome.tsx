@@ -15,7 +15,7 @@ const T = {
     sub: "Photograph your Jamabandi. See what it says, who inherits, what is blocking the family, and which office to visit next. In Hindi or English, read aloud.",
     start: "Start my family's case", see: "See how it works",
     p1: "Never asks for Aadhaar, bank or OTP numbers", p2: "Guidance only. The tehsil decides.",
-    loading: "Loading Earth imagery", loadFail: "Earth imagery could not load. Everything else works.",
+    loading: "Loading Earth imagery", loadFail: "3D Earth unavailable. Showing still imagery.",
     iH: "Built for India's land records.", iP: "Pick any of 36 states and union territories. Each uses its own words for the record, the office and the officer: Jamabandi in Haryana, Khatauni in Uttar Pradesh, 7/12 in Maharashtra.",
     k1: "Researched in depth:", k1v: "Haryana", k2: "Tailored, in beta:", k2v: "Uttar Pradesh, Maharashtra, Karnataka, Telangana", k3: "Everywhere else:", k3v: "general guidance, clearly marked",
     src: "Boundaries as shown by the Survey of India, via DataMeet.",
@@ -39,7 +39,7 @@ const T = {
     sub: "अपनी जमाबंदी की फ़ोटो लें। देखें उसमें क्या लिखा है, वारिस कौन है, परिवार को क्या रोक रहा है, और अगला किस दफ़्तर जाना है। हिंदी या अंग्रेज़ी में, बोलकर भी।",
     start: "अपने परिवार का केस शुरू करें", see: "देखें कैसे काम करता है",
     p1: "आधार, बैंक या OTP नंबर कभी नहीं माँगता", p2: "सिर्फ़ सलाह। फ़ैसला तहसील का।",
-    loading: "पृथ्वी की तस्वीरें लोड हो रही हैं", loadFail: "पृथ्वी की तस्वीरें लोड नहीं हुईं। बाकी सब चलता है।",
+    loading: "पृथ्वी की तस्वीरें लोड हो रही हैं", loadFail: "3D पृथ्वी उपलब्ध नहीं है। स्थिर तस्वीरें दिख रही हैं।",
     iH: "भारत के ज़मीन रिकॉर्ड के लिए बना।", iP: "36 राज्य और केंद्र शासित प्रदेश चुन सकते हैं। हर जगह रिकॉर्ड, दफ़्तर और अधिकारी के अपने नाम हैं: हरियाणा में जमाबंदी, उत्तर प्रदेश में खतौनी, महाराष्ट्र में 7/12।",
     k1: "गहराई से जाँचा गया:", k1v: "हरियाणा", k2: "ख़ास तैयारी, बीटा में:", k2v: "उत्तर प्रदेश, महाराष्ट्र, कर्नाटक, तेलंगाना", k3: "बाकी सब जगह:", k3v: "सामान्य मार्गदर्शन, साफ़ लिखा हुआ",
     src: "सीमाएँ भारतीय सर्वेक्षण विभाग के अनुसार, DataMeet से।",
@@ -78,6 +78,7 @@ export function EarthHome() {
   const parcelSlot = useRef<HTMLDivElement>(null);
   const caseRef = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState<string>("…");
+  const [webglReady, setWebglReady] = useState(false);
   const [active, setActive] = useState(0);
   useEffect(() => {
     const ids = ["top", "india", "haryana", "story", "how", "real", "states", "start"];
@@ -92,18 +93,24 @@ export function EarthHome() {
       photo?.paint(ch, sp);
       if (!shown && ch > 3.1) { shown = true; caseRef.current?.classList.add("in"); }
     };
-    const stop = cv.current ? startEarth(cv.current, { chapter, storyProgress, onStory, onLoad: setLoad, base: "/earth/" }) : null;
+    const canvas = cv.current;
+    const onLoad = (value: string) => { setLoad(value); setWebglReady(value === ""); };
+    const onContextLost = () => { setWebglReady(false); setLoad(""); };
+    let stop: (() => void) | null = null;
+    try { if (canvas) stop = startEarth(canvas, { chapter, storyProgress, onStory, onLoad, base: "/earth/" }); } catch { /* Still imagery and the HTML story remain usable. */ }
+    canvas?.addEventListener("webglcontextlost", onContextLost);
     if (!stop) {
       setLoad(""); const f = () => onStory(storyProgress(), chapter()); f();
       addEventListener("scroll", f, { passive: true }); addEventListener("resize", f);
-      return () => { removeEventListener("scroll", f); removeEventListener("resize", f); photo?.stop(); };
+      return () => { removeEventListener("scroll", f); removeEventListener("resize", f); canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop(); };
     }
-    return () => { stop(); photo?.stop(); };
+    return () => { stop(); canvas?.removeEventListener("webglcontextlost", onContextLost); photo?.stop(); };
   }, []);
   const hi = lang === "hi";
   return (
     <div className="eh" lang={hi ? "hi" : "en"}>
-      <canvas id="earth" ref={cv} aria-hidden="true" />
+      <div className={`earth-fallback${webglReady ? " ready" : ""}`} aria-hidden="true" />
+      <canvas id="earth" className={webglReady ? "ready" : ""} ref={cv} aria-hidden="true" />
       <div className="photo-ground" ref={photoRef} data-stage={active} aria-hidden="true">
         <div className="photo-backdrop" />
         <div className="photo-map">
