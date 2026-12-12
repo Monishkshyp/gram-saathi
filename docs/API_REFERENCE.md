@@ -55,11 +55,11 @@ Describes the implemented HTTP API as of 2026-11-29 (generated from the route sc
 | Route | Body | Notes |
 |---|---|---|
 | `GET /api/cases/:id/documents` | — | member read |
-| `POST /api/cases/:id/documents` | multipart: `file`, `kind`, `title` | owner; 30/hour; type decided by file content (PDF/JPEG/PNG/WebP); 201 |
+| `POST /api/cases/:id/documents` | multipart: `file`, `kind`, `title` | owner; 30/hour; type decided by file content (PDF/JPEG/PNG/WebP); 201, or 200 with `duplicate: true` and the existing document when the exact same file is already in this case (never matched across cases or users) |
 | `GET /api/cases/:id/documents/:did/file` | — | member read; `Content-Disposition: attachment`, `nosniff`, `no-store` |
 | `DELETE /api/cases/:id/documents/:did` | — | owner; 204; removes the stored file |
-| `POST /api/cases/:id/documents/:did/extract` | — | owner; AI reading, 4/min plus daily caps (`AI_SCAN_DAILY_LIMIT`, global cap) |
-| `GET /api/cases/:id/documents/:did/extraction` | — | member read; latest reading |
+| `POST /api/cases/:id/documents/:did/extract` | — | owner; AI reading, 4/min (`AI_SCAN_PER_MINUTE`) plus daily caps (`AI_SCAN_DAILY_LIMIT`, global cap); one reading per document at a time (409 `already_processing`); a reading replaced after 5 minutes finishes as 409 `superseded` |
+| `GET /api/cases/:id/documents/:did/extraction` | `?completed=1` (optional) | member read; latest reading attempt, or with `completed=1` the latest successful one |
 | `GET /api/cases/:id/extractions/:eid` | — | member read |
 | `POST /api/cases/:id/extractions/:eid/confirm` | `accept: [{key,value}]`, `reject: [key]` | owner; writes accepted values to the land record with provenance `confirmed` |
 

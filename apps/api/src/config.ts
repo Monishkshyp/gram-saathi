@@ -41,6 +41,8 @@ export interface Config {
   retentionAiUsageDays: number;
   retentionIntervalHours: number;
   aiScanDailyLimit: number;
+  /** Document readings one user may start per minute (default 4). Only the local test server raises it. */
+  aiScanPerMinute: number;
   /** WhatsApp Cloud API bot. Set only when all of WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN are present. */
   whatsapp?: { token: string; phoneNumberId: string; appSecret: string; verifyToken: string; graphVersion: string };
 }
@@ -112,7 +114,7 @@ export function loadConfig(over: Partial<Config> = {}): Config {
     secret: secret!, cookieSecure: prod, webDist: fs.existsSync(webDist) ? webDist : undefined,
     uploadMaxBytes: int('UPLOAD_MAX_BYTES', 10 * 1024 * 1024, 1024, 25 * 1024 * 1024),
     aiProvider, aiModel, aiApiKey,
-    aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200),
+    aiChatDailyLimit: int('AI_CHAT_DAILY_LIMIT', 60, 1, 1000), aiScanDailyLimit: int('AI_SCAN_DAILY_LIMIT', 15, 1, 200), aiScanPerMinute: int('AI_SCAN_PER_MINUTE', 4, 1, 60),
     // global caps across ALL users, per UTC day; protect the paid key while sign-up is open
     aiGlobalChatDailyLimit: int('AI_GLOBAL_CHAT_DAILY_LIMIT', 500, 1, 100000), aiGlobalScanDailyLimit: int('AI_GLOBAL_SCAN_DAILY_LIMIT', 100, 1, 100000),
     retentionAuditDays: int('RETENTION_AUDIT_DAYS', 400, 30, 3650), retentionAiUsageDays: int('RETENTION_AI_USAGE_DAYS', 180, 30, 3650), retentionIntervalHours: int('RETENTION_INTERVAL_HOURS', 6, 0, 168),

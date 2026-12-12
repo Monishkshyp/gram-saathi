@@ -364,3 +364,44 @@ test('same file: another user learns nothing (own copy, cannot read or re-read t
   assert.equal(calls.scan.length, 1, 'no AI call on the other user\'s behalf');
   await done(s);
 });
+
+test('stale reading recovery: a reading replaced after 5 minutes cannot overwrite the new result or the document status when it finishes late', async () => {
+  for (const second of ['ok', 'fail'] as const) {
+    let release!: () => void; const gate = new Promise<void>(r => { release = r; }); let n = 0;
+    const LATE = { ...GOOD, fields: { ...GOOD.fields, village: { value: 'LATE-OLD', confidence: 0.99 } } };
+    const { p } = fake({ scan: async () => { const i = ++n; if (i === 1) { await gate; return JSON.stringify(LATE); } if (second === 'fail') throw new ProviderError('unavailable'); return JSON.stringify(GOOD); } });
+    const s = await setup(p); await consent(s.a);
+    const doc = ((await uploadBytes(s.a, s.caseId, PNG)).json() as any).id;
+    const first = s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`); // hangs at the AI
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal((await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`)).statusCode, 409, 'within 5 minutes: refused');
+    // make the first reading look interrupted (started 6 minutes ago); synthetic test data only
+    await (s.ctx.db as any).lite.query("update public.document_extractions set created_at = now() - interval '6 minutes' where document_id=$1 and status='processing'", [doc]);
+    const replacement = await s.a.post(`/api/cases/${s.caseId}/documents/${doc}/extract`);
+    assert.equal(replacement.statusCode, second === 'ok' ? 201 : 502);
+    const statusAfterReplacement = ((await s.a.get(`/api/cases/${s.caseId}/documents`)).json() as any).documents[0].status;
+    release(); const late = await first;
+    assert.equal(late.statusCode, 409, `late finish is refused (${second})`); assert.equal((late.json() as any).error, 'superseded');
+    const docs = ((await s.a.get(`/api/cases/${s.caseId}/documents`)).json() as any).documents;
+    assert.equal(docs[0].status, statusAfterReplacement, 'document status unchanged by the late finish');
+    assert.equal(docs[0].status, second === 'ok' ? 'extracted' : 'failed');
+    const rows = (await (s.ctx.db as any).lite.query('select x.status, x.error_code, (select count(*)::int from public.extraction_fields f where f.extraction_id = x.id) as fields from public.document_extractions x where x.document_id=$1 order by x.created_at', [doc])).rows;
+    assert.deepEqual(rows[0], { status: 'failed', error_code: 'superseded', fields: 0 }, 'the late reading stored nothing');
+    const latest = await s.a.get(`/api/cases/${s.caseId}/documents/${doc}/extraction?completed=1`);
+    if (second === 'ok') assert.ok(!JSON.stringify(latest.json()).includes('LATE-OLD'), 'the newer reading is the one served');
+    else assert.equal(latest.statusCode, 404, 'no completed reading; the late one was not revived');
+    await done(s);
+  }
+});
+
+test('per-minute reading limit: 4 by default (the 5th request in a minute is refused, without an AI call); configurable', async () => {
+  const { p, calls } = fake(); const s = await setup(p); await consent(s.a);
+  const docs = []; for (let i = 0; i < 5; i++) docs.push(((await uploadBytes(s.a, s.caseId, Buffer.concat([PNG, Buffer.from(`-${i}`)]))).json() as any).id);
+  const codes = []; for (const d of docs) codes.push((await s.a.post(`/api/cases/${s.caseId}/documents/${d}/extract`)).statusCode);
+  assert.deepEqual(codes, [201, 201, 201, 201, 429]); assert.equal(calls.scan.length, 4);
+  await done(s);
+  const t = await setup(fake().p, { aiScanPerMinute: 6 }); await consent(t.a);
+  const more = []; for (let i = 0; i < 6; i++) more.push(((await uploadBytes(t.a, t.caseId, Buffer.concat([PNG, Buffer.from(`+${i}`)]))).json() as any).id);
+  for (const d of more) assert.equal((await t.a.post(`/api/cases/${t.caseId}/documents/${d}/extract`)).statusCode, 201);
+  await done(t);
+});

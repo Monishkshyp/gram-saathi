@@ -39,22 +39,15 @@ await page.getByRole('button', { name: /Add \d+ fields to my case/i }).click();
 await page.waitForSelector('text=/added to your case/i');
 const land = (await api('GET', `/api/cases/${cid}/land`)).data.fields; ok(land.find(f => f.key === 'village')?.source === 'confirmed' && land.find(f => f.key === 'khasra')?.value === '112//5/2' && !land.some(f => f.key === 'owner'), 'only confident values were pre-selected; the 55%-confidence owner stayed out until the user ticks it', land.map(f => f.key + ':' + f.source).join(','));
 const docs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; ok(docs.length === 1 && docs[0].synthetic === true && /jamabandi/i.test(docs[0].summary ?? ''), 'document list carries summary + synthetic flag');
-// --- The exact same file again: the earlier reading is shown, no new AI call, no second copy; "Read it again" asks the AI
+// --- The exact same file again: the earlier reading is shown, no new AI call, no second copy
 const scansBefore = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length;
 await page.setInputFiles('input[type=file]:not([capture])', png);
 await page.waitForSelector('[data-testid=scan-same-file]');
 ok(/same file before/i.test(await page.locator('[data-testid=scan-same-file]').innerText()) && /already checked and saved/i.test(await page.locator('[data-testid=scan-same-file]').innerText()), 'same file again: says it was added and saved before');
 ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore, 'same file again: no new AI reading');
 ok((await api('GET', `/api/cases/${cid}/documents`)).data.documents.length === 1, 'same file again: not stored twice');
-await page.getByRole('button', { name: /read it again with ai/i }).click();
-await page.waitForFunction(() => !document.querySelector('[data-testid=scan-same-file]') && /Check what the AI read/i.test(document.body.innerText));
-ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore + 1, '"Read it again" makes exactly one new AI reading');
-// the new reading has not been confirmed: the same file again must NOT claim it was checked and saved
-await page.setInputFiles('input[type=file]:not([capture])', png);
-await page.waitForSelector('[data-testid=scan-same-file]');
-const unconf = await page.locator('[data-testid=scan-same-file]').innerText();
-ok(/check it before saving/i.test(unconf) && !/already checked and saved/i.test(unconf), 'same file after an unconfirmed re-read: says to check it, never "checked and saved"', unconf.replace(/\s+/g, ' ').slice(0, 160));
-ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore + 1, 'and still no extra AI reading');
+// "Read it again", the unconfirmed wording, waiting and failures are covered by scripts/e2e/same-file.mjs with fresh users,
+// so this script stays under the 4-readings-a-minute limit and its AI-call count stays exact.
 // manual edit persists
 // --- Family: add member (client uuid) and name it
 await page.getByRole('link', { name: /^family/i }).first().click();
@@ -95,13 +88,18 @@ const rdocs = (await api('GET', `/api/cases/${cid}/documents`)).data.documents; 
 // --- PDF preview: pages are DRAWN to <canvas> by pdf.js. "No CSP violation" is not evidence of rendering, so we count visible (non-white) pixels.
 const makePdf = () => { const content = '0 0 0 rg 40 600 300 80 re f BT /F1 36 Tf 40 500 Td (SYNTHETIC JAMABANDI) Tj ET'; const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 700] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', `<< /Length ${content.length} >>\nstream\n${content}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']; let out = '%PDF-1.4\n'; const off = []; objs.forEach((o, n) => { off.push(out.length); out += `${n + 1} 0 obj\n${o}\nendobj\n`; }); const x = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`; return Buffer.from(out, 'latin1'); };
 const cspBefore = csp.length;
+const pdfScans = async () => (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan' && c.mime === 'application/pdf').length;
+// wait for each PDF's reading to finish before the next upload, so no request is superseded and the AI-call count is exact
+const pdfDone = async (n) => { for (let i = 0; i < 100 && (await pdfScans()) < n; i++) await page.waitForTimeout(150); await page.waitForSelector('text=/Reading the document|Saving it privately/i', { state: 'detached', timeout: 20000 }); };
 await page.setInputFiles('input[type=file]:not([capture])', { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: makePdf() });
 await page.waitForSelector('[data-testid=pdf-preview][data-status=ready] canvas', { timeout: 20000 });
 const px = await page.evaluate(() => { const c = document.querySelector('[data-testid=pdf-preview] canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100 && d[i + 1] < 100 && d[i + 2] < 100 && d[i + 3] > 200) dark++; return { w: c.width, h: c.height, dark, total: d.length / 4 }; });
 ok(px.dark > 500 && px.dark < px.total * 0.9, 'PDF preview canvas contains visible drawn content (not blank white)', JSON.stringify(px));
 ok(csp.length === cspBefore, 'PDF preview (pdf.js + same-origin worker) raises no Content-Security-Policy violation', csp.slice(cspBefore).join(' | '));
 await page.screenshot({ path: process.env.SHOT_DIR ? path.join(process.env.SHOT_DIR, 'pdf-preview.png') : path.join(os.tmpdir(), 'pdf-preview.png') });
+await pdfDone(1); ok((await pdfScans()) === 1, 'the synthetic PDF was read once, completely, before the next upload');
 await page.setInputFiles('input[type=file]:not([capture])', { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nnot really a pdf\n%%EOF') });
+await pdfDone(2); ok((await pdfScans()) === 2, 'the unreadable PDF was also sent for reading, and finished');
 // --- Guided record review (ported from the live site): one step at a time, nothing lost
 await page.getByRole('button', { name: /^guided review$/i }).click();
 const rec = page.locator('[data-testid=guided-review]').locator('xpath=ancestor::section[1]'); await page.waitForTimeout(200);
@@ -182,7 +180,7 @@ ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
   await logout();
 }
 for (let i = 0; i < 20; i++) { const n = (await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length; if (n >= 4) break; await page.waitForTimeout(500); }
-const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length >= 3 && calls.filter(c => c.kind === 'scan').length <= 5 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw 3-5 scans (original, the deliberate "Read it again", Rescue, and each PDF whose upload the next one did not supersede), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
+const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c => c.kind === 'scan').length === 4 && calls.some(c => c.kind === 'stream' && c.history >= 2), 'provider saw exactly 4 scans (original, Rescue, the PDF, the unreadable PDF; the same file again added none), never duplicates and a streamed chat with history', JSON.stringify(calls.map(c => c.kind + (c.history ?? ''))));
 
 // --- Email links: verification success screen + full password recovery journey (links read from the fake mailbox)
 {
