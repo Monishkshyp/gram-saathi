@@ -7,13 +7,17 @@ import { BSUID_RE, PHONE_RE, WhatsAppClient, validSignature, type Recipient, typ
 
 const SCAN_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 const TTL_MS = 24 * 60 * 60 * 1000;
+/** How often old chats are cleared even when no new message arrives (before, they were only cleared when someone wrote). */
+export const SWEEP_EVERY_MS = 10 * 60 * 1000;
+/** WhatsApp-only addition to the shared reading prompt: record numbers are shown back to the family exactly as returned. */
+export const WA_ID_RULE = '10. Khewat, khatauni and khasra numbers often contain both "//" and "/" (for example 112//5/2), which mean different things. Copy every slash, dash and letter exactly; never merge "//" into "/". If you cannot see every character clearly, lower that field\'s confidence below 0.9.';
 
 export interface WhatsAppDeps {
   wa: WhatsAppConfig; provider: AiProvider; secret: string; maxBytes: number;
   globalScanDailyLimit: number; maxScansPerSession?: number;
   fetchImpl?: typeof fetch; now?: () => Date;
   /** Test hook: filled in with a function that waits until every queued message has been handled. */
-  hooks?: { idle?: () => Promise<void> };
+  hooks?: { idle?: () => Promise<void>; sweep?: () => void; size?: () => number };
 }
 
 /**
@@ -38,13 +42,19 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
     for (const [k, pm] of perMinute) if (t - pm.t >= 60_000) perMinute.delete(k);
   };
 
+  const timer = setInterval(() => sweep(), SWEEP_EVERY_MS); timer.unref?.();
+  app.addHook('onClose', async () => { clearInterval(timer); sessions.clear(); });
+  if (d.hooks) d.hooks.sweep = sweep;
+  /** Test hook: how many chats are held in memory. */
+  if (d.hooks) d.hooks.size = () => sessions.size;
+
   const scan = async (bytes: Buffer, mime: string, state: string) => {
     const today = now().toISOString().slice(0, 10);
     if (today !== day) { day = today; scansToday = 0; }
     if (scansToday >= d.globalScanDailyLimit) throw new Error('global scan budget reached');
     if (!SCAN_MIMES.has(mime)) throw new Error('unsupported media type');
     scansToday += 1;
-    const text = await d.provider.scan({ prompt: buildDocumentScanPrompt(state), mime, bytes });
+    const text = await d.provider.scan({ prompt: `${buildDocumentScanPrompt(state)}\n${WA_ID_RULE}`, mime, bytes });
     return normalizeDocumentScan(parseModelJson(text));
   };
 
@@ -58,6 +68,8 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
       scan: (b, m, st) => scan(b, m, st).catch(e => { log.warn({ err: (e as Error).message }, 'whatsapp scan failed'); throw e; }),
       now, maxScansPerSession: d.maxScansPerSession ?? 8,
     });
+    // After "delete" (or declining), nothing is left to keep: drop the entry itself, not just its contents.
+    if (s.step === 'new' && s.scans === 0) sessions.delete(k);
     for (const r of replies) await client.sendText(to, r);
   }
 
