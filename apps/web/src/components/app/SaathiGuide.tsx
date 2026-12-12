@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, ChevronUp, Mic, MicOff, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, Mic, MicOff, Volume2, Square, X } from "lucide-react";
 import type { Tab } from "@/components/nav";
 import { askSaathi } from "./ui";
 import { STEP } from "./journey";
 import { detectIssues, issueHi } from "@/lib/case/issues";
 import { MODULES, moduleDone, type ModuleId } from "@/lib/case/progress";
 import { buildRoadmap } from "@/lib/case/roadmap";
-import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
+import { listen, say, stopSpeaking, voiceSupported, subscribeSpeech, speechSnapshot } from "@/lib/case/speech";
 import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
 
 /**
- * Saathi, the voice guide: on every screen it says (out loud and in large text) what this screen is for and the one
+ * Saathi shows what each screen is for and reads its guidance only when requested. The one
  * thing to do next, highlights that button, and listens for simple spoken commands ("आगे", "फ़ोटो", "परिवार",
  * "दोहराओ"...). Anything it does not recognise is passed to Sahayak as a question.
  */
-const KEY = "gram-saathi-guide"; // "on" (default), "quiet" (text only) or "off"
+const KEY = "gram-saathi-guide"; // Legacy "on"/"quiet" both show the guide; speech is always manual.
 export type GuideMode = "on" | "quiet" | "off";
 export function readGuideMode(): GuideMode { try { const v = localStorage.getItem(KEY); return v === "quiet" || v === "off" ? v : "on"; } catch { return "on"; } }
 function writeGuideMode(m: GuideMode) { try { localStorage.setItem(KEY, m); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent("saathi:guide", { detail: m })); }
@@ -90,12 +90,12 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
     return { text: L(`${s.en}. ${s.hintEn} Say “next” when you are ready.`, `${s.hi}। ${s.hintHi} तैयार हों तो “आगे” बोलें।`), action: nx ? { label: L(`Next: ${STEP[nx].en}`, `आगे: ${STEP[nx].hi}`), run: () => go(nx) } : { label: L("Back to home", "होम पर लौटें"), run: () => go("overview") } };
   })();
 
-  // speak the screen's guidance whenever the screen changes (not in quiet or off mode)
+  // A saved guide preference never grants permission to speak on a new screen.
+  const speaking = useSyncExternalStore(subscribeSpeech, speechSnapshot, () => false);
+  const play = () => speaking ? stopSpeaking() : say(script.text, lang);
   useEffect(() => {
-    if (gm !== "on") return;
-    const t = setTimeout(() => say(script.text, lang), 350);
-    return () => { clearTimeout(t); };
-  }, [tab, gm]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { stopRef.current?.(); stopSpeaking(); };
+  }, [tab, lang]);
   // highlight the button the guide is talking about
   useEffect(() => {
     if (gm === "off" || !script.target) return;
@@ -148,6 +148,7 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
           <ChevronUp className="h-4 w-4 shrink-0 text-[#cfe3cf]" aria-hidden />
         </button>
         {script.action && <button onClick={script.action.run} className="inline-flex h-11 max-w-[42%] shrink-0 items-center gap-1 rounded-full bg-[#d5ee8e] px-3 text-sm font-bold text-[#173d2c]" data-testid="guide-action-compact"><span className="truncate">{script.action.label}</span> <ArrowRight className="h-4 w-4 shrink-0" /></button>}
+        <button onClick={play} aria-label={speaking ? L("Stop reading", "पढ़ना बंद करें") : L("Play guidance", "गाइड सुनें")} aria-pressed={speaking} data-testid="guide-play-compact" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30">{speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</button>
         {micBtn(true)}
       </div>
     )}
@@ -156,7 +157,6 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
       <div className="absolute right-2 top-2 flex flex-col gap-1">
         <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10 sm:hidden" aria-label={L("Fold the guide", "गाइड छोटा करें")} data-testid="guide-collapse"><ChevronDown className="h-4 w-4" /></button>
         <button onClick={() => setMode("off")} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10" aria-label={L("Hide the guide", "गाइड छिपाएँ")} data-testid="guide-off"><X className="h-4 w-4" /></button>
-        <button onClick={() => setMode(gm === "on" ? "quiet" : "on")} className="grid h-8 w-8 place-items-center rounded-full text-[#cfe3cf] hover:bg-white/10" aria-label={gm === "on" ? L("Stop speaking automatically", "अपने-आप बोलना बंद करें") : L("Speak automatically", "अपने-आप बोलें")}>{gm === "on" ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
       </div>
       <div className="flex items-start gap-3">
         <span className={cn("mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d5ee8e] font-display text-lg font-bold text-[#173d2c]", listening && "animate-pulse")} aria-hidden>स</span>
@@ -166,7 +166,7 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {script.action && <button onClick={script.action.run} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#d5ee8e] px-4 text-sm font-bold text-[#173d2c]" data-testid="guide-action">{script.action.label} <ArrowRight className="h-4 w-4" /></button>}
             {micBtn(false)}
-            <button onClick={() => say(script.text, lang)} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm font-semibold" aria-label={L("Hear again", "फिर से सुनें")}><Volume2 className="h-4 w-4" /><span className="hidden sm:inline">{L("Hear again", "फिर सुनें")}</span></button>
+            <button onClick={play} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm font-semibold" aria-label={speaking ? L("Stop reading", "पढ़ना बंद करें") : L("Play guidance", "गाइड सुनें")} aria-pressed={speaking} data-testid="guide-play">{speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}<span className="hidden sm:inline">{speaking ? L("Stop", "रोकें") : L("Play", "सुनें")}</span></button>
           </div>
         </div>
       </div>

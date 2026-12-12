@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { micErrorMessage, speechChunks } from "./speech";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { micErrorMessage, speechChunks, say, stopSpeaking, speechSnapshot } from "./speech";
 
 describe("speech", () => {
   it("splits long Hindi text at sentence ends, keeping every word", () => {
@@ -22,5 +22,31 @@ describe("speech", () => {
     }
     expect(micErrorMessage("not-allowed", "hi")).toMatch(/अनुमति/);
     expect(micErrorMessage("aborted", "hi")).toBeNull();
+  });
+});
+
+
+describe("explicit speech lifecycle", () => {
+  afterEach(() => { stopSpeaking(); vi.unstubAllGlobals(); });
+  const setup = () => {
+    const utterances: { onend?: () => void; onerror?: () => void }[] = [];
+    const cancel=vi.fn();
+    vi.stubGlobal("window", {speechSynthesis:{getVoices:()=>[],cancel,speak:(u: object)=>utterances.push(u),addEventListener:()=>{}}});
+    vi.stubGlobal("SpeechSynthesisUtterance",class {constructor(public text:string) {}});
+    return {utterances,cancel};
+  };
+  it("sets playing only on say, resets on completion and ignores stale callbacks", () => {
+    const {utterances}=setup();
+    expect(speechSnapshot()).toBe(false);
+    say("First reading.","en"); const first=utterances[0]!;
+    expect(speechSnapshot()).toBe(true);
+    stopSpeaking();expect(speechSnapshot()).toBe(false);
+    say("Second reading.","en");
+    first.onend?.();expect(speechSnapshot()).toBe(true);
+    utterances.at(-1)!.onend?.();expect(speechSnapshot()).toBe(false);
+  });
+  it("resets Play/Stop when the synthesis engine fails", () => {
+    const {utterances,cancel}=setup();say("Read this.","en");
+    utterances[0]!.onerror?.();expect(speechSnapshot()).toBe(false);expect(cancel).toHaveBeenCalled();
   });
 });

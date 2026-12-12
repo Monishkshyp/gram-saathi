@@ -250,3 +250,55 @@
 .eh .earth-fallback.ready{display:none}
 .eh #earth:not(.ready){visibility:hidden}
 @media(max-width:820px){.eh .earth-fallback{background-position:center 9%;background-size:min(94vw,50vh) auto}}
+
+/* Measured navigation and explicit layout rows reserve space for labels, cards
+   and attribution. No overlay is allowed to borrow space from a text row. */
+.eh{--nav-height:72px;isolation:isolate}
+.eh .story .stick{height:100svh;min-height:640px;display:grid;grid-template-rows:minmax(0,1fr) auto;padding-top:var(--nav-height);padding-bottom:80px;gap:10px}
+.eh .story .stage{padding-top:12px;padding-bottom:0;min-height:0}
+.eh .story .fieldnote{position:static;justify-self:end;margin:0 190px 0 max(5vw,16px);max-width:min(620px,calc(100vw - 230px))}
+.eh .parcel-slot{min-height:110px}
+.eh .parcel-tag{white-space:normal;max-width:min(260px,calc(100vw - 48px));overflow-wrap:anywhere}
+.eh .story .case{transition:none}
+.eh .story .case .pill{white-space:normal}
+.eh .chap{padding-top:calc(var(--nav-height) + 24px);padding-bottom:32px}
+.eh .chap .panel{position:relative}
+@media(max-width:1000px){
+ .eh .story .stick{min-height:720px}
+ .eh .story .stage{padding-top:12px;padding-bottom:0;grid-template-rows:minmax(110px,1fr) auto}
+ .eh .story .fieldnote{justify-self:start;margin-right:100px;max-width:calc(100vw - 132px)}
+}
+/* Short/landscape screens use normal document flow and show every explanation,
+   rather than compressing a pinned scene into an unreadable viewport. */
+@media(max-height:700px){
+ .eh .story{height:auto;min-height:100svh}
+ .eh .story .stick{position:relative;top:auto;height:auto;min-height:0}
+ .eh .story .stage{padding-top:12px;padding-bottom:0;grid-template-columns:1fr;grid-template-rows:180px auto}
+ .eh .story .steps{grid-area:2/1/3/2}
+ .eh .story .parcel-slot{grid-area:1/1/2/2}
+ .eh .story .case{display:none}
+ .eh .steps li p{display:block}
+}
+@media(prefers-reduced-motion:reduce){
+ .eh .case,.eh .case.in{transform:none}
+ .eh .guide-pulse{animation:none}
+}
+
+/* Opaque navigation safe zone prevents passing headings showing through links. */
+.eh .nav{background:rgba(4,6,11,.97)}
+
+/* On short screens, Sahayak occupies a real navigation slot instead of covering
+   the flowing story's paragraphs. The same chat opens from this button. */
+.eh .short-ask{display:none}
+@media(max-height:700px){
+ .eh .short-ask{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--ink)}
+ .eh .short-ask svg{width:20px;height:20px}
+ .eh ~ [data-testid="ask-button"]{display:none}
+ .eh .links{display:none}
+ .eh .nav{gap:6px}
+ .eh .navr{gap:5px}
+ .eh .navr select{max-width:78px}
+ .eh .nav .btn{padding:0 8px;font-size:13px}
+ .eh .short-ask:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+}
+@media(prefers-reduced-motion:reduce){html:has(.eh){scroll-behavior:auto}}

@@ -22,7 +22,11 @@ await ctx.addInitScript(mock);
 const p = await ctx.newPage(); const errors = []; p.on('pageerror', e => errors.push(String(e)));
 await p.goto(base + '/login?guest=1'); await p.waitForSelector('[data-testid=saathi-guide-compact]', { timeout: 20000 }); await p.waitForTimeout(700);
 let spoken = await p.evaluate(() => window.__spoken);
-ok(spoken.length > 0 && spoken.every(s => s.lang === 'hi-IN' && s.voice === 'Lekha'), `the guide speaks on its own in Hindi with the Hindi voice (${spoken.length} part(s), voice ${spoken[0]?.voice})`);
+ok(spoken.length === 0, 'the guide is silent until Play, including with the saved on preference');
+await p.getByTestId('guide-play-compact').click();
+spoken = await p.evaluate(() => window.__spoken);
+ok(spoken.length > 0 && spoken.every(s => s.lang === 'hi-IN' && s.voice === 'Lekha'), 'explicit Play uses the installed Hindi voice');
+await p.getByTestId('guide-play-compact').click();
 ok(spoken.every(s => s.text.length <= 180), 'long guide text is spoken in short parts');
 // mic permission denied → a clear message
 await p.evaluate(() => localStorage.setItem('mock-mic', '{"error":"not-allowed"}'));
@@ -45,6 +49,8 @@ const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await c2.addInitScript(() => { localStorage.setItem('gram-saathi-lang', 'hi'); localStorage.setItem('mock-voices', '[{"name":"Samantha","lang":"en-US","localService":true}]'); });
 await c2.addInitScript(mock);
 const q = await c2.newPage(); await q.goto(base + '/login?guest=1'); await q.waitForSelector('[data-testid=saathi-guide-compact]', { timeout: 20000 }); await q.waitForTimeout(800);
+await q.getByTestId('guide-play-compact').click();
+await q.locator('text=/हिंदी आवाज़ नहीं मिली/').waitFor({timeout:4000}).catch(()=>{});
 ok(await q.locator('text=/हिंदी आवाज़ नहीं मिली/').count() > 0, 'no Hindi voice on the device: the person is told how to add one');
 // browser without speech recognition: no mic button
 const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } });

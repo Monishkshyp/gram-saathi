@@ -44,12 +44,18 @@ export function speechChunks(text: string, max = 180): string[] {
 }
 
 let warnedNoVoice = false;
+let speaking = false, generation = 0;
+const speechListeners = new Set<() => void>();
+const setSpeaking = (value: boolean) => { speaking = value; speechListeners.forEach(fn => fn()); };
+export const speechSnapshot = () => speaking;
+export const subscribeSpeech = (fn: () => void) => { speechListeners.add(fn); return () => { speechListeners.delete(fn); }; };
 
 /** Speaks text in the language's voice. Returns false when the browser cannot speak at all. */
 export function say(text: string, lang: Lang = "hi"): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   const synth = window.speechSynthesis;
-  synth.cancel();
+  stopSpeaking();
+  const run = generation;
   const voice = voiceFor(lang);
   if (!voice && lang !== "en" && !warnedNoVoice && voices.length) {
     warnedNoVoice = true;
@@ -57,17 +63,25 @@ export function say(text: string, lang: Lang = "hi"): boolean {
       ? "इस डिवाइस में हिंदी आवाज़ नहीं मिली। आवाज़ किसी और भाषा में या बिना आवाज़ के हो सकती है। फ़ोन की सेटिंग में हिंदी आवाज़ जोड़ें।"
       : "No voice for this language is installed on this device, so speech may sound wrong or be silent.");
   }
-  for (const chunk of speechChunks(text)) {
+  const chunks = speechChunks(text);
+  if (!chunks.length) return false;
+  setSpeaking(true);
+  for (const [i, chunk] of chunks.entries()) {
     const u = new SpeechSynthesisUtterance(chunk);
     u.lang = VOICE_LOCALE[lang];
     if (voice) u.voice = voice;
     u.rate = 0.9;
-    synth.speak(u);
+    const finish = () => { if (run === generation) setSpeaking(false); };
+    if (i === chunks.length - 1) u.onend = finish;
+    u.onerror = () => { if (run === generation) stopSpeaking(); };
+    try { synth.speak(u); } catch { stopSpeaking(); return false; }
   }
   return true;
 }
 
 export function stopSpeaking() {
+  generation++;
+  setSpeaking(false);
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
