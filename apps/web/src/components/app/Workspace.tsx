@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LockKeyhole, ArrowRight, House, ShieldCheck, LogOut, Menu, MoreHorizontal, Route, Scale, Users, X } from "lucide-react";
+import { Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LockKeyhole, ArrowRight, House, ShieldCheck, LogOut, Menu, MoreHorizontal, Route, Scale, Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { AppLink, useGo, NavigationGuard, type Dest, type Tab } from "@/components/nav";
 import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
@@ -25,7 +25,7 @@ import { ValueModule } from "./modules/Value";
 import { ApproveModule } from "./modules/Approve";
 import type { ModuleId } from "@/lib/case/progress";
 import { LAND_STEPS, isLandStep, journeyDone, prerequisite, type LandStep } from "@/lib/case/journey";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import "./journey.css";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 
@@ -52,6 +52,14 @@ export function Workspace({ tab }: { tab: Tab }) {
   const [showAccount, setShowAccount] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const resize = () => { setPhone(query.matches); setMenuOpen(false); setMoreOpen(false); };
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
+  useEffect(() => { setMenuOpen(false); setMoreOpen(false); }, [tab, caseId]);
   if (!ready) return <div className="min-h-screen" />;
   if (!user) return <StartScreen hi={lang === "hi"} />;
 
@@ -65,11 +73,27 @@ export function Workspace({ tab }: { tab: Tab }) {
     if (dest.to !== "/app" || !dest.tab || dest.tab === "overview") return true;
     const need = prerequisite(c, dest.tab);
     if (!need) return true;
-    gateTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    gateTrigger.current = moreOpen ? document.getElementById("phone-more-trigger") : document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setMoreOpen(false);
+    setMenuOpen(false);
     setGate({ destination: dest.tab, need });
     return false;
   };
   const issues = detectIssues(c);
+  const settings = (
+          <div id="settings-bar" className="workspace-menu-controls flex flex-wrap items-center gap-2">
+            <select value={c.jurisdiction} onChange={(e) => update((d) => ({ ...d, jurisdiction: e.target.value as StateCode }))} className="h-9 max-w-full rounded-full border border-input bg-background px-3 text-sm" aria-label={t("state")}>
+              {Object.values(STATES).map((s) => (
+                <option key={s.code} value={s.code}>{lang === "hi" ? s.nameHi : s.name}{s.status === "needs-verification" ? " (beta)" : ""}</option>
+              ))}
+            </select>
+            <LanguageSelect />
+            <Link to="/check" data-testid="proof-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Scale className="h-3.5 w-3.5" /> {lang === "hi" ? "रिकॉर्ड जाँच" : "Record check"}</Link>
+            {(mode === "guest" || helper?.enabled) && <Link to="/helper" data-testid="families-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Users className="h-3.5 w-3.5" /> {lang === "hi" ? "सभी परिवार" : "All families"}</Link>}
+            {mode === "account" && <button onClick={() => { setMenuOpen(false); setShowAccount((v) => !v); }} aria-expanded={showAccount} data-testid="account-toggle" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-sm">{lang === "hi" ? "खाता और गोपनीयता" : "Account and privacy"}</button>}
+            <button onClick={() => { setMenuOpen(false); void signOut(); }} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><LogOut className="h-3.5 w-3.5" /> {t("logout")}</button>
+          </div>
+  );
 
   return (
     <NavigationGuard.Provider value={guard}>
@@ -91,9 +115,16 @@ export function Workspace({ tab }: { tab: Tab }) {
           <AppLink dest={{ to: "/" }} className="flex items-center gap-2 font-display text-lg font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi
           </AppLink>
-          <button onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="settings-bar" data-testid="menu-toggle" className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold">
-            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} {hi ? "मेनू" : "Menu"}
-          </button>
+          <Dialog open={menuOpen} onOpenChange={open => { setMenuOpen(open); if (open) setMoreOpen(false); }}>
+            <DialogTrigger asChild><button aria-haspopup="dialog" data-testid="menu-toggle" className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold">
+              <Menu className="h-4 w-4" aria-hidden="true" /> {hi ? "मेनू" : "Menu"}
+            </button></DialogTrigger>
+            {phone && <DialogContent aria-modal="true" className="translate-x-0 translate-y-0 workspace-phone-popup workspace-settings-popup" data-testid="menu-sheet">
+              <DialogTitle>{hi ? "सेटिंग और खाता" : "Settings and account"}</DialogTitle>
+              <DialogDescription>{hi ? "भाषा, राज्य और अपने खाते की सेटिंग चुनें।" : "Choose your language, state and account settings."}</DialogDescription>
+              {settings}
+            </DialogContent>}
+          </Dialog>
         </div>
         <div className="journey-settings mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <span className="text-sm text-muted-foreground">{user.name}
@@ -104,18 +135,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               </span>
             )}
           </span>
-          <div id="settings-bar" className={cn("w-full flex-wrap items-center gap-2 md:w-auto lg:flex", menuOpen ? "flex" : "hidden")}>
-            <select value={c.jurisdiction} onChange={(e) => update((d) => ({ ...d, jurisdiction: e.target.value as StateCode }))} className="h-9 max-w-full rounded-full border border-input bg-background px-3 text-sm" aria-label={t("state")}>
-              {Object.values(STATES).map((s) => (
-                <option key={s.code} value={s.code}>{lang === "hi" ? s.nameHi : s.name}{s.status === "needs-verification" ? " (beta)" : ""}</option>
-              ))}
-            </select>
-            <LanguageSelect />
-            <Link to="/check" data-testid="proof-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Scale className="h-3.5 w-3.5" /> {lang === "hi" ? "रिकॉर्ड जाँच" : "Record check"}</Link>
-            {(mode === "guest" || helper?.enabled) && <Link to="/helper" data-testid="families-link" className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><Users className="h-3.5 w-3.5" /> {lang === "hi" ? "सभी परिवार" : "All families"}</Link>}
-            {mode === "account" && <button onClick={() => setShowAccount((v) => !v)} aria-expanded={showAccount} data-testid="account-toggle" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-sm">{lang === "hi" ? "खाता और गोपनीयता" : "Account and privacy"}</button>}
-            <button onClick={() => void signOut()} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 text-sm"><LogOut className="h-3.5 w-3.5" /> {t("logout")}</button>
-          </div>
+          {!phone && settings}
         </div>
 
         {lang !== "en" && lang !== "hi" && (
@@ -153,7 +173,7 @@ export function Workspace({ tab }: { tab: Tab }) {
         <button className="journey-text-link min-h-11" onClick={() => setGate(null)}>{hi ? "इसी पेज पर रहें" : "Stay on this page"}</button><p className="text-center text-xs leading-relaxed text-muted-foreground">{hi ? "पूरे हो चुके कदम आप कभी भी फिर देख सकते हैं।" : "You can return to completed steps anytime."}</p>
       </DialogContent></Dialog>
 
-      <PhoneTabs tab={tab} hi={hi} t={t} done={done} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
+      <PhoneTabs tab={tab} hi={hi} moreOpen={moreOpen} setMoreOpen={setMoreOpen} gateOpen={!!gate} />
     </div>
     </NavigationGuard.Provider>
   );
@@ -174,48 +194,41 @@ function pageSpeech(tab: Tab, hi: boolean, done: Record<ModuleId, boolean>, prob
 
 const MAIN_TABS: ModuleId[] = ["scan", "family", "roadmap"];
 
-/** Phones: four big tabs at the bottom (home, record, family, next steps) and everything else under "More". */
-function PhoneTabs({ tab, hi, t, done, moreOpen, setMoreOpen }: { tab: Tab; hi: boolean; t: (k: any) => string; done: Record<ModuleId, boolean>; moreOpen: boolean; setMoreOpen: (v: boolean) => void }) {
-  const icons: Record<string, React.ComponentType<{ className?: string }>> = { scan: FileScan, family: Users, roadmap: Route };
-  const rest = MODULES.filter((m) => !MAIN_TABS.includes(m));
+/** Equal-sized phone tabs; additional tools open in a modal without moving the page. */
+function PhoneTabs({ tab, hi, moreOpen, setMoreOpen, gateOpen }: { tab: Tab; hi: boolean; moreOpen: boolean; setMoreOpen: (v: boolean) => void; gateOpen: boolean }) {
+  const icons = { scan: FileScan, family: Users, roadmap: Route };
+  const rest = MODULES.filter(m => !MAIN_TABS.includes(m));
   const inMore = rest.includes(tab as ModuleId);
-  const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[12px] font-semibold";
-  return (
-    <>
-      {moreOpen && (
-        <div className="fixed inset-x-0 bottom-[76px] z-50 mx-3 rounded-3xl border border-border bg-card p-3 shadow-soft lg:hidden" data-testid="more-sheet">
-          <ul className="grid grid-cols-2 gap-2">
-            {rest.map((m) => {
-              const S = STEP[m];
-              return (
-                <li key={m}>
-                  <AppLink dest={{ to: "/app", tab: m }} onClick={() => setMoreOpen(false)} className={cn("flex min-h-14 items-center gap-2 rounded-2xl border px-3 text-sm font-semibold", tab === m ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-                    {done[m] ? <Check className="h-4 w-4 shrink-0" /> : <S.Icon className="h-4 w-4 shrink-0" />} {label(STEP[m], hi)}
-                  </AppLink>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-      <nav aria-label={hi ? "मुख्य टैब" : "Main tabs"} data-testid="phone-tabs" className="fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t border-border bg-card/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden print:hidden">
-        <AppLink dest={{ to: "/app", tab: "overview" }} onClick={() => setMoreOpen(false)} className={cn(item, tab === "overview" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-          <HomeIcon className="h-5 w-5" /> {hi ? "होम" : "Home"}
-        </AppLink>
-        {MAIN_TABS.map((m) => {
-          const I = icons[m]!;
-          return (
-            <AppLink key={m} dest={{ to: "/app", tab: m }} onClick={() => setMoreOpen(false)} className={cn(item, tab === m ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-              <I className="h-5 w-5" /> {label(STEP[m], hi)}
-            </AppLink>
-          );
-        })}
-        <button onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} className={cn(item, inMore || moreOpen ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-          <MoreHorizontal className="h-5 w-5" /> {hi ? "और" : "More"}
-        </button>
-      </nav>
-    </>
-  );
+  const item = "phone-tab";
+  return <nav aria-label={hi ? "मुख्य टैब" : "Main tabs"} data-testid="phone-tabs" className="phone-tab-bar lg:hidden print:hidden">
+    <AppLink dest={{ to: "/app", tab: "overview" }} current={tab === "overview"} className={cn(item, tab === "overview" && "active")}>
+      <HomeIcon aria-hidden="true" /><span>{hi ? "होम" : "Home"}</span>
+    </AppLink>
+    {MAIN_TABS.map(m => {
+      const Icon = icons[m as keyof typeof icons];
+      return <AppLink key={m} dest={{ to: "/app", tab: m }} ariaLabel={label(STEP[m], hi)} current={tab === m} className={cn(item, tab === m && "active")}>
+        <Icon aria-hidden="true" /><span>{hi ? ({scan:"दस्तावेज़",family:"परिवार",roadmap:"दफ़्तर सूची"}[m as "scan"|"family"|"roadmap"]) : ({scan:"Documents",family:"Family",roadmap:"Checklist"}[m as "scan"|"family"|"roadmap"])}</span>
+      </AppLink>;
+    })}
+    <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+      <DialogTrigger asChild><button id="phone-more-trigger" aria-haspopup="dialog" className={cn(item, (inMore || moreOpen) && "active")}>
+        <MoreHorizontal aria-hidden="true" /><span>{hi ? "और" : "More"}</span>
+      </button></DialogTrigger>
+      <DialogContent aria-modal="true" className="translate-x-0 translate-y-0 workspace-phone-popup" data-testid="more-sheet" onCloseAutoFocus={event => { if (gateOpen) event.preventDefault(); }}>
+        <DialogTitle>{hi ? "और साधन" : "More tools"}</DialogTitle>
+        <DialogDescription>{hi ? "अपनी ज़मीन की समीक्षा करें या घर की योजना बनाएँ।" : "Continue your land review or explore home planning."}</DialogDescription>
+        {[["issues", "graph"], ["schemes", "money", "value", "approve"]].map((group, index) => <section key={index}>
+          <h3 className="mb-3 text-sm font-semibold">{index === 0 ? hi ? "मेरी ज़मीन समझें" : "Understand my land" : hi ? "मेरे घर की योजना" : "Plan my home"}</h3>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">{group.map(id => {
+            const m = id as ModuleId, S = STEP[m];
+            return <li key={m}><AppLink dest={{ to: "/app", tab: m }} onClick={() => setMoreOpen(false)} className={cn("phone-tool-link", tab === m && "active")}>
+              <S.Icon aria-hidden="true" /><span>{label(S, hi)}</span><ArrowRight aria-hidden="true" />
+            </AppLink></li>;
+          })}</ul>
+        </section>)}
+      </DialogContent>
+    </Dialog>
+  </nav>;
 }
 
 /** Before sign-in: two big, honest choices instead of a login wall. */
