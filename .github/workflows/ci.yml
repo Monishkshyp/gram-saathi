@@ -70,3 +70,5 @@ jobs:
           node scripts/e2e/full-journey.mjs
           # Phone tabs, modal menus, dismissal, focus and locked navigation. Guest-only; no AI calls.
           node scripts/e2e/mobile-navigation.mjs
+          # Browser chrome / keyboard can change the visible area without resizing the page.
+          node scripts/e2e/phone-viewport.mjs
