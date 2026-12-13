@@ -35,3 +35,7 @@
 
 .workspace-setting-label{display:inline-flex}.mobile-panel-body .workspace-menu-controls>label{display:flex;flex-direction:column;align-items:stretch;gap:6px}.workspace-setting-caption{font-size:12px;font-weight:650;color:var(--muted-foreground)}
 @media(max-width:1023px){.workspace-sahayak button[aria-label=Close]{min-width:44px;min-height:44px}}
+
+/* CSS must contain the desktop controls before React processes a breakpoint change. */
+.workspace-menu-controls,.workspace-setting-label{min-width:0;max-width:100%}
+@media(max-width:1023px){.journey-settings>.workspace-menu-controls{display:none}}

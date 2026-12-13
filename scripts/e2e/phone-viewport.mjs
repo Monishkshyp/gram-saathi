@@ -16,12 +16,13 @@ await ctx.addInitScript(()=>{
  Object.defineProperty(window,'visualViewport',{configurable:true,value:test});
 });
 const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-if(name==='webkit'&&/^http:\/\/(localhost|127\.0\.0\.1)/.test(base))await p.route('**/*',async route=>{
+const allowLoopback=async p=>{if(name==='webkit'&&/^http:\/\/(localhost|127\.0\.0\.1)/.test(base))await p.route('**/*',async route=>{
  if(!route.request().isNavigationRequest())return route.continue();
  const response=await route.fetch(),headers=response.headers();
  if(headers['content-security-policy'])headers['content-security-policy']=headers['content-security-policy'].replace(/upgrade-insecure-requests;?/g,'');
  await route.fulfill({response,headers});
-});
+});};
+await allowLoopback(p);
 const inside=async locator=>locator.evaluate(el=>{const b=el.getBoundingClientRect(),v=visualViewport;return b.x>=0&&b.right<=innerWidth+1&&b.top>=v.offsetTop-1&&b.bottom<=v.offsetTop+v.height+1;});
 const snap=async id=>{if(process.env.SHOT_DIR){fs.mkdirSync(process.env.SHOT_DIR,{recursive:true});await p.screenshot({path:`${process.env.SHOT_DIR}/${name}-${id}.png`});}};
 try{
@@ -67,5 +68,15 @@ try{
  await p.waitForFunction(()=>parseFloat(document.documentElement.style.getPropertyValue('--workspace-vheight'))===visualViewport.height);
  await snap('floating-dock');
  check(await p.getByTestId('phone-tabs').evaluate(el=>el.parentElement.parentElement===document.body),'dock is outside page stacking/transform containers');
+ const resized=await ctx.newPage();await resized.setViewportSize({width:1440,height:900});await allowLoopback(resized);
+ await resized.addInitScript(()=>{
+  const original=window.matchMedia.bind(window);
+  window.matchMedia=query=>{const m=original(query),add=m.addEventListener.bind(m);m.addEventListener=(type,fn)=>add(type,event=>setTimeout(()=>fn(event),1000));return m;};
+ });
+ await resized.goto(base+'/login?guest=1');await resized.getByTestId('land-journey').waitFor();
+ await resized.setViewportSize({width:320,height:900});
+ check(await resized.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop controls cannot overflow while breakpoint handling is delayed');
+ check(await inside(resized.getByTestId('phone-tabs')),'dock is visible before React processes the breakpoint');
+ await resized.close();
  check(errors.length===0,'no runtime errors');console.log(`ALL ${count} VISIBLE VIEWPORT CHECKS PASSED (${name})`);
 }finally{await browser.close();}

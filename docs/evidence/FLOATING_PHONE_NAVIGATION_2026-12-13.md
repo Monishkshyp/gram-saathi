@@ -12,7 +12,9 @@ Changes:
 Validation before release:
 - Production build, typecheck, 39 web unit tests and repository/whitespace checks.
 - `mobile-navigation.mjs`: 29 assertions each in Chromium and WebKit: modal behavior, focus, locks, labels, accessibility, reduced motion, Sahayak and responsive navigation.
-- `phone-viewport.mjs`: 44 assertions each in Chromium and WebKit. Actual viewport sizes 320x568, 390x844, 430x932 and 844x390, forward/reverse scrolling, and a test-only visible-viewport model for browser chrome and keyboard/panning (layout viewport deliberately unchanged). Tests cover resizing an open menu, reaching its last action and visible close/Done controls.
+- `phone-viewport.mjs`: 46 assertions each in Chromium and WebKit. Actual viewport sizes 320x568, 390x844, 430x932 and 844x390, forward/reverse scrolling, and a test-only visible-viewport model for browser chrome and keyboard/panning (layout viewport deliberately unchanged). Tests cover resizing an open menu, reaching its last action and visible close/Done controls.
 - Existing full upload-to-checklist, general browser and accessibility suites run separately and in CI.
 
 The simulated viewport model is test-only and is not a physical iPhone run. No API, database or WhatsApp changes. Screenshots and logs are kept locally in `.local/floating-navigation/`. Deployment and live smoke results are reported in the chat.
+
+CI caught a transient 320px overflow from the desktop state selector before React handled the breakpoint event. CSS now hides the inline desktop controls immediately at the mobile breakpoint and constrains their intrinsic width. The viewport regression deliberately delays that event to assert containment before React updates.
