@@ -15,7 +15,28 @@ await page.goto(base + '/login'); await page.waitForSelector('h1'); await scan('
 await page.getByRole('button', { name: /create an account/i }).click(); await scan('signup');
 await page.getByLabel(/your name/i).fill('A11y Person'); await page.getByLabel(/^email/i).fill('a11y@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
 const link = (await (await fetch(base + '/__links')).json()).find(l => l.email === 'a11y@example.test'); await page.goto(`${base}/api/auth/callback?token_hash=${link.hash}&type=signup`); await page.waitForSelector('[data-testid=auth-verified]'); await scan('email verified screen');
-await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('text=/^Overview$/'); await scan('workspace overview');
+await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('[data-testid=land-journey]'); await scan('workspace overview');
 await page.getByTestId('account-toggle').click(); await page.getByTestId('delete-account-open').click(); await page.waitForSelector('[data-testid=delete-account-form]'); await scan('account panel + delete confirmation'); await page.getByTestId('account-toggle').click();
+// Cover the gate, then seed synthetic case data through the normal API to inspect all unlocked modules.
+await page.getByRole('link', { name: /^family details/i }).first().click();
+await page.getByTestId('journey-gate').waitFor(); await scan('step prerequisite dialog');
+await page.keyboard.press('Escape'); await page.getByTestId('journey-gate').waitFor({ state: 'hidden' });
+await page.evaluate(async () => {
+  const token = decodeURIComponent((document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8));
+  const call = async (method, path, body) => { const r = await fetch(path, {method, headers: {'content-type':'application/json','x-csrf-token':token}, body: body ? JSON.stringify(body) : undefined}); if(!r.ok) throw Error('Synthetic setup failed: '+r.status); return r.json(); };
+  const id = (await call('GET','/api/cases')).cases[0].id;
+  for (const [k,value] of Object.entries({village:'Demo Nagar',tehsil:'Sample Tehsil',district:'Sample District',khewat:'K-014',khasra:'112//5/2'})) await call('PUT',`/api/cases/${id}/land/${k}`,{value,source:'self'});
+});
+await page.goto(base + '/app?tab=family');
+await page.getByLabel(/^your name$/i).fill('A11y Person');
+await page.getByRole('button', { name: /^add member$/i }).click();
+await page.getByLabel(/^name$/i).first().fill('Synthetic Relative');
+await page.waitForFunction(() => !document.querySelector('[data-testid=complete-review]')?.disabled);
+for (const tab of ['family', 'issues', 'graph']) {
+  if(tab !== 'family') await page.goto(`${base}/app?tab=${tab}`);
+  await page.getByTestId('complete-review').click();
+  await page.getByTestId('land-journey').waitFor();
+  await page.waitForTimeout(1300);
+}
 for (const tab of ['scan', 'family', 'issues', 'graph', 'roadmap', 'schemes', 'money', 'value', 'approve']) { await page.goto(`${base}/app?tab=${tab}`); await page.waitForTimeout(700); await scan(`app/${tab}`); }
 await browser.close(); process.exit(failed ? 1 : 0);

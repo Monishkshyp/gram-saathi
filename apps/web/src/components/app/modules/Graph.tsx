@@ -44,7 +44,7 @@ export function GraphModule() {
         <span className="block truncate font-display font-semibold">{n.name || "—"}</span>
         <span className={cn("block text-xs", n.owner ? "text-forest-foreground/75" : "text-muted-foreground")}>{n.relation}</span>
         <span className="mt-1.5 flex flex-wrap gap-1">
-          <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase", n.alive ? "bg-ok/20 text-primary" : "bg-foreground/10")}>{n.alive ? L("living", "जीवित") : L("deceased", "दिवंगत")}</span>
+          <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase", n.owner ? "bg-forest-foreground/15 text-forest-foreground" : n.alive ? "bg-ok/20 text-primary" : "bg-foreground/10")}>{n.alive ? L("living", "जीवित") : L("deceased", "दिवंगत")}</span>
           {n.away && <span className="rounded-full bg-warn/25 px-1.5 py-0.5 font-mono text-[9px] uppercase text-foreground">{L("away", "बाहर")}</span>}
         </span>
         {showShares && s && <span className="absolute -right-2 -top-2 rounded-full bg-leaf px-2 py-0.5 font-mono text-[11px] font-semibold text-leaf-foreground">+{fmt(s.fromDeceased)}</span>}

@@ -55,7 +55,7 @@ export function RoadmapModule() {
             <span className={cn("absolute -left-[37px] top-6 grid h-6 w-6 place-items-center rounded-full border-2 bg-card", s.done ? "border-ok text-ok" : "border-primary text-primary")}>
               {s.done ? <CheckCircle2 className="h-4 w-4" /> : <span className="font-mono text-[10px] font-bold">{i + 1}</span>}
             </span>
-            <Panel className={cn(s.done && "opacity-70")}>
+            <Panel className={cn(s.done && "border-primary/25")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

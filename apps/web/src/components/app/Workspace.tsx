@@ -1,16 +1,16 @@
-import { useState } from "react";
-import { AlertTriangle, Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LogOut, Menu, MoreHorizontal, Route, Scale, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Eye, Mic, Volume2, FileScan, FileText, Handshake, Home as HomeIcon, LayoutDashboard, LockKeyhole, ArrowRight, House, ShieldCheck, LogOut, Menu, MoreHorizontal, Route, Scale, Users, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { AppLink, useGo, type Tab } from "@/components/nav";
+import { AppLink, useGo, NavigationGuard, type Dest, type Tab } from "@/components/nav";
 import { listen, say, stopSpeaking, voiceSupported } from "@/lib/case/speech";
-import { detectIssues, issueHi } from "@/lib/case/issues";
-import { MODULES, completion, moduleDone } from "@/lib/case/progress";
+import { detectIssues } from "@/lib/case/issues";
+import { MODULES } from "@/lib/case/progress";
 import { STATES } from "@/lib/case/states";
 import { useCase } from "@/lib/case/store";
 import type { StateCode } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
-import { PageHead, Panel, SpeakButton } from "./ui";
-import { JourneyGrid, NextStepCard, PATHS, STEP, StepFooter } from "./journey";
+import { PageHead, SpeakButton } from "./ui";
+import { LandJourney, HomePlanning, STEP, StepFooter, label } from "./journey";
 import { CaseSwitcher } from "./CaseSwitcher";
 import { SaathiGuide } from "./SaathiGuide";
 import { AccountPanel } from "./AccountPanel";
@@ -24,6 +24,9 @@ import { MoneyModule } from "./modules/Money";
 import { ValueModule } from "./modules/Value";
 import { ApproveModule } from "./modules/Approve";
 import type { ModuleId } from "@/lib/case/progress";
+import { LAND_STEPS, isLandStep, journeyDone, prerequisite, type LandStep } from "@/lib/case/journey";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import "./journey.css";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 
 const SCREENS: Record<ModuleId, () => React.JSX.Element> = {
@@ -39,7 +42,13 @@ const SCREENS: Record<ModuleId, () => React.JSX.Element> = {
 };
 
 export function Workspace({ tab }: { tab: Tab }) {
-  const { ready, mode, user, c, update, t, lang, signOut, saveState, retrySave, helper } = useCase();
+  const { ready, mode, user, cases, caseId, c, update, t, lang, signOut, saveState, retrySave, helper } = useCase();
+  const go = useGo();
+  const gateTrigger = useRef<HTMLElement | null>(null);
+  const [path, setPath] = useState<"land" | "home">("land");
+  const [gate, setGate] = useState<{ destination: ModuleId; need: LandStep } | null>(null);
+  const blocked = prerequisite(c, tab);
+  useEffect(() => { setGate(blocked && tab !== "overview" ? { destination: tab, need: blocked } : null); }, [blocked, tab, caseId]);
   const [showAccount, setShowAccount] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -47,38 +56,36 @@ export function Workspace({ tab }: { tab: Tab }) {
   if (!user) return <StartScreen hi={lang === "hi"} />;
 
   const hi = lang === "hi";
-  const done = moduleDone(c);
-  const pct = completion(c);
+  const done = journeyDone(c);
+  const home = tab === "overview" ? path === "home" : !isLandStep(tab);
+  const caseName = cases.find(x => x.id === caseId)?.name ?? (mode === "guest" ? "Sample family" : "My case");
+  const openHome = () => { setPath("home"); void go({ to: "/app", tab: "overview" }); };
+  const guard = (dest: Dest) => {
+    if (dest.to !== "/app" || !dest.tab || dest.tab === "overview") return true;
+    const need = prerequisite(c, dest.tab);
+    if (!need) return true;
+    gateTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setGate({ destination: dest.tab, need });
+    return false;
+  };
   const issues = detectIssues(c);
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="hidden print:hidden border-sidebar-border bg-sidebar p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:border-r">
-        <AppLink dest={{ to: "/" }} className="flex items-center gap-2 px-2 font-display text-lg font-bold">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi
-        </AppLink>
-        <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label={hi ? "मुख्य मेनू" : "Main menu"}>
-          <AppLink dest={{ to: "/app", tab: "overview" }} className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold", tab === "overview" ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent")}>
-            <LayoutDashboard className="h-4 w-4" /> {hi ? "मेरा अगला कदम" : "My next step"}
-          </AppLink>
-          {PATHS.map((p) => (
-            <div key={p.id} className="flex shrink-0 gap-1 lg:mt-4 lg:flex-col">
-              <p className="hidden px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground lg:block">{hi ? p.hi : p.en}</p>
-              {p.steps.map((id) => {
-                const S = STEP[id];
-                return (
-                  <AppLink key={id} dest={{ to: "/app", tab: id }} className={cn("flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium", tab === id ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent")}>
-                    {done[id] ? <Check className="h-4 w-4 shrink-0 text-ok" aria-label={hi ? "पूरा" : "done"} /> : <S.Icon className="h-4 w-4 shrink-0 opacity-70" />}
-                    {t(id)}
-                  </AppLink>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
+    <NavigationGuard.Provider value={guard}>
+    <div className="journey-workspace min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <aside className="journey-sidebar hidden print:hidden lg:flex">
+        <AppLink dest={{ to: "/" }} className="journey-brand"><span>स</span><div>Gram Saathi<small>{hi ? "आपकी ज़मीन। आपका अगला कदम।" : "Your land. Your next step."}</small></div></AppLink>
+        <div className="journey-case"><p>{hi ? "आपका केस" : "CURRENT CASE"}</p><strong>{caseName}</strong><span>{STATES[c.jurisdiction].recordName} · {hi ? STATES[c.jurisdiction].nameHi : STATES[c.jurisdiction].name}</span></div>
+        <AppLink dest={{ to: "/app", tab: "overview" }} onClick={() => setPath("land")} className={cn("journey-overview-link", tab === "overview" && !home && "active")}><LayoutDashboard className="h-4 w-4" />{hi ? "केस का सारांश" : "Case overview"}</AppLink>
+        <nav className="journey-side-steps" aria-label={hi ? "ज़मीन की समीक्षा के कदम" : "Land review steps"}><h2>{hi ? "मेरी ज़मीन समझें" : "Understand my land"}</h2>{LAND_STEPS.map((id, i) => {
+          const locked = !!prerequisite(c, id), current = !done[id] && !locked;
+          return <AppLink key={id} dest={{ to: "/app", tab: id }} className={cn("journey-side-step", done[id] && "done", current && "current", tab === id && "active", locked && "locked")}><span className="side-node" aria-hidden="true">{done[id] ? <Check className="h-3 w-3" /> : i + 1}</span><span>{label(STEP[id], hi)}<small>{tab === id ? hi ? "आप इस पेज पर हैं" : "Current page" : done[id] ? hi ? "पूरा" : "Completed" : current ? hi ? "आगे बढ़ने के लिए तैयार" : "Ready to continue" : hi ? "पहले पिछला कदम पूरा करें" : "Complete earlier step"}</small></span>{locked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0" />}</AppLink>;
+        })}</nav>
+        <button className="journey-home-link" onClick={openHome}><House className="h-5 w-5" /><span>{hi ? "मेरे घर की योजना" : "Plan my home"}<small>{hi ? "आवास सहायता और बजट" : "Housing support & budget"}</small></span><ArrowRight className="ml-auto h-4 w-4" /></button>
+        <p className="journey-side-note"><ShieldCheck className="h-4 w-4 shrink-0" />{hi ? "आपकी जानकारी आपके केस में रहती है। क्या साझा करना है, आप तय करते हैं।" : "Your details stay in your case. You decide what to share."}</p>
       </aside>
 
-      <main className="p-4 pb-48 sm:pb-72 md:p-8 md:pb-72 lg:pb-48">
+      <main className="journey-main min-w-0 p-4 pb-48 md:p-8 md:pb-56">
         <div className="-mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden print:hidden" data-testid="phone-topbar">
           <AppLink dest={{ to: "/" }} className="flex items-center gap-2 font-display text-lg font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground">स</span> GramSaathi
@@ -87,7 +94,7 @@ export function Workspace({ tab }: { tab: Tab }) {
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} {hi ? "मेनू" : "Menu"}
           </button>
         </div>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card px-4 py-2 shadow-soft md:rounded-full">
+        <div className="journey-settings mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <span className="text-sm text-muted-foreground">{user.name}
             {mode === "account" && (
               <span className="ml-2 text-xs" role="status">
@@ -118,67 +125,43 @@ export function Workspace({ tab }: { tab: Tab }) {
 
         {showAccount && mode === "account" && <AccountPanel onClose={() => setShowAccount(false)} />}
         <CaseSwitcher />
+        <nav className="journey-goals" aria-label={hi ? "अपना उद्देश्य चुनें" : "Choose your goal"}>
+          <button onClick={() => { setPath("land"); void go({ to: "/app", tab: "overview" }); }} aria-pressed={!home}><FileText className="h-5 w-5 shrink-0" /><span>{hi ? "मेरी ज़मीन समझें" : "Understand my land"}<small>{hi ? "काग़ज़, परिवार और अगले कदम" : "Documents, family & next steps"}</small></span></button>
+          <button onClick={openHome} aria-pressed={home} className="home-goal"><House className="h-5 w-5 shrink-0" /><span>{hi ? "मेरे घर की योजना" : "Plan my home"}<small>{hi ? "आवास सहायता और बजट" : "Housing support & budget"}</small></span></button>
+        </nav>
+        <nav aria-label={hi ? "आप यहाँ हैं" : "You are here"} className="journey-breadcrumb"><AppLink dest={{ to: "/app", tab: "overview" }}>{hi ? "केस का सारांश" : "Case overview"}</AppLink><span>/</span><span>{home ? hi ? "मेरे घर की योजना" : "Plan my home" : hi ? "मेरी ज़मीन समझें" : "Understand my land"}</span>{tab !== "overview" && <><span>/</span><span>{label(STEP[tab], hi)}</span></>}</nav>
         <PageHead
-          kicker={`${STATES[c.jurisdiction].recordName} · ${t("progress")} ${pct}%`}
-          title={tab === "overview" ? t("dashboard") : t(tab)}
-          right={<div className="flex flex-wrap items-center gap-2">
-            <SpeakButton text={pageSpeech(tab, hi, done, issues.length)} className="h-11 px-4 text-sm" />
-            {mode === "guest" && <span className="rounded-full border border-dashed border-border px-4 py-2 text-xs text-muted-foreground">Sample data · not saved</span>}
-          </div>}
+          kicker={tab !== "overview" && isLandStep(tab) ? hi ? `कदम ${LAND_STEPS.indexOf(tab) + 1} / 5 · ${done[tab] ? "पूरा" : "मौजूदा कदम"}` : `STEP ${LAND_STEPS.indexOf(tab) + 1} OF 5 · ${done[tab] ? "COMPLETED · AVAILABLE TO REVIEW" : "CURRENT STEP"}` : ""}
+          title={tab === "overview" ? home ? hi ? "आपके घर की स्पष्ट योजना।" : "A clearer plan for your home." : hi ? "आपकी ज़मीन, एक-एक स्पष्ट कदम।" : "Your land, one clear step at a time." : label(STEP[tab], hi)}
+          right={<div className="flex flex-wrap items-center gap-2"><SpeakButton text={pageSpeech(tab, hi, done, issues.length)} className="h-11 px-4 text-sm" />{mode === "guest" && <span className="rounded-full border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">{hi ? "नमूना जानकारी · सहेजी नहीं जाती" : "Sample data · not saved"}</span>}</div>}
         />
+        {tab === "overview" ? <>
+          <p className="journey-intro">{home ? hi ? "आवास सहायता, खर्च और पारिवारिक फैसले समझें। ये साधन ज़मीन की समीक्षा से अलग हैं। आप कहीं से भी शुरू कर सकते हैं।" : "Explore support, costs and family decisions. These tools are separate from your land review, and you can start anywhere." : hi ? "जहाँ छोड़ा था, वहीं से आगे बढ़ें। हर कदम पूरा करने पर अगला कदम खुलेगा।" : "Pick up where you left off. Complete each step to unlock the next."}</p>
+          {home ? <HomePlanning hi={hi} /> : <LandJourney key={caseId ?? "guest"} done={done} hi={hi} onHome={openHome} />}
+        </> : blocked ? <section className="journey-locked-page" data-testid="locked-step"><LockKeyhole className="h-6 w-6" /><h2>{hi ? `पहले ${STEP[blocked].hi} पूरा करें` : `Complete ${STEP[blocked].en} first`}</h2><p>{hi ? "हर कदम की जानकारी अगले कदम के लिए ज़रूरी है।" : "Each completed step gives us the information needed for the next one."}</p><AppLink dest={{ to: "/app", tab: blocked }} className="journey-primary">{hi ? STEP[blocked].hi : `Go to ${STEP[blocked].en}`} <ArrowRight className="h-4 w-4" /></AppLink></section> : (() => { const Screen = SCREENS[tab]; return <><Screen /><StepFooter tab={tab} hi={hi} done={done} /></>; })()}
+        <div className="journey-guide-slot"><SaathiGuide tab={blocked ? "overview" : tab} /></div>
+        <footer className="journey-page-footer"><span>{hi ? "तैयारी में मदद करने के लिए मार्गदर्शन। आधिकारिक फ़ैसला संबंधित अधिकारी का रहता है।" : "Guidance to help you prepare. Official decisions rest with the relevant authority."}</span><Link to="/check" data-testid="proof-card" className="journey-text-link inline-flex items-center gap-2"><Scale className="h-4 w-4" />{hi ? "रिकॉर्ड का हिसाब जाँचें" : "Check the record adds up"}</Link></footer>
 
-        <div className="mb-6 h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
-        </div>
-
-        {tab === "overview" ? (
-          <>
-            <NextStepCard done={done} hi={hi} />
-            {issues.length > 0 && (
-              <div className="mb-8">
-                <Panel title={`${t("issues")} (${issues.length})`} icon={<AlertTriangle className="h-4 w-4" />} action={<AppLink dest={{ to: "/app", tab: "issues" }} className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-semibold hover:border-primary">{hi ? "सब देखें" : "See all"}</AppLink>}>
-                  <ul className="space-y-3">
-                    {issues.slice(0, 3).map((i) => (
-                      <li key={i.id} className="rounded-2xl border border-border bg-background p-4">
-                        <p className="font-semibold">{hi ? issueHi(i.id)?.title ?? i.title : i.title}</p>
-                        <p className="mt-1 text-sm text-primary">→ {hi ? issueHi(i.id)?.action ?? i.action : i.action}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </Panel>
-              </div>
-            )}
-            <Link to="/check" data-testid="proof-card" className="mb-8 flex items-center gap-4 rounded-[1.5rem] border border-border bg-card p-5 hover:border-primary">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary"><Scale className="h-6 w-6" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-xl font-bold">{hi ? "रिकॉर्ड का हिसाब जाँचें" : "Check the record adds up"}</span>
-                <span className="block text-sm text-muted-foreground">{hi ? "नामांतरण में हर वारिस को सही हिस्सा मिला या नहीं — क़ानून के नियम से, हिसाब के साथ।" : "Did every heir get the right share in the mutation? Checked against the law, with the working shown."}</span>
-              </span>
-            </Link>
-            <JourneyGrid done={done} hi={hi} />
-          </>
-        ) : (
-          (() => {
-            const Screen = SCREENS[tab];
-            return (
-              <>
-                <Screen />
-                <StepFooter tab={tab} hi={hi} />
-              </>
-            );
-          })()
-        )}
       </main>
-      <SaathiGuide tab={tab} />
+      <Dialog open={!!gate} onOpenChange={open => { if (!open) setGate(null); }}><DialogContent onCloseAutoFocus={event => { if (gateTrigger.current?.isConnected) { event.preventDefault(); gateTrigger.current.focus(); } }} className="journey-gate max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-7" data-testid="journey-gate">
+        <span className="journey-gate-icon"><LockKeyhole className="h-6 w-6" /></span><p className="journey-eyebrow">{hi ? "एक-एक कदम" : "One step at a time"}</p>
+        <DialogTitle className="text-2xl leading-tight">{gate && (hi ? `पहले ${STEP[gate.need].hi} पूरा करें` : `Complete ${STEP[gate.need].en} first`)}</DialogTitle>
+        <DialogDescription className="leading-relaxed">{gate && (hi ? `${STEP[gate.destination].hi} खोलने के लिए पहले ${STEP[gate.need].hi} पूरा करें। हर कदम की जानकारी अगले कदम के लिए ज़रूरी है।` : `To open ${STEP[gate.destination].en}, finish ${STEP[gate.need].en} first. Each completed step gives us the information needed for the next one.`)}</DialogDescription>
+        {gate && <div className="journey-gate-path"><p><span className="h-2 w-2 rounded-full bg-primary" /><strong>{label(STEP[gate.need], hi)}</strong><small>{hi ? "अगला कदम" : "Complete next"}</small></p><p><LockKeyhole className="h-3 w-3" /><span>{label(STEP[gate.destination], hi)}</span><small>{hi ? "इसके बाद खुलेगा" : "Unlocks after"}</small></p></div>}
+        <button className="journey-primary w-full" onClick={() => { if (!gate) return; const need = gate.need; setGate(null); void go({ to: "/app", tab: need }); }}>{gate && (hi ? `${STEP[gate.need].hi} पर जाएँ` : `Go to ${STEP[gate.need].en}`)} <ArrowRight className="h-4 w-4" /></button>
+        <button className="journey-text-link min-h-11" onClick={() => setGate(null)}>{hi ? "इसी पेज पर रहें" : "Stay on this page"}</button><p className="text-center text-xs leading-relaxed text-muted-foreground">{hi ? "पूरे हो चुके कदम आप कभी भी फिर देख सकते हैं।" : "You can return to completed steps anytime."}</p>
+      </DialogContent></Dialog>
+
       <PhoneTabs tab={tab} hi={hi} t={t} done={done} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
     </div>
+    </NavigationGuard.Provider>
   );
 }
 
 /** Words read out by the speaker button at the top of each screen. */
 function pageSpeech(tab: Tab, hi: boolean, done: Record<ModuleId, boolean>, problems: number): string {
   if (tab === "overview") {
-    const n = MODULES.find((m) => !done[m]);
+    const n = LAND_STEPS.find((m) => !done[m]);
     const p = problems ? (hi ? `आपके केस में ${problems} रुकावटें हैं। ` : `Your case has ${problems} problems to sort out. `) : "";
     if (!n) return p + (hi ? "सब कदम पूरे हैं। अब केस पैकेट प्रिंट या शेयर करें।" : "All steps are done. Print or share the case packet.");
     const s = STEP[n];
@@ -206,7 +189,7 @@ function PhoneTabs({ tab, hi, t, done, moreOpen, setMoreOpen }: { tab: Tab; hi: 
               return (
                 <li key={m}>
                   <AppLink dest={{ to: "/app", tab: m }} onClick={() => setMoreOpen(false)} className={cn("flex min-h-14 items-center gap-2 rounded-2xl border px-3 text-sm font-semibold", tab === m ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-                    {done[m] ? <Check className="h-4 w-4 shrink-0" /> : <S.Icon className="h-4 w-4 shrink-0" />} {t(m)}
+                    {done[m] ? <Check className="h-4 w-4 shrink-0" /> : <S.Icon className="h-4 w-4 shrink-0" />} {label(STEP[m], hi)}
                   </AppLink>
                 </li>
               );
@@ -222,7 +205,7 @@ function PhoneTabs({ tab, hi, t, done, moreOpen, setMoreOpen }: { tab: Tab; hi: 
           const I = icons[m]!;
           return (
             <AppLink key={m} dest={{ to: "/app", tab: m }} onClick={() => setMoreOpen(false)} className={cn(item, tab === m ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-              <I className="h-5 w-5" /> {t(m)}
+              <I className="h-5 w-5" /> {label(STEP[m], hi)}
             </AppLink>
           );
         })}

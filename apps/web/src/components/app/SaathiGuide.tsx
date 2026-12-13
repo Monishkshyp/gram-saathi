@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useGo } from "@/components/nav";
 import { ArrowRight, ChevronDown, ChevronUp, Mic, MicOff, Volume2, Square, X } from "lucide-react";
 import type { Tab } from "@/components/nav";
 import { askSaathi } from "./ui";
 import { STEP } from "./journey";
 import { detectIssues, issueHi } from "@/lib/case/issues";
-import { MODULES, moduleDone, type ModuleId } from "@/lib/case/progress";
+import { MODULES, type ModuleId } from "@/lib/case/progress";
+import { journeyDone } from "@/lib/case/journey";
 import { buildRoadmap } from "@/lib/case/roadmap";
 import { listen, say, stopSpeaking, voiceSupported, subscribeSpeech, speechSnapshot } from "@/lib/case/speech";
 import { useCase } from "@/lib/case/store";
@@ -44,7 +45,7 @@ const WORDS: [RegExp, Tab | "next" | "back" | "repeat" | "stop" | "add" | "photo
 export function SaathiGuide({ tab }: { tab: Tab }) {
   const { c, lang, mode } = useCase();
   const hi = lang !== "en";
-  const navigate = useNavigate();
+  const navigate = useGo();
   const [gm, setGm] = useState<GuideMode>(() => readGuideMode());
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
@@ -53,8 +54,8 @@ export function SaathiGuide({ tab }: { tab: Tab }) {
   useEffect(() => setOpen(false), [tab]);
   const stopRef = useRef<(() => void) | null>(null);
   const L = (en: string, h: string) => (hi ? h : en);
-  const go = useCallback((t: Tab) => { void navigate({ to: "/app", search: { tab: t } as never }); }, [navigate]);
-  const done = moduleDone(c);
+  const go = (t: Tab) => { void navigate({ to: "/app", tab: t }); };
+  const done = journeyDone(c);
   const nextOf = (t: Tab): ModuleId | null => { const i = t === "overview" ? -1 : MODULES.indexOf(t); return MODULES[i + 1] ?? null; };
   const firstOpen = MODULES.find((m) => !done[m]) ?? null;
 

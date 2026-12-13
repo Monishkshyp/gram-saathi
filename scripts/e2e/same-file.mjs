@@ -20,8 +20,8 @@ async function newUser(email) {
   await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
   await page.getByRole('button', { name: /go to sign in/i }).click();
   await page.getByLabel(/^email/i).fill(email); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /^sign in/i }).click();
-  await page.waitForSelector('text=/^Overview$/');
-  await page.getByRole('link', { name: /^scan/i }).first().click();
+  await page.waitForSelector('[data-testid=land-journey]');
+  await page.getByRole('link', { name: /^land documents/i }).first().click();
   await page.getByRole('button', { name: /i agree/i }).click(); await page.waitForFunction(() => !document.body.innerText.includes('Before you use the AI'));
   const api = (m, u) => page.evaluate(async ([m, u]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); const r = await fetch(u, { method: m, headers: { 'x-csrf-token': decodeURIComponent(t) } }); return { status: r.status, data: await r.json().catch(() => null) }; }, [m, u]);
   return { ctx, page, api };

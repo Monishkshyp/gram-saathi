@@ -1,112 +1,65 @@
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, FileScan, Network, Route, Scale, TriangleAlert, Users, Wallet, Landmark } from "lucide-react";
-import type { ComponentType } from "react";
-import { AppLink } from "@/components/nav";
-import { MODULES, type ModuleId } from "@/lib/case/progress";
+import { useState, type ComponentType } from "react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, FileScan, Network, Route, Scale, TriangleAlert, Users, Wallet, Landmark, LockKeyhole, House, Plus, Minus } from "lucide-react";
+import { AppLink, useGo } from "@/components/nav";
+import type { ModuleId } from "@/lib/case/progress";
+import { LAND_STEPS, canComplete, completeReview, isLandStep } from "@/lib/case/journey";
+import { useCase } from "@/lib/case/store";
 import { cn } from "@/lib/utils";
-
-/** The nine screens grouped into the two things a family actually wants to do, each phrased as the question they are asking. */
 export const PATHS = [
-  { id: "clarity", en: "1 · Understand my land", hi: "1 · मेरी ज़मीन समझें", steps: ["scan", "family", "issues", "graph", "roadmap"] as ModuleId[] },
-  { id: "home", en: "2 · Plan my home", hi: "2 · मेरा घर बनाएँ", steps: ["schemes", "money", "value", "approve"] as ModuleId[] },
+ { id: "clarity", en: "Understand my land", hi: "मेरी ज़मीन समझें", steps: [...LAND_STEPS] as ModuleId[] },
+ { id: "home", en: "Plan my home", hi: "मेरे घर की योजना", steps: ["schemes", "money", "value", "approve"] as ModuleId[] },
 ] as const;
-
 export const STEP: Record<ModuleId, { Icon: ComponentType<{ className?: string }>; en: string; hi: string; hintEn: string; hintHi: string; cta: { en: string; hi: string } }> = {
-  scan: { Icon: FileScan, en: "Read my land record", hi: "ज़मीन का रिकॉर्ड पढ़ें", hintEn: "Take a photo or upload the PDF. You check every field.", hintHi: "फ़ोटो या PDF डालें। हर जानकारी आप जाँचते हैं।", cta: { en: "Add my record", hi: "रिकॉर्ड जोड़ें" } },
-  family: { Icon: Users, en: "Who is in the family?", hi: "परिवार में कौन है?", hintEn: "Add the owner and the heirs, alive or away.", hintHi: "मालिक और वारिस जोड़ें, जीवित या बाहर।", cta: { en: "Add family", hi: "परिवार जोड़ें" } },
-  issues: { Icon: TriangleAlert, en: "What is blocking us?", hi: "क्या रुकावट है?", hintEn: "Problems found in the record, with what to do.", hintHi: "रिकॉर्ड की दिक़्क़तें और उनका हल।", cta: { en: "See the problems", hi: "रुकावटें देखें" } },
-  graph: { Icon: Network, en: "Who should inherit?", hi: "वारिस कौन होगा?", hintEn: "A simple family tree with each share.", hintHi: "परिवार का पेड़ और हर किसी का हिस्सा।", cta: { en: "See family tree", hi: "पेड़ देखें" } },
-  roadmap: { Icon: Route, en: "Where do I go, what do I carry?", hi: "कहाँ जाना है, क्या ले जाना है?", hintEn: "Office to visit and papers to take. Read aloud in Hindi.", hintHi: "कौन-सा दफ़्तर और कौन-से काग़ज़। हिंदी में सुनें।", cta: { en: "Open my checklist", hi: "सूची खोलें" } },
-  schemes: { Icon: Landmark, en: "Can I get a housing scheme?", hi: "क्या आवास योजना मिल सकती है?", hintEn: "A first check against PMAY-G rules.", hintHi: "PMAY-G नियमों से पहली जाँच।", cta: { en: "Check house schemes", hi: "आवास योजना जाँचें" } },
-  money: { Icon: Wallet, en: "How much will it cost?", hi: "कितना खर्च आएगा?", hintEn: "Spend vs instalments, and the gap to cover.", hintHi: "खर्च बनाम किस्तें, और कमी कितनी।", cta: { en: "Plan the money", hi: "पैसे का हिसाब" } },
-  value: { Icon: Scale, en: "What is the land worth?", hi: "ज़मीन की क़ीमत कितनी है?", hintEn: "Circle-rate reference, kept apart from market price.", hintHi: "सर्कल रेट का संदर्भ, बाज़ार भाव से अलग।", cta: { en: "See the value", hi: "क़ीमत देखें" } },
-  approve: { Icon: BadgeCheck, en: "Get family OK and print", hi: "परिवार की मंज़ूरी और प्रिंट", hintEn: "Everyone agrees, then print or share the case packet.", hintHi: "सब सहमत हों, फिर पैकेट प्रिंट या शेयर करें।", cta: { en: "Finish and print", hi: "पूरा करें और प्रिंट" } },
+  scan: { Icon: FileScan, en: "Land documents", hi: "ज़मीन के दस्तावेज़", hintEn: "Take a photo or upload the PDF. You check every field.", hintHi: "फ़ोटो या PDF डालें। हर जानकारी आप जाँचते हैं।", cta: { en: "Add my record", hi: "रिकॉर्ड जोड़ें" } },
+  family: { Icon: Users, en: "Family details", hi: "परिवार की जानकारी", hintEn: "Add the recorded owner and family relationships, including relatives who have passed away.", hintHi: "मालिक और वारिस जोड़ें, जीवित या बाहर।", cta: { en: "Add family", hi: "परिवार जोड़ें" } },
+  issues: { Icon: TriangleAlert, en: "Record issues", hi: "रिकॉर्ड की समस्याएँ", hintEn: "Problems found in the record, with what to do.", hintHi: "रिकॉर्ड की दिक़्क़तें और उनका हल।", cta: { en: "See the problems", hi: "रुकावटें देखें" } },
+  graph: { Icon: Network, en: "Family tree & shares", hi: "परिवार वृक्ष और हिस्से", hintEn: "A simple family tree with each share.", hintHi: "परिवार का पेड़ और हर किसी का हिस्सा।", cta: { en: "See family tree", hi: "पेड़ देखें" } },
+  roadmap: { Icon: Route, en: "Office visit checklist", hi: "दफ़्तर जाने की सूची", hintEn: "Office to visit and papers to take. Read aloud in Hindi.", hintHi: "कौन-सा दफ़्तर और कौन-से काग़ज़। हिंदी में सुनें।", cta: { en: "Open my checklist", hi: "सूची खोलें" } },
+  schemes: { Icon: Landmark, en: "Housing support", hi: "आवास सहायता", hintEn: "A first check against PMAY-G rules.", hintHi: "PMAY-G नियमों से पहली जाँच।", cta: { en: "Check house schemes", hi: "आवास योजना जाँचें" } },
+  money: { Icon: Wallet, en: "Home budget", hi: "घर का बजट", hintEn: "Spend vs instalments, and the gap to cover.", hintHi: "खर्च बनाम किस्तें, और कमी कितनी।", cta: { en: "Plan the money", hi: "पैसे का हिसाब" } },
+  value: { Icon: Scale, en: "Land value reference", hi: "ज़मीन की क़ीमत का संदर्भ", hintEn: "Circle-rate reference, kept apart from market price.", hintHi: "सर्कल रेट का संदर्भ, बाज़ार भाव से अलग।", cta: { en: "See the value", hi: "क़ीमत देखें" } },
+  approve: { Icon: BadgeCheck, en: "Family agreement & download", hi: "परिवार की सहमति और डाउनलोड", hintEn: "Everyone agrees, then print or share the case packet.", hintHi: "सब सहमत हों, फिर पैकेट प्रिंट या शेयर करें।", cta: { en: "Finish and print", hi: "पूरा करें और प्रिंट" } },
 };
 
-export const label = (s: { en: string; hi: string }, hi: boolean) => (hi ? s.hi : s.en);
+export const label = (s: { en: string; hi: string }, hi: boolean) => hi ? s.hi : s.en;
+export const nextStep = (done: Record<ModuleId, boolean>): ModuleId | null => LAND_STEPS.find(m => !done[m]) ?? null;
 
-/** First screen the family has not finished, in the order of the journey. */
-export function nextStep(done: Record<ModuleId, boolean>): ModuleId | null {
-  return MODULES.find((m) => !done[m]) ?? null;
-}
-
-/** Big "do this next" card at the top of the dashboard. */
-export function NextStepCard({ done, hi }: { done: Record<ModuleId, boolean>; hi: boolean }) {
-  const n = nextStep(done);
-  const finished = MODULES.filter((m) => done[m]).length;
-  if (!n)
-    return (
-      <div className="mb-6 rounded-[1.75rem] bg-primary p-6 text-primary-foreground md:p-8" data-testid="next-step">
-        <p className="font-display text-2xl font-bold md:text-3xl">{hi ? "सब कदम पूरे हुए" : "All steps done"}</p>
-        <p className="mt-2 opacity-80">{hi ? "अब केस पैकेट प्रिंट या शेयर करें। फ़ैसला अधिकारी और परिवार का रहता है।" : "Print or share the case packet. Decisions stay with the authorities and the family."}</p>
-        <AppLink dest={{ to: "/app", tab: "approve" }} className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-[#d5ee8e] px-6 font-semibold text-[#1a3e2d]">{hi ? "पैकेट खोलें" : "Open the packet"} <ArrowRight className="h-4 w-4" /></AppLink>
-      </div>
-    );
-  const s = STEP[n];
-  return (
-    <div className="mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#153c2d] to-[#245b40] p-6 text-[#fbf8ee] md:p-8" data-testid="next-step">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#d5ee8e]">{hi ? `अगला कदम · ${finished}/${MODULES.length} पूरे` : `Your next step · ${finished} of ${MODULES.length} done`}</p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-5">
-        <div className="flex items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#d5ee8e] text-[#1a3e2d]"><s.Icon className="h-7 w-7" /></span>
-          <div>
-            <p className="font-display text-2xl font-bold leading-tight md:text-3xl">{label(s, hi)}</p>
-            <p className="mt-1 max-w-md text-sm opacity-80">{hi ? s.hintHi : s.hintEn}</p>
-          </div>
-        </div>
-        <AppLink dest={{ to: "/app", tab: n }} guide="next" className="inline-flex h-13 min-h-12 items-center gap-2 rounded-full bg-[#d5ee8e] px-7 text-base font-semibold text-[#1a3e2d] transition-transform hover:-translate-y-0.5">
-          {label(s.cta, hi)} <ArrowRight className="h-4 w-4" />
-        </AppLink>
-      </div>
-    </div>
-  );
-}
-
-/** The whole journey as two labelled paths of numbered cards. */
-export function JourneyGrid({ done, hi }: { done: Record<ModuleId, boolean>; hi: boolean }) {
+export function LandJourney({ done, hi, onHome }: { done: Record<ModuleId, boolean>; hi: boolean; onHome: () => void }) {
+  const [expanded, setExpanded] = useState<ModuleId | null>(null);
   const next = nextStep(done);
-  return (
-    <div className="space-y-8">
-      {PATHS.map((p) => (
-        <section key={p.id} aria-label={hi ? p.hi : p.en}>
-          <h2 className="mb-3 font-display text-xl font-bold">{hi ? p.hi : p.en}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {p.steps.map((m) => {
-              const s = STEP[m];
-              return (
-                <li key={m}>
-                  <AppLink dest={{ to: "/app", tab: m }} className={cn("group flex h-full items-start gap-4 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-soft", next === m ? "border-primary ring-2 ring-primary/20" : "border-border")}>
-                    <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", done[m] ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground")}>
-                      {done[m] ? <Check className="h-5 w-5" /> : <s.Icon className="h-5 w-5" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold leading-snug">{label(s, hi)}</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">{hi ? s.hintHi : s.hintEn}</span>
-                      {next === m && <span className="mt-2 inline-block rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">{hi ? "अगला" : "Next"}</span>}
-                    </span>
-                  </AppLink>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
+  const count = LAND_STEPS.filter(m => done[m]).length;
+  return <section className="land-journey" data-testid="land-journey">
+    <div className="journey-progress"><strong>{hi ? `${count} / 5 कदम पूरे` : `${count} of 5 steps complete`}</strong><div className="journey-pips" role="img" aria-label={hi ? `${count} / 5 पूरे` : `${count} of 5 complete`}>{LAND_STEPS.map(m => <span key={m} className={done[m] ? "filled" : ""} />)}</div></div>
+    <ol className="land-timeline">{LAND_STEPS.map((m, i) => {
+      const s = STEP[m], complete = done[m], current = next === m, locked = !complete && !current;
+      const heading = <><span className="milestone-meta">{hi ? `कदम ${i + 1}` : `Step ${i + 1}`}<span className={cn(complete && "completed-label", current && "current-label")}>{complete ? hi ? "पूरा" : "Completed" : current ? hi ? "आपका अगला कदम" : "Your next step" : hi ? "अभी बंद" : "Locked"}</span></span><span className="milestone-title">{label(s, hi)}</span></>;
+      return <li key={m} className={cn("milestone", complete ? "done" : current ? "current" : "locked")} data-step={m}>
+        <span className="milestone-node" aria-hidden="true">{complete ? <Check /> : locked ? <LockKeyhole /> : i + 1}</span>
+        <div className="milestone-content">{complete ? <button className="milestone-row" onClick={() => setExpanded(expanded === m ? null : m)} aria-expanded={expanded === m} aria-controls={`journey-detail-${m}`}><span>{heading}</span>{expanded === m ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</button> : <AppLink dest={{ to: "/app", tab: m }} className="milestone-row"><span>{heading}</span>{locked && <LockKeyhole className="h-4 w-4" />}</AppLink>}
+          {current && <><p className="milestone-description">{hi ? s.hintHi : s.hintEn}</p><AppLink dest={{ to: "/app", tab: m }} guide="next" className="journey-primary">{label(s.cta, hi)} <ArrowRight className="h-4 w-4" /></AppLink><p className="unlock-hint"><LockKeyhole className="h-3 w-3" />{i < 4 ? hi ? `इसके बाद खुलेगा: ${STEP[LAND_STEPS[i + 1]!].hi}` : `Unlocks ${STEP[LAND_STEPS[i + 1]!].en}` : hi ? "ज़मीन की समीक्षा का आख़िरी कदम" : "Finishes your land review"}</p></>}
+          {complete && <div id={`journey-detail-${m}`} className="completed-details" hidden={expanded !== m}><p>{hi ? "इस कदम की जानकारी जाँच ली गई है। आप इसे फिर देख या बदल सकते हैं।" : "You have checked this step. You can review it and update the details."}</p><AppLink dest={{ to: "/app", tab: m }} className="journey-text-link">{hi ? "फिर देखें" : "Review this step"} →</AppLink></div>}
+        </div>
+      </li>;
+    })}</ol>
+    <div className="home-invitation"><span><House className="h-5 w-5" /></span><div><strong>{hi ? "घर बनाने की सोच रहे हैं?" : "Thinking about a home?"}</strong><p>{hi ? "आवास सहायता और बजट के लिए अलग जगह है।" : "Housing support and budgets have their own space."}</p></div><button onClick={onHome} className="journey-text-link">{hi ? "घर की योजना देखें" : "Explore home planning"} →</button></div>
+  </section>;
 }
 
-/** Back / Next bar at the bottom of every screen so nobody has to hunt for the sidebar. */
-export function StepFooter({ tab, hi }: { tab: ModuleId; hi: boolean }) {
-  const i = MODULES.indexOf(tab);
-  const prev = i > 0 ? MODULES[i - 1] : null;
-  const next = i < MODULES.length - 1 ? MODULES[i + 1] : null;
-  return (
-    <nav aria-label={hi ? "कदम" : "Steps"} className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden" data-testid="step-footer">
-      {prev ? (
-        <AppLink dest={{ to: "/app", tab: prev }} className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold hover:border-primary"><ArrowLeft className="h-4 w-4" /> {label(STEP[prev], hi)}</AppLink>
-      ) : <AppLink dest={{ to: "/app", tab: "overview" }} className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold hover:border-primary"><ArrowLeft className="h-4 w-4" /> {hi ? "डैशबोर्ड" : "Dashboard"}</AppLink>}
-      {next ? (
-        <AppLink dest={{ to: "/app", tab: next }} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">{hi ? "अगला: " : "Next: "}{label(STEP[next], hi)} <ArrowRight className="h-4 w-4" /></AppLink>
-      ) : <AppLink dest={{ to: "/app", tab: "overview" }} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">{hi ? "डैशबोर्ड पर लौटें" : "Back to dashboard"}</AppLink>}
-    </nav>
-  );
+export function HomePlanning({ hi }: { hi: boolean }) {
+  return <section data-testid="home-planning"><div className="home-start"><p className="journey-eyebrow">{hi ? "यहाँ से शुरू कर सकते हैं" : "A place to start"}</p><h2>{hi ? "क्या आपके परिवार को आवास सहायता मिल सकती है?" : "Could your household get housing support?"}</h2><p>{hi ? "आवास योजनाओं की शुरुआती जाँच के लिए कुछ सवालों के जवाब दें।" : "Answer a few questions for an initial housing scheme check."}</p><AppLink dest={{ to: "/app", tab: "schemes" }} className="journey-primary">{hi ? "आवास सहायता देखें" : "Explore housing support"} <ArrowRight className="h-4 w-4" /></AppLink></div><div className="planning-tools">{PATHS[1].steps.map(m => { const s = STEP[m]; return <AppLink key={m} dest={{ to: "/app", tab: m }} className="planning-tool"><s.Icon className="h-5 w-5" /><h2>{label(s, hi)} →</h2><p>{hi ? s.hintHi : s.hintEn}</p></AppLink>; })}</div></section>;
+}
+
+export function StepFooter({ tab, hi, done }: { tab: ModuleId; hi: boolean; done: Record<ModuleId, boolean> }) {
+  const { c, update, saveState, mode } = useCase();
+  const go = useGo();
+  if (!isLandStep(tab)) return <nav className="journey-step-footer print:hidden"><AppLink dest={{ to: "/app", tab: "overview" }} className="journey-secondary"><ArrowLeft className="h-4 w-4" />{hi ? "केस का सारांश" : "Case overview"}</AppLink></nav>;
+  const index = LAND_STEPS.indexOf(tab), next = LAND_STEPS[index + 1];
+  const ready = canComplete(c, tab);
+  const saving = mode === "account" && (saveState === "saving" || saveState === "error");
+  const advance = () => { update(d => completeReview(d, tab)); void go({ to: "/app", tab: "overview" }); };
+  return <section className="journey-step-footer print:hidden" data-testid="step-footer">
+    {!done[tab] && <p className="w-full text-sm text-muted-foreground">{tab === "scan" ? hi ? "रिकॉर्ड की जानकारी जाँचकर अपने केस में जोड़ें।" : "Check the document details and add them to your case to unlock Family details." : !ready ? hi ? "आवेदक का नाम और परिवार के हर सदस्य का नाम व रिश्ता भरें।" : "Add the applicant’s name and a name and relationship for every family member before continuing." : hi ? "इस कदम की जानकारी जाँच ली हो, तो इसे पूरा चिह्नित करें। इसका मतलब कानूनी फ़ैसला या दफ़्तर का काम पूरा होना नहीं है।" : "When you have checked this step, mark the review complete. This does not mean a legal issue is resolved or an office visit has happened."}</p>}
+    <AppLink dest={{ to: "/app", tab: "overview" }} className="journey-secondary"><ArrowLeft className="h-4 w-4" />{hi ? "मेरे कदम" : "Back to journey"}</AppLink>
+    {done[tab] ? <AppLink dest={{ to: "/app", tab: next ?? "overview" }} className="journey-primary">{next ? hi ? `अगला: ${STEP[next].hi}` : `Next: ${STEP[next].en}` : hi ? "समीक्षा पूरी" : "Review complete"}<ArrowRight className="h-4 w-4" /></AppLink> : tab !== "scan" && <button onClick={advance} disabled={!ready || saving} className="journey-primary" data-testid="complete-review">{saving ? hi ? "बदलाव सहेजे जा रहे हैं…" : "Waiting for changes to save…" : hi ? "समीक्षा पूरी करें और आगे बढ़ें" : "Complete review and continue"}<ArrowRight className="h-4 w-4" /></button>}
+  </section>;
 }
