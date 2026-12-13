@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GitBranch } from "lucide-react";
 import { fmt, illustrateShares } from "@/lib/case/shares";
 import { useCase } from "@/lib/case/store";
@@ -12,6 +12,8 @@ type NodeData = { id: string; name: string; relation: string; alive: boolean; aw
 export function GraphModule() {
   const { c, update } = useCase();
   const L = useL();
+  const treeViewport = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = treeViewport.current; if (el) el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2); }, [c.heirs.length]);
   const [sel, setSel] = useState<string | null>(null);
   const [showShares, setShowShares] = useState(true);
   const shares = illustrateShares(c);
@@ -61,14 +63,16 @@ export function GraphModule() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-        <Panel title={L("Family tree", "वंश वृक्ष")} icon={<GitBranch className="h-4 w-4" />} action={shares && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showShares} onChange={(e) => setShowShares(e.target.checked)} className="accent-primary" /> {L("Show shares", "हिस्से दिखाएँ")}</label>}>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel className="min-w-0" title={L("Family tree", "वंश वृक्ष")} icon={<GitBranch className="h-4 w-4" />} action={shares && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showShares} onChange={(e) => setShowShares(e.target.checked)} className="accent-primary" /> {L("Show shares", "हिस्से दिखाएँ")}</label>}>
           {c.heirs.length === 0 && !c.deceasedName ? (
             <p className="text-sm text-muted-foreground">
               {L("Add family members first.", "पहले परिवार के सदस्य जोड़ें।")} <AppLink dest={{ to: "/app", tab: "family" }} className="font-semibold text-primary underline">{L("Open Family", "परिवार खोलें")}</AppLink>
             </p>
           ) : (
-            <div className="overflow-x-auto pb-2">
+            <div className="min-w-0 max-w-full">
+              <p className="mb-3 text-xs text-muted-foreground sm:hidden">{L("Swipe across the tree to see every family member. Tap a person for details.", "सभी सदस्यों को देखने के लिए वृक्ष को बाएँ-दाएँ खिसकाएँ। जानकारी के लिए व्यक्ति पर टैप करें।")}</p>
+              <div ref={treeViewport} className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-2" role="region" aria-label={L("Family tree diagram", "परिवार वृक्ष का चित्र")} tabIndex={0}>
               <div className="min-w-[560px] py-2">
                 {parents.length > 0 && (
                   <>
@@ -117,6 +121,7 @@ export function GraphModule() {
                     <Row label={L("Other relatives", "अन्य रिश्तेदार")}>{[...other, ...orphanGrand].map((h) => <Node key={h.id} n={h} />)}</Row>
                   </div>
                 )}
+              </div>
               </div>
             </div>
           )}

@@ -61,6 +61,7 @@ const appRoute = createRoute({
   path: "/app",
   validateSearch: (search: Record<string, unknown>) => ({
     tab: validTabs.includes(search.tab as Tab) ? (search.tab as Tab) : "overview",
+    case: typeof search.case === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search.case) ? search.case : undefined,
   }),
   component: AppScreen,
 });

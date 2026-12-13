@@ -38,7 +38,7 @@ export function FamilyModule() {
             <TextInput label={L("Your name", "आपका नाम")} value={c.applicant.name} onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, name: v } }))} />
             <TextInput label={L("Name as on your ID", "ID पर नाम")} value={c.applicant.idName} onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, idName: v } }))} hint={L("Spelling differences are flagged.", "वर्तनी का अंतर पकड़ा जाएगा।")} />
             <TextInput label={L("Relation to the land owner", "ज़मीन मालिक से रिश्ता")} value={c.applicant.relation} placeholder="Spouse / Son / Self" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, relation: v } }))} />
-            <TextInput label={L("Phone (optional, stays on this device)", "फ़ोन (वैकल्पिक)")} value={c.applicant.phone} type="tel" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, phone: v.replace(/[^\d+ ]/g, "").slice(0, 15) } }))} />
+            <TextInput label={L("Phone (optional)", "फ़ोन (वैकल्पिक)")} value={c.applicant.phone} type="tel" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, phone: v.replace(/[^\d+ ]/g, "").slice(0, 15) } }))} />
           </div>
         </Panel>
         <Panel title={L("Owner on the record", "रिकॉर्ड में मालिक")}>

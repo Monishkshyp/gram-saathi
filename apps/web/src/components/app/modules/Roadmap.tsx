@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, Clock, ExternalLink, Phone, Square, Volume2 } from "lucide-react";
+import { CheckCircle2, Circle, Clock, ExternalLink, Phone, Printer, Square, Volume2 } from "lucide-react";
 import { HELPLINES, buildRoadmap, roadmapSpeech } from "@/lib/case/roadmap";
 import { say, stopSpeaking } from "@/lib/case/speech";
 import { useCase } from "@/lib/case/store";
@@ -12,7 +12,7 @@ export function RoadmapModule() {
   const { c, update, lang } = useCase();
   const L = useL();
   const [speaking, setSpeaking] = useState<"en" | "hi" | null>(null);
-  const steps = buildRoadmap(c).map((s) => ({ ...s, done: s.done || !!c.checks[`road:${s.id}`] }));
+  const steps = buildRoadmap(c).map((s) => ({ ...s, automaticDone: s.done, done: s.done || !!c.checks[`road:${s.id}`] }));
   const open = steps.filter((s) => !s.done);
   const days = open.reduce((n, s) => n + s.etaDays, 0);
 
@@ -36,7 +36,10 @@ export function RoadmapModule() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print-area" data-testid="office-checklist">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{L("Review where to go and what to carry. Mark an action done only after you have actually completed it.", "कहाँ जाना है और क्या ले जाना है, जाँचें। कोई काम असल में पूरा होने के बाद ही उसे पूरा चिह्नित करें।")}</p><Btn variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4" />{L("Print checklist", "सूची प्रिंट करें")}</Btn></div>
+      <h2 className="hidden font-display text-2xl font-bold print:block">{L("Office visit checklist", "दफ़्तर जाने की सूची")}</h2>
+      <p className="hidden text-sm print:block">{c.record.village.value} · {L("Khasra / survey number", "खसरा / सर्वे नंबर")}: {c.record.khasra.value}</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label={L("Steps left", "बचे कदम")} value={`${open.length} / ${steps.length}`} />
         <Stat label={L("Rough time if done one by one", "एक-एक कर लगभग समय")} value={days > 60 ? `~${Math.round(days / 30)} ${L("months", "महीने")}` : `~${days} ${L("days", "दिन")}`} />
@@ -65,12 +68,12 @@ export function RoadmapModule() {
                   <h3 className={cn("mt-2 font-display text-xl font-semibold", lang === "hi" && "font-deva")}>{lang === "hi" ? s.titleHi : s.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{lang === "hi" ? s.whyHi : s.why}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 print:hidden">
                   <button onClick={() => say(lang === "hi" ? `${s.titleHi}. ${s.whyHi}` : `${s.title}. ${s.why}. Where: ${s.where}. Time: ${s.eta}.`, lang)} aria-label={L("Read this step aloud", "यह कदम सुनें")} className="grid h-9 w-9 place-items-center rounded-full border border-border hover:border-primary hover:text-primary">
                     <Volume2 className="h-4 w-4" />
                   </button>
-                  <button onClick={() => update((d) => ({ ...d, checks: { ...d.checks, [`road:${s.id}`]: !d.checks[`road:${s.id}`] } }))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold hover:border-primary">
-                    {c.checks[`road:${s.id}`] ? <CheckCircle2 className="h-4 w-4 text-ok" /> : <Circle className="h-4 w-4" />} {L("Mark done", "पूरा करें")}
+                  <button disabled={s.automaticDone} aria-pressed={s.done} aria-label={s.automaticDone ? L(`Already checked from your case: ${s.title}`, `आपके केस से जाँचा गया: ${s.titleHi}`) : c.checks[`road:${s.id}`] ? L(`Mark not done: ${s.title}`, `अधूरा चिह्नित करें: ${s.titleHi}`) : L(`Mark done: ${s.title}`, `पूरा चिह्नित करें: ${s.titleHi}`)} onClick={() => update((d) => ({ ...d, checks: { ...d.checks, [`road:${s.id}`]: !d.checks[`road:${s.id}`] } }))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold hover:border-primary">
+                    {c.checks[`road:${s.id}`] ? <CheckCircle2 className="h-4 w-4 text-ok" /> : <Circle className="h-4 w-4" />} {s.automaticDone ? L("Checked from your case", "आपके केस से जाँचा गया") : c.checks[`road:${s.id}`] ? L("Mark not done", "अधूरा चिह्नित करें") : L("Mark done", "पूरा करें")}
                   </button>
                 </div>
               </div>

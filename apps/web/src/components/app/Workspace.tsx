@@ -57,6 +57,7 @@ export function Workspace({ tab }: { tab: Tab }) {
 
   const hi = lang === "hi";
   const done = journeyDone(c);
+  const landComplete = LAND_STEPS.every(step => done[step]);
   const home = tab === "overview" ? path === "home" : !isLandStep(tab);
   const caseName = cases.find(x => x.id === caseId)?.name ?? (mode === "guest" ? "Sample family" : "My case");
   const openHome = () => { setPath("home"); void go({ to: "/app", tab: "overview" }); };
@@ -132,11 +133,11 @@ export function Workspace({ tab }: { tab: Tab }) {
         <nav aria-label={hi ? "आप यहाँ हैं" : "You are here"} className="journey-breadcrumb"><AppLink dest={{ to: "/app", tab: "overview" }}>{hi ? "केस का सारांश" : "Case overview"}</AppLink><span>/</span><span>{home ? hi ? "मेरे घर की योजना" : "Plan my home" : hi ? "मेरी ज़मीन समझें" : "Understand my land"}</span>{tab !== "overview" && <><span>/</span><span>{label(STEP[tab], hi)}</span></>}</nav>
         <PageHead
           kicker={tab !== "overview" && isLandStep(tab) ? hi ? `कदम ${LAND_STEPS.indexOf(tab) + 1} / 5 · ${done[tab] ? "पूरा" : "मौजूदा कदम"}` : `STEP ${LAND_STEPS.indexOf(tab) + 1} OF 5 · ${done[tab] ? "COMPLETED · AVAILABLE TO REVIEW" : "CURRENT STEP"}` : ""}
-          title={tab === "overview" ? home ? hi ? "आपके घर की स्पष्ट योजना।" : "A clearer plan for your home." : hi ? "आपकी ज़मीन, एक-एक स्पष्ट कदम।" : "Your land, one clear step at a time." : label(STEP[tab], hi)}
+          title={tab === "overview" ? home ? hi ? "आपके घर की स्पष्ट योजना।" : "A clearer plan for your home." : landComplete ? hi ? "आपकी ज़मीन की समीक्षा तैयार है।" : "Your land review is ready." : hi ? "आपकी ज़मीन, एक-एक स्पष्ट कदम।" : "Your land, one clear step at a time." : label(STEP[tab], hi)}
           right={<div className="flex flex-wrap items-center gap-2"><SpeakButton text={pageSpeech(tab, hi, done, issues.length)} className="h-11 px-4 text-sm" />{mode === "guest" && <span className="rounded-full border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">{hi ? "नमूना जानकारी · सहेजी नहीं जाती" : "Sample data · not saved"}</span>}</div>}
         />
         {tab === "overview" ? <>
-          <p className="journey-intro">{home ? hi ? "आवास सहायता, खर्च और पारिवारिक फैसले समझें। ये साधन ज़मीन की समीक्षा से अलग हैं। आप कहीं से भी शुरू कर सकते हैं।" : "Explore support, costs and family decisions. These tools are separate from your land review, and you can start anywhere." : hi ? "जहाँ छोड़ा था, वहीं से आगे बढ़ें। हर कदम पूरा करने पर अगला कदम खुलेगा।" : "Pick up where you left off. Complete each step to unlock the next."}</p>
+          <p className="journey-intro">{home ? hi ? "आवास सहायता, खर्च और पारिवारिक फैसले समझें। ये साधन ज़मीन की समीक्षा से अलग हैं। आप कहीं से भी शुरू कर सकते हैं।" : "Explore support, costs and family decisions. These tools are separate from your land review, and you can start anywhere." : landComplete ? hi ? "आपने पाँचों कदम जाँच लिए हैं। दफ़्तर जाने की तैयारी के लिए अपनी सूची खोलें।" : "You have reviewed all five steps. Open your checklist to prepare for your office visit." : hi ? "जहाँ छोड़ा था, वहीं से आगे बढ़ें। हर कदम पूरा करने पर अगला कदम खुलेगा।" : "Pick up where you left off. Complete each step to unlock the next."}</p>
           {home ? <HomePlanning hi={hi} /> : <LandJourney key={caseId ?? "guest"} done={done} hi={hi} onHome={openHome} />}
         </> : blocked ? <section className="journey-locked-page" data-testid="locked-step"><LockKeyhole className="h-6 w-6" /><h2>{hi ? `पहले ${STEP[blocked].hi} पूरा करें` : `Complete ${STEP[blocked].en} first`}</h2><p>{hi ? "हर कदम की जानकारी अगले कदम के लिए ज़रूरी है।" : "Each completed step gives us the information needed for the next one."}</p><AppLink dest={{ to: "/app", tab: blocked }} className="journey-primary">{hi ? STEP[blocked].hi : `Go to ${STEP[blocked].en}`} <ArrowRight className="h-4 w-4" /></AppLink></section> : (() => { const Screen = SCREENS[tab]; return <><Screen /><StepFooter tab={tab} hi={hi} done={done} /></>; })()}
         <div className="journey-guide-slot"><SaathiGuide tab={blocked ? "overview" : tab} /></div>

@@ -45,6 +45,7 @@ await page.setInputFiles('input[type=file]:not([capture])', png);
 await page.waitForSelector('[data-testid=scan-same-file]');
 ok(/same file before/i.test(await page.locator('[data-testid=scan-same-file]').innerText()) && /already checked and saved/i.test(await page.locator('[data-testid=scan-same-file]').innerText()), 'same file again: says it was added and saved before');
 ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore, 'same file again: no new AI reading');
+ok(await page.getByRole('button', { name: 'Add 0 fields to my case', exact: true }).isDisabled(), 'same file again: cannot submit an empty selection and reject earlier confirmed fields');
 ok((await api('GET', `/api/cases/${cid}/documents`)).data.documents.length === 1, 'same file again: not stored twice');
 // "Read it again", the unconfirmed wording, waiting and failures are covered by scripts/e2e/same-file.mjs with fresh users,
 // so this script stays under the 4-readings-a-minute limit and its AI-call count stays exact.
