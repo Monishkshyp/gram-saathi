@@ -22,8 +22,8 @@ export type RoadStep = {
 };
 
 export const HELPLINES: Contact[] = [
-  { name: "PMAY-G helpline", detail: "1800-11-6446 (toll-free)", url: "https://pmayg.nic.in/" },
-  { name: "Free legal aid (NALSA / DLSA)", detail: "15100", url: "https://nalsa.gov.in/" },
+  { name: "PMAY-G helpline", detail: "Check contact details on pmayg.nic.in", url: "https://pmayg.nic.in/" },
+  { name: "Free legal aid (NALSA / DLSA)", detail: "Check contact details on nalsa.gov.in", url: "https://nalsa.gov.in/" },
   { name: "Public grievance portal (CPGRAMS)", detail: "pgportal.gov.in", url: "https://pgportal.gov.in/" },
 ];
 
@@ -35,13 +35,13 @@ export function buildRoadmap(c: CaseState): RoadStep[] {
   const needsMutation = ids.has("deceased-owner");
   const has = (k: string) => c.docs.some((d) => d.kind === k);
   const tehsil = c.record.tehsil.value || "your tehsil";
-  const revenue: Contact = { name: `${st.fieldOfficer}, ${tehsil}`, detail: "Tehsil / revenue office, working days 10am–5pm" };
+  const revenue: Contact = { name: `${st.fieldOfficer}, ${tehsil}`, detail: "Tehsil / revenue office; confirm opening hours before visiting" };
   const steps: RoadStep[] = [
     {
       id: "check-record",
       priority: "now",
-      title: `Check your ${st.recordName} online for free`,
-      titleHi: `अपना ${st.recordName} ऑनलाइन मुफ़्त में देखें`,
+      title: `Check your ${st.recordName} on the official portal`,
+      titleHi: `अपना ${st.recordName} आधिकारिक पोर्टल पर देखें`,
       why: "See exactly what the government record says today before paying anyone.",
       whyHi: "किसी को पैसे देने से पहले देखें कि सरकारी रिकॉर्ड में आज क्या लिखा है।",
       where: `${st.portal.name} website or the nearest CSC`,
@@ -92,15 +92,15 @@ export function buildRoadmap(c: CaseState): RoadStep[] {
     steps.push({
       id: "consent",
       priority: "next",
-      title: "Get consent from heirs living away",
-      titleHi: "बाहर रहने वाले वारिसों की सहमति लें",
-      why: "Mutation usually needs every legal heir's statement or consent.",
-      whyHi: "नामांतरण में आमतौर पर हर वारिस की सहमति चाहिए।",
-      where: "Notary where the heir lives",
+      title: "Ask how family members living away can participate",
+      titleHi: "बाहर रहने वाले परिवार के शामिल होने का तरीका पूछें",
+      why: "Ask the revenue office which notices, statements or documents are required for this case.",
+      whyHi: "राजस्व कार्यालय से पूछें कि इस केस में कौन-सी सूचना, बयान या दस्तावेज़ चाहिए।",
+      where: "Revenue office first; use its instructions for remote participation",
       eta: "1–2 weeks",
       etaDays: 10,
-      authority: { name: "Notary / oath commissioner", detail: "Near the heir's home" },
-      carry: ["Consent affidavit", "Heir's ID copy"],
+      authority: { name: "Notary / oath commissioner", detail: "Ask the revenue office whether a notary or oath commissioner is needed" },
+      carry: ["Affidavit only if the office requires it", "Heir's ID copy"],
       source: st.portal,
       done: c.heirs.filter((h) => h.alive && h.away).every((h) => c.consents[h.id]),
     });
@@ -110,13 +110,13 @@ export function buildRoadmap(c: CaseState): RoadStep[] {
       priority: "next",
       title: `Apply for ${st.mutationTerm}`,
       titleHi: `${st.mutationTerm} के लिए आवेदन करें`,
-      why: "Until the record is updated, heirs cannot easily get loans, sell, or show clear land for a housing scheme.",
-      whyHi: "जब तक रिकॉर्ड अपडेट नहीं होता, वारिस न लोन ले सकते हैं, न बेच सकते हैं, न आवास योजना में ज़मीन दिखा सकते हैं।",
+      why: "Ask the revenue office whether this record needs updating and what effect that has on your planned application or transaction.",
+      whyHi: "राजस्व कार्यालय से पूछें कि रिकॉर्ड अपडेट करना है या नहीं और उसका आपके आवेदन या लेन-देन पर क्या असर होगा।",
       where: `${st.fieldOfficer} → tehsil office (or the state's online mutation service)`,
       eta: "30–90 days (varies by state)",
       etaDays: 60,
       authority: revenue,
-      carry: ["Death certificate", "Heir details", "Consent of heirs living away", "Record copy"],
+      carry: ["Death certificate", "Heir details", "Participation documents for family living away, if required", "Record copy"],
       source: st.portal,
       done: false,
     });
@@ -146,8 +146,8 @@ export function buildRoadmap(c: CaseState): RoadStep[] {
       where: "Gram panchayat / block office (Awaas+ survey list)",
       eta: "Depends on the survey list — often months",
       etaDays: 120,
-      authority: { name: "Block Development Officer (BDO)", detail: "Block office; helpline 1800-11-6446", url: "https://pmayg.nic.in/" },
-      carry: ["ID", "Bank passbook (only in the official, secure process)", "Job card if any"],
+      authority: { name: "Block Development Officer (BDO)", detail: "Block office; confirm contact details on the PMAY-G portal", url: "https://pmayg.nic.in/" },
+      carry: ["ID", "Bank passbook only if requested by the official scheme office; do not upload account numbers here", "Job card if any"],
       source: { name: "PMAY-G", url: "https://pmayg.nic.in/" },
       done: c.pmay.onAwaasList === "yes",
     },

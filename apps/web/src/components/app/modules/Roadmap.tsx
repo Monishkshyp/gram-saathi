@@ -112,7 +112,7 @@ export function RoadmapModule() {
           ))}
         </ul>
       </Panel>
-      <Disclaimer>{L("Times are rough estimates; offices and states differ. Never pay an agent for something the office does free.", "समय अनुमान है; दफ़्तर अलग-अलग हैं। मुफ़्त काम के लिए एजेंट को पैसे न दें।")}</Disclaimer>
+      <Disclaimer>{L("Times are app planning assumptions, not locally validated service deadlines. Confirm required papers, fees, office hours and expected processing time before visiting.", "समय ऐप के योजना अनुमान हैं, स्थानीय रूप से जाँची समय-सीमाएँ नहीं। जाने से पहले काग़ज़, शुल्क, दफ़्तर का समय और प्रक्रिया की अवधि जाँचें।")}</Disclaimer>
     </div>
   );
 }

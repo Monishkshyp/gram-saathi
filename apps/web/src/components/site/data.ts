@@ -23,12 +23,12 @@ export const INDICATORS: Indicator[] = [
 ];
 
 export const MODULE_INFO: { id: ModuleId; side: "clarity" | "home"; desc: string }[] = [
-  { id: "scan", side: "clarity", desc: "Photo or PDF of your record — AI reads every field, you confirm." },
+  { id: "scan", side: "clarity", desc: "Photo or PDF of your record — AI proposes field readings for you to review." },
   { id: "family", side: "clarity", desc: "Applicant, ID name, owner, heirs — alive or away." },
   { id: "issues", side: "clarity", desc: "Deceased owner, name or area mismatch, old copy, remarks." },
-  { id: "graph", side: "clarity", desc: "See who holds the land and who should inherit." },
+  { id: "graph", side: "clarity", desc: "Review entered family details and illustrative shares." },
   { id: "roadmap", side: "clarity", desc: "Office to visit, papers to carry — read aloud in Hindi." },
-  { id: "schemes", side: "home", desc: "PMAY-G first-look screening against current rules." },
+  { id: "schemes", side: "home", desc: "PMAY-G first-look screening using the rules represented in the app; confirm current requirements." },
   { id: "money", side: "home", desc: "Stage-wise spend vs instalments, the gap and bridge cost." },
   { id: "value", side: "home", desc: "Circle-rate reference kept separate from market range." },
   { id: "approve", side: "home", desc: "Family consent, then a case packet to print or WhatsApp." },
@@ -44,8 +44,8 @@ export const SOURCES = [
 ];
 
 export const TRUST = [
-  { title: "Consent first", text: "Nothing is asked before you agree." },
-  { title: "Minimum data", text: "No Aadhaar by default. Skip any field." },
+  { title: "Consent first", text: "AI use requires consent." },
+  { title: "Minimum data", text: "Do not enter Aadhaar, bank-account or OTP numbers in case fields." },
   { title: "Not a verdict", text: "No title, approval or certified valuation claims." },
-  { title: "Delete anytime", text: "Clear your case from this device in one tap." },
+  { title: "Delete anytime", text: "Delete saved cases from your account; file removal and backups have separate limits." },
 ];

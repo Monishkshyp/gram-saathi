@@ -69,15 +69,15 @@ const GREET = /^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्�
 
 const T = {
   welcome: {
-    hi: '🙏 नमस्ते! मैं *ग्राम साथी* हूँ।\nमैं आपकी ज़मीन के काग़ज़ (जमाबंदी / इंतक़ाल) पढ़कर बताता हूँ कि कौन-सी बात ठीक करनी है और किस दफ़्तर में क्या लेकर जाना है।\n\n*ज़रूरी बात:* आपकी भेजी फ़ोटो एक AI सेवा पढ़ेगी। जानकारी सिर्फ़ इस बातचीत के लिए हमारे सर्वर पर रखी जाती है, आपके आख़िरी संदेश के लगभग 24 घंटे बाद अपने-आप मिट जाती है, और आप कभी भी *मिटाओ* लिखकर इसे मिटा सकते हैं। WhatsApp (Meta) और AI सेवा अपने नियमों से संदेश रख सकते हैं। यह सलाह है, क़ानूनी फ़ैसला नहीं।\n\nक्या आप सहमत हैं? *1* लिखें = हाँ, *2* = नहीं\n(English के लिए *English* लिखें)',
-    en: '🙏 Namaste! I am *Gram Saathi*.\nI read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.\n\n*Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.\n\nDo you agree? Type *1* = yes, *2* = no\n(हिंदी के लिए *हिंदी* लिखें)',
+    hi: '🙏 नमस्ते! मैं *ग्राम साथी* हूँ।\nमैं AI से आपके ज़मीन के काग़ज़ (जमाबंदी / इंतक़ाल) पढ़ने, संभावित बातें पहचानने और दफ़्तर के लिए सवाल व काग़ज़ सुझाने में मदद करता हूँ। पढ़ने में गलती हो सकती है; मूल काग़ज़ से मिलाएँ।\n\n*ज़रूरी बात:* आपकी भेजी फ़ोटो एक AI सेवा पढ़ेगी। जानकारी सिर्फ़ इस बातचीत के लिए हमारे सर्वर पर रखी जाती है, आपके आख़िरी संदेश के लगभग 24 घंटे बाद अपने-आप मिट जाती है, और आप कभी भी *मिटाओ* लिखकर इसे मिटा सकते हैं। WhatsApp (Meta) और AI सेवा अपने नियमों से संदेश रख सकते हैं। यह सलाह है, क़ानूनी फ़ैसला नहीं।\n\nक्या आप सहमत हैं? *1* लिखें = हाँ, *2* = नहीं\n(English के लिए *English* लिखें)',
+    en: '🙏 Namaste! I am *Gram Saathi*.\nI use AI to propose a reading of your land papers (Jamabandi / mutation), flag possible issues and suggest questions and papers for an office visit. Readings can be wrong; please compare them with the original.\n\n*Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.\n\nDo you agree? Type *1* = yes, *2* = no\n(हिंदी के लिए *हिंदी* लिखें)',
   },
   declined: { hi: 'ठीक है, कोई बात नहीं। जब चाहें *नमस्ते* लिखकर फिर से शुरू करें। 🙏', en: 'No problem. Type *hi* whenever you want to start again. 🙏' },
   askPhoto: {
     hi: '📸 अब अपनी *जमाबंदी* (या इंतक़ाल) की एक साफ़ फ़ोटो भेजें।\n• काग़ज़ को सीधा, रोशनी में रखें\n• पूरा पन्ना फ़ोटो में आए\n• हाथ की परछाईं न पड़े',
     en: '📸 Now send one clear photo of your *Jamabandi* (or mutation).\n• Keep the paper flat, in good light\n• The whole page should be in the photo\n• No shadow of your hand',
   },
-  reading: { hi: '⏳ पढ़ रहा हूँ… 20-30 सेकंड लगेंगे।', en: '⏳ Reading… this takes 20-30 seconds.' },
+  reading: { hi: '⏳ पढ़ रहा हूँ… कृपया इंतज़ार करें। समय बदल सकता है।', en: '⏳ Reading… please wait. The time can vary.' },
   samePhoto: { hi: '📎 यह वही फ़ोटो है जो आप इस चैट में पहले भेज चुके हैं। यह आपके केस में पहले से है, इसलिए मैंने इसे दोबारा नहीं पढ़ा और कुछ नहीं बदला। अगर काग़ज़ बदला है तो नई फ़ोटो लें।', en: '📎 This is the same photo you already sent in this chat. It is already in your case, so I did not read it again and nothing has changed. If the paper has changed, take a new photo.' },
   retake: {
     hi: '😕 फ़ोटो साफ़ नहीं पढ़ी जा सकी। कृपया दोबारा भेजें:\n• रोशनी में, बिना परछाईं\n• फ़ोन को काग़ज़ के ठीक ऊपर रखें\n• पूरा पन्ना दिखे',
@@ -107,24 +107,26 @@ const T = {
   pickNumber: { hi: 'कृपया *1* या *2* लिखें।', en: 'Please type *1* or *2*.' },
   voice: { hi: '🎤 आवाज़ वाला संदेश अभी समझ नहीं पाता। कृपया फ़ोटो भेजें या लिखकर बताएँ।', en: '🎤 I cannot understand voice notes yet. Please send a photo or type your answer.' },
   other: { hi: 'कृपया फ़ोटो भेजें या लिखकर जवाब दें।', en: 'Please send a photo or type your reply.' },
-  deleted: { hi: '🗑️ आपकी सारी जानकारी ग्राम साथी के सर्वर से मिटा दी गई। इस चैट के संदेश आपके फ़ोन और WhatsApp पर रहते हैं; उन्हें आप WhatsApp में मिटा सकते हैं। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ Everything you shared has been deleted from Gram Saathi\'s server. The messages in this chat stay on your phone and with WhatsApp; you can delete them in WhatsApp. Type *hi* to start again.' },
-  disclaimer: { hi: '_यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_', en: '_This is guidance, not a legal decision. The Patwari / tehsil office decides._' },
-  after: { hi: 'और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। सब मिटाने के लिए: *मिटाओ*', en: 'Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*' },
+  deleted: { hi: '🗑️ इस बॉट की सक्रिय चैट मेमोरी साफ़ कर दी गई। इससे WhatsApp, AI प्रदाता, आपके फ़ोन या अलग वेबसाइट केस में रखी प्रतियाँ नहीं मिटतीं। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ I cleared this bot\'s active chat memory. This does not delete copies held by WhatsApp, the AI provider or your phone, or any separate website case. Type *hi* to start again.' },
+  disclaimer: { hi: '_यह सलाह है, क़ानूनी फ़ैसला नहीं। ज़रूरी बातें संबंधित दफ़्तर या योग्य स्थानीय विशेषज्ञ से जाँचें।_', en: '_This is guidance, not a legal decision. Confirm requirements with the relevant office or a qualified local expert._' },
+  after: { hi: 'और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। बॉट की चैट साफ़ करने के लिए: *मिटाओ*', en: 'Have another paper (like the death certificate)? Send its photo. New case: type *new*. To clear this bot chat: *delete*' },
 };
 
 const ISSUE_HI: Record<string, string> = {
-  'deceased-owner': 'मालिक का देहांत हो चुका है, पर रिकॉर्ड में अभी भी उन्हीं का नाम है। विरासत का इंतक़ाल (नाम चढ़वाना) करवाना होगा।',
+  'deceased-owner': 'मालिक का देहांत हो चुका है, पर रिकॉर्ड में अभी भी उन्हीं का नाम है। राजस्व कार्यालय से पूछें कि विरासत का इंतक़ाल करना है या नहीं।',
   'name-id-mismatch': 'आपके पहचान पत्र और दूसरे काग़ज़ में नाम की वर्तनी अलग है।',
   'name-owner-mismatch': 'आवेदक का नाम रिकॉर्ड में लिखे मालिक के नाम से मेल नहीं खाता।',
   area: 'अलग-अलग काग़ज़ों में ज़मीन का रकबा (क्षेत्रफल) अलग लिखा है।',
-  'heirs-away': 'कुछ वारिस गाँव से बाहर रहते हैं — उनकी सहमति के काग़ज़ लगेंगे।',
+  'heirs-away': 'कुछ परिवार के सदस्य बाहर रहते हैं — उनके शामिल होने का तरीका दफ़्तर से पूछें।',
   'old-record': 'आपकी जमाबंदी की कॉपी पुरानी है — नई कॉपी निकलवाएँ।',
   remarks: 'रिकॉर्ड के "कैफ़ियत" (remarks) कॉलम में कुछ लिखा है — पटवारी से इसका मतलब पूछें।',
   'low-confidence': 'फ़ोटो से पढ़ी कुछ बातें पक्की नहीं हैं — असली काग़ज़ से मिलाएँ।',
 };
 const CARRY_HI: Record<string, string> = {
+  "Affidavit only if the office requires it": "शपथ पत्र केवल दफ़्तर की माँग पर",
+  "Participation documents for family living away, if required": "बाहर रहने वाले परिवार के शामिल होने के काग़ज़, यदि माँगे जाएँ",
   'Death certificate': 'मृत्यु प्रमाण पत्र',
-  'Legal-heir / family list (as your state requires)': 'वारिसों / परिवार की सूची (परिवार पहचान पत्र)',
+  'Legal-heir / family list (as your state requires)': 'वारिसों / परिवार की सूची (राज्य की माँग के अनुसार)',
   'ID of each applicant': 'हर आवेदक का पहचान पत्र',
   'Latest record copy': 'जमाबंदी की नई कॉपी',
   'Two IDs showing each spelling': 'दोनों वर्तनी वाले दो पहचान पत्र',
@@ -181,7 +183,7 @@ function readBack(s: ScanResult, lang: Lang): string {
     area ? `• ${hi ? 'रकबा' : 'Area'}: *${area}*${(f.area?.confidence ?? 1) < LOW ? (hi ? ' (पक्का नहीं)' : ' (not sure)') : ''}` : null,
     show(hi ? 'साल' : 'Year', 'year'),
   ].filter(Boolean);
-  const head = hi ? '📄 मैंने आपके काग़ज़ में यह पढ़ा:' : '📄 This is what I read:';
+  const head = hi ? '📄 AI का पढ़ा हुआ — अपने काग़ज़ से मिलाएँ:' : '📄 AI reading — compare it with your paper:';
   const demo = s.synthetic ? (hi ? '\n_(यह नमूना / डेमो काग़ज़ है)_' : '\n_(This is a sample / demo paper)_') : '';
   return `${head}\n${lines.join('\n')}${demo}`;
 }
@@ -197,19 +199,19 @@ function result(s: Session, now: Date): string[] {
     ? `${hi ? (issues.length > 1 ? `🔍 मुझे *${issues.length}* बातें मिलीं जिन पर ध्यान देना है:` : '🔍 मुझे *1* बात मिली जिस पर ध्यान देना है:') : `🔍 I found *${issues.length}* thing${issues.length > 1 ? 's' : ''} to sort out:`}\n\n${issues.slice(0, 5).map(i => `${icon(i)} ${issueText(i)}`).join('\n\n')}`
     : hi ? '✅ जो जाँच मैं इस काग़ज़ और आपके जवाबों से कर सकता हूँ, उनमें मुझे कोई दिक़्क़त नहीं मिली।' : '✅ In the checks I can do from this paper and your answers, I did not find a problem.';
   const scope = hi
-    ? '🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम, और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं।\n*नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, या ज़मीन की असली हद। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।'
-    : '🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.\n*What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.';
+    ? '🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम, और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं।\n*नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, या ज़मीन की असली हद। संबंधित राजस्व कार्यालय, बैंक या अदालत से जाँचें; यह चैट उन रिकॉर्ड का सत्यापन नहीं करती।'
+    : '🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.\n*What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Check with the relevant revenue office, lender or court; this chat does not verify those records.';
   const owners = s.owners ?? [];
   const dead = owners.filter(o => o.alive === false);
   const ownerLines = owners.length > 1 ? (hi ? '👥 *मालिक:*\n' : '👥 *Owners:*\n') + owners.map(o => o.alive === false
-    ? (hi ? `• ${o.name}: देहांत हो गया → इनके हिस्से का विरासत इंतक़ाल होगा` : `• ${o.name}: passed away → their share needs an inheritance mutation`)
-    : (hi ? `• ${o.name}: जीवित → इनका हिस्सा इन्हीं के नाम रहेगा` : `• ${o.name}: alive → their share stays in their name`)).join('\n')
+    ? (hi ? `• ${o.name}: देहांत बताया गया → दर्ज हिस्से को अपडेट करने के बारे में राजस्व कार्यालय से पूछें` : `• ${o.name}: reported deceased → ask the revenue office about updating their recorded share`)
+    : (hi ? `• ${o.name}: जीवित बताया गया → यह चैट दर्ज अधिकारों की पुष्टि नहीं करती` : `• ${o.name}: reported alive → this chat has not verified their recorded rights`)).join('\n')
     + (dead.length > 1 ? (hi ? `\n_यह बातचीत ${dead[0]!.name} के परिवार के लिए है। गुज़र चुके हर मालिक का इंतक़ाल अलग होता है; बाकी के लिए *नया* लिखकर फिर से शुरू करें।_` : `\n_This chat covers ${dead[0]!.name}'s family. Each owner who has passed away needs a separate inheritance mutation; type *new* to go through the others._`) : '') : null;
   const out = ownerLines ? [ownerLines, `${first}\n\n${scope}`] : [`${first}\n\n${scope}`];
   const step = road[0];
   if (step) {
     const carry = step.carry.map(x => `• ${hi ? CARRY_HI[x] ?? x : x}`).join('\n');
-    const where = hi ? (step.id === 'collect' ? 'ग्राम पंचायत / नगर पालिका (मृत्यु प्रमाण पत्र), CSC (परिवार पहचान पत्र)' : 'पटवारी / तहसील कार्यालय, सुबह 10 से शाम 5 बजे') : step.where;
+    const where = hi ? (step.id === 'collect' ? 'ग्राम पंचायत / नगर पालिका (मृत्यु प्रमाण पत्र), CSC (परिवार पहचान पत्र)' : 'पटवारी / तहसील कार्यालय; जाने से पहले समय जाँचें') : step.where;
     out.push(`${hi ? '👣 *आपका अगला क़दम:*' : '👣 *Your next step:*'} ${hi ? step.titleHi : step.title}\n${hi ? '📍 कहाँ:' : '📍 Where:'} ${where}\n${hi ? '🎒 साथ ले जाएँ:' : '🎒 Carry:'}\n${carry}${road[1] ? `\n\n${hi ? 'उसके बाद:' : 'After that:'} ${hi ? road[1].titleHi : road[1].title}` : ''}\n\n${T.disclaimer[lang]}`);
   } else out.push(T.disclaimer[lang]);
   out.push(T.after[lang]);

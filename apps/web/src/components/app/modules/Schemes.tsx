@@ -35,9 +35,9 @@ export function SchemesModule() {
 
   const verdict =
     s.status === "excluded"
-      ? { t: L("An exclusion applies", "एक बहिष्करण लागू है"), d: L("Based on what you entered, the household would likely be left out. Check the facts — a wrong entry is common.", "आपकी जानकारी के अनुसार परिवार बाहर हो सकता है। तथ्य फिर से जाँचें।"), cls: "bg-destructive text-primary-foreground" }
+      ? { t: L("An entered answer matches an app exclusion rule", "एक जवाब ऐप के बहिष्करण नियम से मेल खाता है"), d: L("Based on what you entered, the household would likely be left out. Check the facts — a wrong entry is common.", "आपकी जानकारी के अनुसार परिवार बाहर हो सकता है। तथ्य फिर से जाँचें।"), cls: "bg-destructive text-primary-foreground" }
       : s.status === "likely"
-        ? { t: L("Likely eligible — official check needed", "संभवतः पात्र — सरकारी जाँच ज़रूरी"), d: L("No exclusion found. The gram sabha and block office verify and approve.", "कोई बहिष्करण नहीं मिला। ग्राम सभा और ब्लॉक कार्यालय जाँच करेंगे।"), cls: "bg-primary text-primary-foreground" }
+        ? { t: L("No exclusion flagged by this screening", "इस शुरुआती जाँच में बहिष्करण नहीं दिखा"), d: L("This uses your entries and the rules represented in the app. It does not establish eligibility or approval; confirm with the gram sabha or block office.", "यह आपके जवाबों और ऐप में दर्ज नियमों पर आधारित है। इससे पात्रता या मंज़ूरी तय नहीं होती; ग्राम सभा या ब्लॉक कार्यालय से जाँचें।"), cls: "bg-primary text-primary-foreground" }
         : { t: L("More information needed", "और जानकारी चाहिए"), d: L("Fill the questions on the left to finish the first look.", "बाईं ओर के प्रश्न भरें।"), cls: "bg-warn text-foreground" };
 
   return (
@@ -77,7 +77,7 @@ export function SchemesModule() {
           </div>
           <p className="mt-3 text-sm text-muted-foreground">{L("Refrigerators and landlines no longer exclude a household. A pucca wall or roof is an exclusion; semi-pucca homes need official assessment.", "रेफ्रिजरेटर और लैंडलाइन अब बहिष्करण नहीं हैं। पक्की दीवार या छत बहिष्करण है; अर्ध-पक्के घर की सरकारी जाँच कराएँ।")}</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground sm:col-span-2" data-testid="pmay-rate">{s.hillRate ? L("Your state is on the official North-East / hill list: ₹1.30 lakh per house.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में है: प्रति घर ₹1.30 लाख।") : L("Your state is not on the North-East / hill list: ₹1.20 lakh per house (plain-area rate). Set from the state you chose, not by hand.", "आपका राज्य पूर्वोत्तर / पहाड़ी सूची में नहीं है: प्रति घर ₹1.20 लाख। यह चुने गए राज्य से तय होता है।")}</p>
+            <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground sm:col-span-2" data-testid="pmay-rate">{s.hillRate ? L("App reference for the selected North-East / hill state: ₹1.30 lakh per house. Confirm the current amount and approval with the scheme office.", "चुने पूर्वोत्तर / पहाड़ी राज्य के लिए ऐप का संदर्भ: प्रति घर ₹1.30 लाख। वर्तमान राशि और मंज़ूरी योजना कार्यालय से जाँचें।") : L("App reference for the selected plain-area state: ₹1.20 lakh per house. Confirm the current amount and approval with the scheme office.", "चुने मैदानी राज्य के लिए ऐप का संदर्भ: प्रति घर ₹1.20 लाख। वर्तमान राशि और मंज़ूरी योजना कार्यालय से जाँचें।")}</p>
             <Toggle label={L("Owns motorised 3/4-wheeler", "मोटर 3/4 पहिया वाहन")} checked={p.motorVehicle} onChange={(v) => setP({ motorVehicle: v })} />
             <Toggle label={L("Owns mechanised farm equipment", "मशीनी तीन/चार पहिया कृषि उपकरण")} checked={p.mechanisedFarmEquip} onChange={(v) => setP({ mechanisedFarmEquip: v })} />
             <Toggle label={L("Government employee in family", "परिवार में सरकारी कर्मचारी")} checked={p.govtEmployee} onChange={(v) => setP({ govtEmployee: v })} />

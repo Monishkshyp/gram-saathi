@@ -8,7 +8,7 @@ import { conflict, notFound } from '../../errors.ts';
 import { loadCaseState } from '../../ai/calc.ts';
 
 /** Version of the consent notice the helper reads out to the family. Bump when its wording changes. */
-export const FAMILY_NOTICE_VERSION = 'family-2026-12';
+export const FAMILY_NOTICE_VERSION = 'family-2026-12-16';
 type Q = { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> };
 
 /**

@@ -26,8 +26,8 @@ export function buildPacket(c: CaseState, now: Date = new Date()): string {
     if (f.value) lines.push(`- ${labelFor(c.jurisdiction, k)}: ${f.value}${f.source === "extracted" ? " [scanned, not yet confirmed]" : ""}`);
   }
   lines.push("");
-  lines.push("FAMILY / HEIRS");
-  c.heirs.forEach((h) => lines.push(`- ${h.name} — ${h.relation}${h.alive ? "" : " (deceased)"}${h.away ? " (lives away)" : ""}${h.docStatus ? ` · papers: ${h.docStatus}` : ""}${c.consents[h.id] ? " ✓ consent" : ""}`));
+  lines.push("FAMILY / HEIRS — user-entered; legal status not verified");
+  c.heirs.forEach((h) => lines.push(`- ${h.name} — ${h.relation}${h.alive ? "" : " (deceased)"}${h.away ? " (lives away)" : ""}${h.docStatus ? ` · papers: ${h.docStatus}` : ""}${c.consents[h.id] ? " ✓ family response recorded by user" : ""}`));
   const sh = illustrateShares(c);
   if (sh?.lines.length) {
     lines.push("");
@@ -36,14 +36,14 @@ export function buildPacket(c: CaseState, now: Date = new Date()): string {
     lines.push(`  ${sh.caveat}`);
   }
   lines.push("");
-  lines.push("ISSUES TO RESOLVE");
-  if (!issues.length) lines.push("- None detected");
+  lines.push("POSSIBLE ISSUES TO REVIEW");
+  if (!issues.length) lines.push("- No issue flagged by the app checks on these entries; this is not an official record search.");
   issues.forEach((i) => lines.push(`- [${i.severity.toUpperCase()}] ${i.title} → ${i.action}`));
   lines.push("");
   lines.push("NEXT STEPS");
   buildRoadmap(c).forEach((s, i) => lines.push(`${i + 1}. ${s.title} — ${s.where} · ~${s.eta} · ${s.authority.name}${s.done ? " ✓" : ""}`));
   lines.push("");
-  lines.push(`HOUSING (PMAY-G first-look screening): ${pm.status === "excluded" ? "exclusion found" : pm.status === "likely" ? "likely eligible — official verification needed" : "more information needed"}`);
+  lines.push(`HOUSING (PMAY-G first-look screening): ${pm.status === "excluded" ? "exclusion found" : pm.status === "likely" ? "no exclusion flagged by app rules — eligibility not established" : "more information needed"}`);
   pm.exclusions.forEach((e) => lines.push(`- Exclusion: ${e}`));
   lines.push("");
   lines.push(`MONEY: cost ${formatINR(money.totalCost)} · support ${formatINR(money.totalSupport)} · gap ${formatINR(money.gap)} · peak shortfall ${formatINR(money.peakShortfall)}`);
@@ -60,7 +60,7 @@ export function buildShareMessage(c: CaseState, now: Date = new Date()): string 
   const lines = [
     `*Gram Saathi case* — ${c.record.village.value || "village"}, ${st.name}`,
     c.record.khasra.value && `${labelFor(c.jurisdiction, "khasra")}: ${c.record.khasra.value}`,
-    c.ownerDeceased && c.deceasedName && `Owner ${c.deceasedName} has passed away; record needs ${st.mutationTerm}.`,
+    c.ownerDeceased && c.deceasedName && `Owner ${c.deceasedName} has passed away; ask the revenue office whether ${st.mutationTerm} is required.`,
     c.heirs.length && `Family: ${c.heirs.filter((h) => h.alive).map((h) => h.name).join(", ")}`,
     issues.length && `Issues: ${issues.map((i) => i.title).join("; ")}`,
     steps.length && `Next: ${steps.map((s, i) => `${i + 1}) ${s.title}`).join(" ")}`,

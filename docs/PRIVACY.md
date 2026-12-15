@@ -37,3 +37,7 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 | Meta and the AI provider keep their own copies; we cannot delete them | Not code: WhatsApp terms and the provider's API data terms |
 | Each document keeps its file fingerprint (SHA-256, already stored since 0001) to recognise the exact same file in the same case; never compared across cases or users; deleted with the document, case or account | `modules/documents/routes.ts` upload (case-scoped lookup under RLS); `documents.sha256` cascades; tests "same file …" in `documents.test.ts` / `ai.test.ts` |
 | WhatsApp keeps a fingerprint of each usable photo in chat memory; cleared by `new`, `delete`, the 24-hour cleanup and restarts | `whatsapp/bot.ts` `seen`; test "same photo again …" |
+
+## Wording correction — 16 December 2026
+
+The historical table above is implementation evidence, not a list of current promises. The UI now describes account permission checks without “only the server/you can open” guarantees; sign-in credentials pass through the server; language and guide preferences may be persisted; AI use can transmit data after consent. Operational retention numbers are default cleanup targets, not guaranteed deletion deadlines. Bot deletion is scoped to active chat memory and excludes provider/phone copies and separate website accounts. Provider names are configuration-dependent. See `evidence/CLAIMS_AUDIT_2026-12-16.md` for remaining deployment verification needs. Helper notice version is now `family-2026-12-16`.

@@ -8,7 +8,7 @@ import { coverageOf, type Coverage } from "./coverage";
 import { MAP_STATES, MAP_VIEWBOX } from "./india-map-data";
 
 const COVERAGE_TEXT: Record<Coverage, { en: string; hi: string }> = {
-  researched: { en: "Land-record names and rules researched", hi: "ज़मीन रिकॉर्ड के नाम और नियम जाँचे गए" },
+  researched: { en: "Initial Haryana workflow · local review needed", hi: "शुरुआती हरियाणा प्रक्रिया · स्थानीय जाँच ज़रूरी" },
   formats: { en: "Record names and field labels set up; rules still need local verification", hi: "रिकॉर्ड के नाम और फ़ील्ड तैयार; नियमों की स्थानीय पुष्टि बाकी" },
   generic: { en: "Generic record format; rules need local verification", hi: "सामान्य रिकॉर्ड प्रारूप; नियमों की स्थानीय पुष्टि ज़रूरी" },
 };

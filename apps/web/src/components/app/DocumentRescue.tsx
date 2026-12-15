@@ -63,7 +63,7 @@ export function DocumentRescue({ onClose, onUse }: { onClose: () => void; onUse:
           <h2 className="font-display text-xl font-bold">Document Rescue</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-full p-2 hover:bg-muted"><X className="h-5 w-5" /></button>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">Check how clear your photo is and improve it before scanning. Everything here runs on your device — nothing is uploaded until you choose “Scan this version”.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Check how clear your photo is and improve it before scanning. The score estimates image quality, not reading accuracy. Everything here runs on your device — nothing is uploaded until you choose “Scan this version”.</p>
         <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-3 block w-full text-sm" onChange={(e) => void load(e.target.files?.[0])} />
         {err && <p role="alert" className="mt-2 text-sm text-destructive">{err}</p>}
         {q && (

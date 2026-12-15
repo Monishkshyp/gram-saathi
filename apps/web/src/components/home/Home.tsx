@@ -99,7 +99,7 @@ export function Home() {
         </ul>
         <ol className="mt-10 grid gap-4 rounded-[1.5rem] bg-secondary/60 p-6 md:grid-cols-3 md:p-8" aria-label={deva ? "तीन कदम" : "How it works"}>
           {[
-            { Icon: FileScan, en: "Add your paper", hi: "काग़ज़ डालें", d: "Upload a photo or type it in. Nothing is saved unless you agree.", dh: "फ़ोटो डालें या खुद लिखें। आपकी सहमति के बिना कुछ सेव नहीं होता।" },
+            { Icon: FileScan, en: "Add your paper", hi: "काग़ज़ डालें", d: "Upload a photo or type it in. Account uploads are stored; AI reading requires separate consent.", dh: "फ़ोटो डालें या खुद लिखें। खाते में अपलोड सेव होते हैं; AI पठन के लिए अलग सहमति चाहिए।" },
             { Icon: ClipboardCheck, en: "You check it", hi: "आप जाँचें", d: "Saathi reads it; you confirm every field.", dh: "साथी पढ़ता है; हर जानकारी आप पक्की करते हैं।" },
             { Icon: Route, en: "Get your path", hi: "रास्ता पाएँ", d: "Problems, papers to carry and the office to visit.", dh: "रुकावटें, ले जाने के काग़ज़ और जाने का दफ़्तर।" },
           ].map((x, i) => (
@@ -124,7 +124,7 @@ export function Home() {
         </div>
         <div className="grid gap-5 lg:grid-cols-2">
           {([
-            { side: "clarity", title: t("landClarity"), lead: "Understand who owns the land, who should inherit, and what to fix.", Icon: Landmark, img: "/img/land-clarity.jpg", alt: "A farmer and his daughter going through land records together" },
+            { side: "clarity", title: t("landClarity"), lead: "Understand the recorded entries, family information and questions to review.", Icon: Landmark, img: "/img/land-clarity.jpg", alt: "A farmer and his daughter going through land records together" },
             { side: "home", title: t("landToHome"), lead: "Turn clear land into a home — schemes, money gaps and family approval.", Icon: HomeIcon, img: "/img/land-to-home.jpg", alt: "A rural house under construction with workers on the roof" },
           ] as const).map((p) => (
             <article key={p.side} className="rv group relative overflow-hidden rounded-[2rem] border border-border bg-card">
@@ -159,7 +159,7 @@ export function Home() {
       <section className="border-y border-border bg-card/40">
         <div className="mx-auto grid max-w-[1400px] gap-px bg-border md:grid-cols-4">
           {[
-            { Icon: FileScan, k: "Reads documents", v: "Gemini extracts every field from a photo or PDF — with a confidence score." },
+            { Icon: FileScan, k: "Reads documents", v: "AI proposes readings from a photo or PDF. Model confidence is not measured accuracy; check the original." },
             { Icon: ShieldCheck, k: "Checks, never decides", v: "Rules flag issues with evidence. Authorities decide title & approval." },
             { Icon: Volume2, k: "Reads aloud", v: "Roadmap and answers spoken in Hindi for families who prefer listening." },
             { Icon: Mic, k: "Listens", v: "Ask Saathi by voice — Hindi, English or Hinglish." },
