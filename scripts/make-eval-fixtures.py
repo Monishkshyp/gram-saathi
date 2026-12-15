@@ -102,11 +102,11 @@ def exact(v, conf=0.95, **over):
 
 
 docs = []
-def add(doc_id, img, split, quality, source, fields, response, owners=None, second=True, human='yes', land=True, kind='record_of_rights', notes='', handwritten=()):
+def add(doc_id, img, split, quality, source, fields, response, owners=None, second=True, human='yes', land=True, kind='record_of_rights', notes='', handwritten=(), src=None):
     path = os.path.join(ROOT, 'documents', f'{doc_id}.jpg')
     img.convert('RGB').save(path, 'JPEG', quality=72)
     sha = hashlib.sha256(open(path, 'rb').read()).hexdigest()
-    docs.append({'doc_id': doc_id, 'file': f'documents/{doc_id}.jpg', 'mime': 'image/jpeg', 'sha256': sha, 'split': split,
+    docs.append({'doc_id': doc_id, 'source_document_id': src or doc_id.replace('-JB-', '-SRC-'), 'file': f'documents/{doc_id}.jpg', 'mime': 'image/jpeg', 'sha256': sha, 'split': split,
                  'permission': {'status': 'granted', 'record_ref': 'synthetic', 'ai_provider_allowed': True},
                  'capture': {'quality': quality, 'source': source, 'pages': 1},
                  'content': {'script': ['Devanagari', 'Latin'], 'language': 'hi', 'handwritten_fields': list(handwritten), 'record_year': '2024-25'},
@@ -171,6 +171,21 @@ text(d8, (24, 16), STAMP, 22, (170, 20, 20)); text(d8, (24, 70), 'मृत्�
 text(d8, (24, 140), 'नाम: हरि राम    मृत्यु तिथि: 04-01-2025', 26, (0, 0, 0))
 f8 = {k: {'status': 'absent'} for k in KEYS}
 add('SY-JB-0008', im8, 'dev', ['clear'], 'phone_photo', f8, model({}, kind='death_certificate', facts={'deceased': 'हरि राम', 'date': '04-01-2025'}), land=False, kind='death_certificate', second=False)
+
+# 9. a second photo of paper 1 (same source_document_id): tilted, with a shadow. It must share paper 1's split.
+im9 = page(rows_for(v1)).rotate(3, expand=True, fillcolor=(90, 90, 90))
+sh = Image.new('L', im9.size, 0); ImageDraw.Draw(sh).rectangle([0, 0, im9.size[0] // 3, im9.size[1]], fill=110); sh = sh.filter(ImageFilter.GaussianBlur(30))
+im9 = Image.composite(Image.new('RGB', im9.size, (40, 40, 40)), im9, sh)
+add('SY-JB-0009', im9, 'dev', ['skewed', 'shadow'], 'phone_photo', truth_fields(v1), model(exact(v1)),
+    owners=[{'name': 'रमेश कुमार पुत्र हरि सिंह', 'script': 'Devanagari', 'status': 'visible'}], src='SY-SRC-0001', notes='Second photo of the same paper as SY-JB-0001.')
+
+# Hand-written mock replies for the --second-read experiment (record numbers only, spelled out). 0002: the second reading keeps
+# "//" where the first lost it (a disagreement). 0005: both readings say 71 for a printed 77 (agree, both wrong). 0001: agree, right.
+def second(ids):
+    return {k: ({'value': v, 'characters': list(v)} if v is not None else {'value': None, 'characters': None}) for k, v in ids.items()}
+for doc_id, ids in {'SY-JB-0001': {'khewat': 'K-014', 'khatauni': 'KH-022', 'khasra': '45//12'}, 'SY-JB-0002': {'khewat': 'K-031', 'khatauni': 'KH-040', 'khasra': '112//5/2'},
+                    'SY-JB-0005': {'khewat': '71', 'khatauni': 'KH-090', 'khasra': None}}.items():
+    json.dump(second(ids), open(os.path.join(ROOT, 'mock-responses', f'{doc_id}.second.json'), 'w'), ensure_ascii=False, indent=2)
 
 manifest = {'schema': 'gs-eval-manifest/1', 'dataset_id': 'synthetic-jamabandi-demo', 'synthetic': True, 'state': 'HR', 'document_type': 'jamabandi',
             'data_use': {'status': 'approved', 'approved_by': 'n/a (invented documents)', 'approved_on': '2026-12-16', 'ai_provider_processing_approved': True,

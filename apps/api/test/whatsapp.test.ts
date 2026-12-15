@@ -20,6 +20,12 @@ const JAMABANDI: ScanResult = {
   },
   facts: {},
 };
+/** Says "1" (or the given word) to the read-back, then "1" to each record-number check that follows; returns the last replies. */
+async function confirmAll(s: ReturnType<typeof newSession>, d: BotDeps, word = '1') {
+  let r = await handle(s, { kind: 'text', text: word }, d);
+  while (s.step === 'idcheck') r = await handle(s, { kind: 'text', text: '1' }, d);
+  return r;
+}
 const deps = (scan: () => Promise<ScanResult> = async () => JAMABANDI): BotDeps => ({
   readMedia: async (id) => ({ bytes: Buffer.from(`img-${id}`), mime: 'image/jpeg' }), scan, now: () => new Date('2026-12-11T10:00:00Z'), maxScansPerSession: 3,
 });
@@ -42,7 +48,9 @@ test('whole Hindi journey: consent, photo, read-back, deceased owner, family, pr
   const r3 = await handle(s, { kind: 'media', mediaId: '123', mime: 'image/jpeg' }, d);
   assert.match(r3[0]!, /Ramesh Kumar/); assert.match(r3[0]!, /16 kanal/); assert.match(r3[0]!, /नमूना/);
   assert.equal(s.step, 'confirm');
-  assert.match((await handle(s, { kind: 'text', text: 'हाँ' }, d))[0]!, /जीवित/);
+  const ids = await handle(s, { kind: 'text', text: 'हाँ' }, d);
+  assert.equal(s.step, 'idcheck', 'record numbers are checked one by one before anything else'); assert.match(ids[0]!, /एक-एक निशान/);
+  assert.match((await confirmAll(s, d, '1'))[0]!, /जीवित/);
   assert.equal(s.c.record.owner.source, 'confirmed');
   assert.match((await handle(s, { kind: 'text', text: '2' }, d))[0]!, /बेटियों/);
   const r6 = await handle(s, { kind: 'text', text: 'मीरा पत्नी, राजू बेटा, सीता बेटी' }, d);
@@ -295,21 +303,21 @@ test('record numbers are shown exactly as read: "112//5/2" is never shown as "11
   assert.ok(!/112\/5\/2/.test(readBack.replace(/112\/\/5\/2/g, '')), 'no collapsed form anywhere');
   assert.ok(readBack.includes('`K-014`') && readBack.includes('`KH-022`'));
   assert.match(readBack, /character by character/i, 'tells the person how to check and correct');
-  assert.match(readBack, /`112\/\/5\/2` ⚠️ \(please check\)/, 'a number with slashes is always flagged, even at full confidence');
-  assert.doesNotMatch(readBack, /`K-014` ⚠️/, 'a confident number without slashes is not flagged');
+  assert.match(readBack, /`112\/\/5\/2` ⚠️ \(you will check this next\)/, 'a number with slashes is flagged, even at full confidence');
+  assert.match(readBack, /`K-014` ⚠️ \(you will check this next\)/, 'so is every other record number: confidence is never proof');
 });
 
 test('the live failure: "112/5/2" read with full confidence is still flagged for checking', async () => {
   const collapsed: ScanResult = { ...TWO_OWNERS, fields: { ...TWO_OWNERS.fields, khasra: field('112/5/2', 1) } };
   const readBack = await startEnglish(newSession(), deps(async () => collapsed));
-  assert.match(readBack, /`112\/5\/2` ⚠️ \(please check\)/);
+  assert.match(readBack, /`112\/5\/2` ⚠️ \(you will check this next\)/);
 });
 
 test('an unsure record number is flagged, and a typed correction is kept exactly', async () => {
   const unsure: ScanResult = { ...TWO_OWNERS, fields: { ...TWO_OWNERS.fields, khasra: field('112/5/2', 0.7) } };
   const s = newSession(); const d = deps(async () => unsure);
   const readBack = await startEnglish(s, d);
-  assert.match(readBack, /`112\/5\/2` ⚠️ \(please check\)/);
+  assert.match(readBack, /`112\/5\/2` ⚠️ \(you will check this next\)/);
   const r = await handle(s, { kind: 'text', text: 'khasra 112//5/2' }, d);
   assert.match(r[0]!, /`112\/\/5\/2`/); assert.equal(s.step, 'confirm', 'still asks to confirm after a correction');
   assert.equal(s.c.record.khasra.value, '112//5/2'); assert.equal(s.c.record.khasra.source, 'self');
@@ -335,7 +343,7 @@ test('correction and owner parsing', () => {
 test('two owners are asked about one by one; a mixed answer is not applied to both', async () => {
   const s = newSession(); const d = deps(async () => TWO_OWNERS);
   await startEnglish(s, d);
-  const q1 = (await handle(s, { kind: 'text', text: 'yes' }, d))[0]!;
+  const q1 = (await confirmAll(s, d, 'yes'))[0]!;
   assert.match(q1, /\*2\* owners/); assert.match(q1, /Aarav Kumar/); assert.doesNotMatch(q1, /Meera/);
   const q2 = (await handle(s, { kind: 'text', text: '1' }, d))[0]!; // Aarav: alive
   assert.match(q2, /Meera Kumar/); assert.equal(s.step, 'alive');
@@ -344,17 +352,17 @@ test('two owners are asked about one by one; a mixed answer is not applied to bo
   assert.equal(s.c.deceasedName, 'Meera Kumar', 'only the owner who passed away is treated as deceased');
   const r = await handle(s, { kind: 'text', text: 'Rohan son, Isha daughter' }, d);
   const all = r.join('\n');
-  assert.match(all, /Aarav Kumar: alive → their share stays in their name/);
-  assert.match(all, /Meera Kumar: passed away → their share needs an inheritance mutation/);
+  assert.match(all, /Aarav Kumar: alive → no step for their share in this chat/, 'no statement about who owns what');
+  assert.match(all, /Meera Kumar: passed away → report the inheritance of their share to the patwari \(unless it is already entered\)/);
 });
 
 test('two owners both alive: no deceased-owner problem; both passed away: the second is not dropped', async () => {
   const s = newSession(); const d = deps(async () => TWO_OWNERS);
-  await startEnglish(s, d); await handle(s, { kind: 'text', text: 'yes' }, d); await handle(s, { kind: 'text', text: '1' }, d);
+  await startEnglish(s, d); await confirmAll(s, d, 'yes'); await handle(s, { kind: 'text', text: '1' }, d);
   const r = (await handle(s, { kind: 'text', text: '1' }, d)).join('\n');
   assert.equal(s.c.ownerDeceased, false); assert.equal(s.step, 'done'); assert.doesNotMatch(r, /passed away →/);
   const t = newSession();
-  await startEnglish(t, d); await handle(t, { kind: 'text', text: 'yes' }, d); await handle(t, { kind: 'text', text: '2' }, d); await handle(t, { kind: 'text', text: '2' }, d);
+  await startEnglish(t, d); await confirmAll(t, d, 'yes'); await handle(t, { kind: 'text', text: '2' }, d); await handle(t, { kind: 'text', text: '2' }, d);
   const r2 = (await handle(t, { kind: 'text', text: 'Rohan son' }, d)).join('\n');
   assert.match(r2, /This chat covers Aarav Kumar's family/); assert.match(r2, /type \*new\*/);
 });
@@ -364,7 +372,7 @@ test('the result names what was and was not checked, and never says "no major pr
     const s = newSession(); const d = deps(async () => TWO_OWNERS);
     await handle(s, { kind: 'text', text: lang }, d); await handle(s, { kind: 'text', text: '1' }, d);
     await handle(s, { kind: 'media', mediaId: '1', mime: 'image/jpeg' }, d);
-    await handle(s, { kind: 'text', text: '1' }, d); await handle(s, { kind: 'text', text: '1' }, d);
+    await confirmAll(s, d); await handle(s, { kind: 'text', text: '1' }, d);
     const r = (await handle(s, { kind: 'text', text: '1' }, d)).join('\n');
     assert.equal(s.step, 'done');
     assert.doesNotMatch(r, /major problem|बड़ी गड़बड़ी/);
@@ -436,7 +444,7 @@ test('same photo again: not read again at any step, nothing changes, the questio
   assert.match(r1[0]!, /already in your case/); assert.match(r1[1]!, /correct/i, 'repeats the confirm question');
   assert.equal(s.step, 'confirm'); assert.equal(s.c.record.khasra.value, '112//5/2'); assert.equal(s.c.record.khasra.source, 'self');
   // alive / family steps: a photo is never read and never taken as an answer
-  await handle(s, { kind: 'text', text: '1' }, d); assert.equal(s.step, 'alive');
+  await confirmAll(s, d); assert.equal(s.step, 'alive');
   const ra = await handle(s, { kind: 'media', mediaId: 'm3', mime: 'image/jpeg' }, d);
   assert.equal(s.step, 'alive'); assert.ok(s.owners!.every(o => o.alive === null), 'no owner answered by a photo'); assert.match(ra.join('\n'), /Aarav Kumar/);
   await handle(s, { kind: 'text', text: '1' }, d); await handle(s, { kind: 'text', text: '2' }, d); assert.equal(s.step, 'family');

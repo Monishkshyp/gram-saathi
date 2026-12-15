@@ -35,7 +35,7 @@ On 12 Dec 2026 the staging scanner, which uses the same prompt family, read a **
 
 | Evidence | Result |
 |---|---|
-| Automated tests on synthetic readings (`whatsapp-journey.test.ts`) | 19 of 19 pass |
+| Automated tests on synthetic readings (`whatsapp-journey.test.ts`) | 29 of 29 pass (record numbers stage by stage, per-number check, corrections at every stage, in-flight readings, webhook re-delivery, new/delete, 11 checklist scenarios, replays) |
 | Replay of the 5 accepted synthetic readings with ground-truth corrections (`eval:journey`) | 39 of 39 checks pass |
 | The 8 checklist scenarios run against the bot **before** this work | 13 checks failed (ambiguous corrections stored, no name or area correction, conflicting record not reported, unread record numbers not mentioned, corrections missing from the result). All 13 pass now. |
 | Real readings | **Not run** |
@@ -45,7 +45,7 @@ On 12 Dec 2026 the staging scanner, which uses the same prompt family, read a **
 
 | Evidence | Result |
 |---|---|
-| Software consistency, 8 synthetic scenarios (`checklist.ts`) | All checks pass (between 6 and 8 checks per scenario) |
+| Software consistency, 11 synthetic scenarios (`checklist.ts`) | All checks pass |
 | Domain correctness (qualified local reviewer) | **Not reviewed.** Review pack ready: [CHECKLIST_REVIEW_PACK.md](CHECKLIST_REVIEW_PACK.md) |
 
 ## 4. Tool check on the synthetic fixture (not accuracy)

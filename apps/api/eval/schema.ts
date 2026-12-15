@@ -25,7 +25,13 @@ export interface DataUse {
   retention_until: string; notes: string;
 }
 export interface ManifestDoc {
-  doc_id: string; file: string; mime: string; sha256: string;
+  doc_id: string;
+  /**
+   * The underlying paper this image shows (e.g. HR-SRC-0001). Every photo, scan, crop or retake of the same paper shares it,
+   * and all of them must be in the same split, so a document can never be in both development and held-out.
+   */
+  source_document_id: string;
+  file: string; mime: string; sha256: string;
   split: (typeof SPLITS)[number];
   permission: { status: 'granted' | 'pending' | 'withdrawn'; record_ref: string; ai_provider_allowed: boolean };
   capture: { quality: (typeof QUALITY_TAGS)[number][]; source: (typeof SOURCES)[number]; pages: number };
@@ -58,6 +64,7 @@ export interface Annotation {
 }
 
 const ID_RE = /^[A-Z]{2,4}-[A-Z]{2,4}-\d{4}$/; // e.g. HR-JB-0001: no names, villages or numbers from the document
+const SRC_RE = /^[A-Z]{2,4}-SRC-\d{4}$/; // e.g. HR-SRC-0001
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function validateManifest(m: any): string[] {
@@ -75,6 +82,7 @@ export function validateManifest(m: any): string[] {
     const at = `documents[${i}]${d?.doc_id ? ` (${d.doc_id})` : ''}`;
     if (!ID_RE.test(d?.doc_id ?? '')) e.push(`${at}: doc_id must look like HR-JB-0001 (anonymous; never a name, village or record number)`);
     if (ids.has(d?.doc_id)) e.push(`${at}: duplicate doc_id`); ids.add(d?.doc_id);
+    if (!SRC_RE.test(d?.source_document_id ?? '')) e.push(`${at}: source_document_id must look like HR-SRC-0001; give every photo of the same paper the same one`);
     if (typeof d?.file !== 'string' || d.file.includes('..') || d.file.startsWith('/')) e.push(`${at}: file must be a path inside the dataset folder`);
     else if (!d.file.includes(d.doc_id)) e.push(`${at}: file name should be the doc_id (e.g. documents/${d.doc_id}.jpg), not the original file name`);
     if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(d?.mime)) e.push(`${at}: mime must be image/jpeg, image/png, image/webp or application/pdf`);
@@ -88,7 +96,32 @@ export function validateManifest(m: any): string[] {
     if (!Array.isArray(d?.content?.script) || !d.content.script.length) e.push(`${at}: content.script must list the scripts on the page (e.g. Devanagari)`);
     if (m.synthetic === false && /sample|synthetic|demo/i.test(d?.notes ?? '')) e.push(`${at}: a real dataset should not contain synthetic documents; keep them in the synthetic fixture`);
   }
+  // All images of one paper must sit in one split.
+  const splitOf = new Map<string, Set<string>>();
+  for (const d of m.documents) if (d?.source_document_id && d.split !== 'unassigned') splitOf.set(d.source_document_id, new Set([...(splitOf.get(d.source_document_id) ?? []), d.split]));
+  for (const [src, sp] of splitOf) if (sp.size > 1) e.push(`${src}: images of the same paper are in more than one split (${[...sp].join(', ')}); move them all to one`);
   return e;
+}
+
+/**
+ * A second guard for when two images of one paper were given different source IDs by mistake: their reviewed
+ * village + khewat + khatauni + khasra are identical. Returns pairs found in different splits (or with different source IDs).
+ */
+export function sameContentAcrossSources(docs: ManifestDoc[], ann: Map<string, Annotation>): { a: string; b: string; crossSplit: boolean }[] {
+  const sig = (a?: Annotation) => {
+    if (!a) return null;
+    const v = (k: FieldKey) => (a.fields[k]?.status === 'visible' ? a.fields[k].value : null);
+    const ids = [v('khewat'), v('khatauni'), v('khasra')];
+    return ids.filter(Boolean).length >= 2 ? [v('village'), ...ids].join('|') : null;
+  };
+  const seen = new Map<string, ManifestDoc>(); const out: { a: string; b: string; crossSplit: boolean }[] = [];
+  for (const d of docs) {
+    const s = sig(ann.get(d.doc_id)); if (!s) continue;
+    const prev = seen.get(s);
+    if (prev && prev.source_document_id !== d.source_document_id) out.push({ a: prev.doc_id, b: d.doc_id, crossSplit: prev.split !== d.split });
+    else if (!prev) seen.set(s, d);
+  }
+  return out;
 }
 
 export function validateAnnotation(a: any, doc?: ManifestDoc): string[] {

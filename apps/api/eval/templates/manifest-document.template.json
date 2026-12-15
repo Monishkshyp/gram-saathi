@@ -1,5 +1,6 @@
 {
   "doc_id": "HR-JB-0000",
+  "source_document_id": "HR-SRC-0000 (same for every photo of the same paper)",
   "file": "documents/HR-JB-0000.jpg",
   "mime": "image/jpeg",
   "sha256": "<filled by npm run eval:hash>",

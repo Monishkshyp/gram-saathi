@@ -29,9 +29,27 @@ export function acceptedByBot(scan: ScanResult): boolean {
   return scan.quality.readable && !(RECORD_KINDS.has(scan.kind) && key < 2);
 }
 
+export const IDENTIFIER_KEYS = ['khewat', 'khatauni', 'khasra'] as const;
+export type IdentifierKey = (typeof IDENTIFIER_KEYS)[number];
+
+/**
+ * The only change ever made to a record number: whitespace at the very start and end is removed.
+ * Nothing inside the value changes: slashes ("//" stays "//"), dashes, dots, leading zeros, letters and the script are kept.
+ * Returns null for a value that is empty after that.
+ */
+export function cleanIdentifier(v: string | null | undefined): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/^\s+|\s+$/gu, '');
+  return t ? t : null;
+}
+
 /** Read one document. Returns the validated reading and the model's raw text (callers decide whether the raw text may be kept). */
 export async function readWithProvider(provider: AiProvider, bytes: Buffer, mime: string, state: string): Promise<{ scan: ScanResult; raw: string }> {
   if (!WA_SCAN_MIMES.has(mime)) throw new Error('unsupported media type');
   const raw = await provider.scan({ prompt: buildWhatsAppScanPrompt(state), mime, bytes });
-  return { scan: normalizeDocumentScan(parseModelJson(raw)), raw };
+  const scan = normalizeDocumentScan(parseModelJson(raw));
+  // Record numbers stay strings. A number given as a JSON number (e.g. 45 instead of "045") has already lost any leading
+  // zero, so normalizeDocumentScan drops it to null and the person is asked to type it; it is never converted back.
+  for (const k of IDENTIFIER_KEYS) if (scan.fields[k]) scan.fields[k] = { value: cleanIdentifier(scan.fields[k]!.value), confidence: scan.fields[k]!.value === null ? 0 : scan.fields[k]!.confidence };
+  return { scan, raw };
 }

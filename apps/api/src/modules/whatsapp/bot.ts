@@ -1,4 +1,4 @@
-import { buildRoadmap, detectIssues, emptyCase, type CaseState, type DocKind, type Issue } from '@gram-saathi/domain';
+import { detectIssues, emptyCase, type CaseState, type DocKind, type Issue } from '@gram-saathi/domain';
 import crypto from 'node:crypto';
 import type { ScanResult } from '../../ai/prompts.ts';
 
@@ -9,7 +9,7 @@ import type { ScanResult } from '../../ai/prompts.ts';
  */
 
 export type Lang = 'hi' | 'en';
-export type Step = 'new' | 'consent' | 'photo' | 'confirm' | 'alive' | 'family' | 'done';
+export type Step = 'new' | 'consent' | 'photo' | 'confirm' | 'idcheck' | 'alive' | 'family' | 'done';
 export interface Session {
   step: Step; lang: Lang; c: CaseState; scans: number; updatedAt: number;
   /** Owners named in the record, asked about one at a time (alive = true/false once answered). */
@@ -20,7 +20,12 @@ export interface Session {
   edits?: { key: FixKey; from: string; to: string }[];
   /** A later land record that disagrees with what the person already confirmed or typed. Nothing in the case is changed by it. */
   conflicts?: { key: FixKey; kept: string; other: string; typed?: boolean }[];
+  /** Record numbers still to be checked one by one against the paper (every read number is checked, whatever the AI's confidence). */
+  idQueue?: IdKey[];
+  /** Every value the AI read for this case, per field, oldest first, kept apart from the current value (provenance). */
+  readings?: Partial<Record<FixKey, { value: string; confidence: number; photo: number }[]>>;
 }
+type IdKey = 'khewat' | 'khatauni' | 'khasra';
 export type Incoming =
   | { kind: 'text'; text: string }
   | { kind: 'media'; mediaId: string; mime: string }
@@ -39,9 +44,8 @@ export interface BotDeps {
 
 export const NOTICE_VERSION = 'wa-2026-12';
 const LOW = 0.6;
-/** Record numbers decide which land is meant, so anything below this is flagged for a character-by-character check. */
-const ID_SURE = 0.9;
 const ID_KEYS = new Set(['khewat', 'khatauni', 'khasra']);
+const ID_ORDER: IdKey[] = ['khewat', 'khatauni', 'khasra'];
 export type FixKey = 'khewat' | 'khatauni' | 'khasra' | 'owner' | 'area' | 'village' | 'tehsil' | 'share';
 const FIX_WORDS: [RegExp, FixKey][] = [
   [/^(khewat|खेवट|khata|खाता)$/iu, 'khewat'], [/^(khatauni|खतौनी)$/iu, 'khatauni'], [/^(khasra|खसरा|survey)$/iu, 'khasra'],
@@ -87,7 +91,7 @@ export function parseOwners(value: string): string[] {
   return out.slice(0, 6);
 }
 
-export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined }; }
+export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined, idQueue: undefined, readings: undefined }; }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[।.!?]+$/u, '');
 const YES = new Set(['1', 'haan', 'han', 'ha', 'hā', 'yes', 'y', 'ok', 'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'ठीक', 'sahi', 'सही']);
@@ -136,6 +140,11 @@ const T = {
     'no-field': { hi: '🤔 यह कौन-सा नंबर है? पहले नाम लिखें: *खसरा …*, *खेवट …* या *खतौनी …*', en: '🤔 Which number is this? Write its name first: *khasra …*, *khewat …* or *khatauni …*' },
     'too-long': { hi: '🤔 यह एक जगह के लिए बहुत लंबा है। छोटा करके फिर लिखें।', en: '🤔 That is too long for one entry. Please type it again, shorter.' },
   },
+  idQ: (label: string, value: string, i: number, n: number) => ({
+    hi: `🔢 *${label}* (${i + 1}/${n}) — काग़ज़ से *एक-एक निशान* मिलाएँ: \`${value}\`\n(// और / अलग होते हैं; 0 और O, 1 और / भी)\n*1* = बिल्कुल यही है\nग़लत है तो सही नंबर लिखें, जैसे *112//5/2*\n*2* = काग़ज़ पर साफ़ नहीं पढ़ पा रहा`,
+    en: `🔢 *${label}* (${i + 1} of ${n}) — compare with your paper *character by character*: \`${value}\`\n(// and / are different; so are 0 and O, 1 and /)\n*1* = exactly the same\nIf it is different, type the correct number, like *112//5/2*\n*2* = I can't read it clearly on the paper`,
+  }),
+  idUnchecked: (label: string) => ({ hi: `ठीक है, ${label} को "आपने नहीं मिलाया" लिखकर रख रहा हूँ। इसे पटवारी से पक्का करें।`, en: `OK, I will keep ${label} marked "not checked by you". Confirm it with the patwari.` }),
   ownerLocked: { hi: 'मालिक का नाम मालिकों वाले सवालों से पहले ही बदला जा सकता है। बदलना हो तो *नया* लिखें और फ़ोटो फिर से भेजें।', en: 'Owner names can only be changed before the owner questions. To change them, type *new* and send the photo again.' },
   needPhoto: { hi: 'पहले जमाबंदी की फ़ोटो भेजें; फिर मैंने जो पढ़ा उसे आप ठीक कर सकते हैं।', en: 'Send a photo of the record first; then you can correct what I read.' },
   sameRecord: { hi: '✅ यह काग़ज़ उन्हीं बातों से मेल खाता है जिनकी आपने पुष्टि की थी। केस में जोड़ दिया।', en: '✅ This paper matches what you already confirmed. I added it to your case.' },
@@ -152,6 +161,18 @@ const T = {
   voice: { hi: '🎤 आवाज़ वाला संदेश अभी समझ नहीं पाता। कृपया फ़ोटो भेजें या लिखकर बताएँ।', en: '🎤 I cannot understand voice notes yet. Please send a photo or type your answer.' },
   other: { hi: 'कृपया फ़ोटो भेजें या लिखकर जवाब दें।', en: 'Please send a photo or type your reply.' },
   deleted: { hi: '🗑️ आपकी सारी जानकारी ग्राम साथी के सर्वर से मिटा दी गई। इस चैट के संदेश आपके फ़ोन और WhatsApp पर रहते हैं; उन्हें आप WhatsApp में मिटा सकते हैं। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ Everything you shared has been deleted from Gram Saathi\'s server. The messages in this chat stay on your phone and with WhatsApp; you can delete them in WhatsApp. Type *hi* to start again.' },
+  deceased: (name: string) => ({
+    hi: `🔴 इस कॉपी में *${name}* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है।\nहरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है; पटवारी इसे इंतक़ाल रजिस्टर में दर्ज करता है और फ़ैसला राजस्व अधिकारी करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। पहले पटवारी से पूछें कि विरासत का इंतक़ाल पहले से दर्ज या लंबित तो नहीं है — यह जमाबंदी में सिर्फ़ कैफ़ियत (remarks) में भी दिख सकता है।`,
+    en: `🔴 *${name}* is still named as an owner on this copy, and you told me they have passed away.\nUnder the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.`,
+  }),
+  stepInherit: (name: string) => ({
+    hi: `👣 *आपका अगला क़दम:* ${name} की विरासत (विरासत इंतक़ाल) के बारे में पटवारी से बात करें\n📍 *कहाँ:* आपके गाँव का पटवारी, या तहसील कार्यालय\n📌 *आधिकारिक आधार:* विरासत की सूचना पटवारी को देनी होती है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)।\n\n📝 *तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है; क्या चाहिए यह पटवारी / तहसील बताएँगे।* परिवार अक्सर ये तैयार रखते हैं:\n• ${name} का मृत्यु प्रमाण पत्र\n• हर वारिस का नाम और रिश्ता, शादीशुदा बेटियाँ भी\n• हर वारिस का एक पहचान पत्र\n• यह जमाबंदी की कॉपी`,
+    en: `👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for ${name}\n📍 *Where:* the patwari for your village, or the tehsil office\n📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).\n\n📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:\n• Death certificate of ${name}\n• Name and relation of every heir, including married daughters\n• An ID for each heir\n• This Jamabandi copy`,
+  }),
+  stepCopy: {
+    hi: '👣 *ज़रूरी नहीं, सिर्फ़ जानकारी:* अगर कोई बैंक, अदालत या दफ़्तर यह रिकॉर्ड माँगे तो उसे आम तौर पर *प्रमाणित प्रति (फ़र्द)* चाहिए, फ़ोटो या मुफ़्त ऑनलाइन प्रिंट नहीं। हरियाणा में जमाबंदी और इंतक़ाल की प्रमाणित प्रति तहसील के फ़र्द केंद्र से मिलती है (हरियाणा सेवा का अधिकार अधिनियम में अधिसूचित सेवा)।\nइस काग़ज़ से मैं कोई और क़दम नहीं सुझा रहा।',
+    en: '👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).\nI am not suggesting any other step from this paper.',
+  },
   disclaimer: { hi: '_यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_', en: '_This is guidance, not a legal decision. The Patwari / tehsil office decides._' },
   after: { hi: 'और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। सब मिटाने के लिए: *मिटाओ*', en: 'Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*' },
 };
@@ -174,22 +195,6 @@ const ISSUE_HI: Record<string, string> = {
   'old-record': 'आपकी जमाबंदी की कॉपी पुरानी है — नई कॉपी निकलवाएँ।',
   remarks: 'रिकॉर्ड के "कैफ़ियत" (remarks) कॉलम में कुछ लिखा है — पटवारी से इसका मतलब पूछें।',
   'low-confidence': 'फ़ोटो से पढ़ी कुछ बातें पक्की नहीं हैं — असली काग़ज़ से मिलाएँ।',
-};
-const CARRY_HI: Record<string, string> = {
-  'Death certificate': 'मृत्यु प्रमाण पत्र',
-  'Legal-heir / family list (as your state requires)': 'वारिसों / परिवार की सूची (परिवार पहचान पत्र)',
-  'ID of each applicant': 'हर आवेदक का पहचान पत्र',
-  'Latest record copy': 'जमाबंदी की नई कॉपी',
-  'Two IDs showing each spelling': 'दोनों वर्तनी वाले दो पहचान पत्र',
-  'Self-declaration / affidavit': 'स्व-घोषणा / शपथ पत्र',
-  'Consent affidavit': 'सहमति का शपथ पत्र',
-  "Heir's ID copy": 'वारिस के पहचान पत्र की कॉपी',
-  'Heir details': 'वारिसों का ब्योरा',
-  'Consent of heirs living away': 'बाहर रहने वाले वारिसों की सहमति',
-  'Record copy': 'जमाबंदी की कॉपी',
-  'Village, tehsil and khasra / survey number': 'गाँव, तहसील और खसरा नंबर',
-  'Khasra / survey number': 'खसरा नंबर',
-  'Small copy fee where applicable': 'कॉपी की छोटी फ़ीस',
 };
 const RELATIONS: [RegExp, string][] = [
   [/^(पत्नी|wife|patni|biwi|बीवी|घरवाली)$/iu, 'Spouse'], [/^(पति|husband|pati)$/iu, 'Spouse'],
@@ -240,8 +245,9 @@ function readBack(c: CaseState, s: ScanResult, lang: Lang): string {
     const conf = cur.confidence ?? 1;
     // Record numbers are shown character for character in monospace, so "112//5/2" cannot look like "112/5/2".
     // Live test, 12 Dec 2026: the AI read "112//5/2" as "112/5/2" four times out of four, each time with confidence 1.0.
-    // So a number with a slash is always flagged for a character-by-character check, whatever the AI's confidence says.
-    if (ID_KEYS.has(key)) return `• ${label}: \`${v}\`${conf < ID_SURE || v.includes('/') ? (hi ? ' ⚠️ (ध्यान से मिलाएँ)' : ' ⚠️ (please check)') : ''}`;
+    // Confidence is therefore never treated as proof: EVERY record number that was read is flagged here and then
+    // checked by the person one by one (step 'idcheck'), whatever confidence the AI reported.
+    if (ID_KEYS.has(key)) return `• ${label}: \`${v}\`${hi ? ' ⚠️ (आगे एक-एक करके मिलाएँगे)' : ' ⚠️ (you will check this next)'}`;
     return `• ${label}: *${v}*${conf < LOW ? (hi ? ' (पक्का नहीं)' : ' (not sure)') : ''}`;
   };
   const lines = (['owner', 'share', 'village', 'tehsil', 'khewat', 'khatauni', 'khasra', 'area', 'year'] as const).map(show).filter(Boolean);
@@ -266,9 +272,19 @@ function conflictsWith(c: CaseState, scan: ScanResult): { key: FixKey; kept: str
 /** What the checklist is based on, and how each value got there. Nothing here has been checked against the official record. */
 function basis(s: Session): string {
   const c = s.c; const hi = s.lang === 'hi';
-  const how = (src: string) => (src === 'self' ? (hi ? 'आपने लिखा' : 'you typed it') : src === 'confirmed' ? (hi ? 'पढ़ा गया, आपने पुष्टि की' : 'read from the photo, you confirmed it') : src === 'extracted' ? (hi ? 'फ़ोटो से पढ़ा, पुष्टि नहीं हुई' : 'read from the photo, not confirmed') : (hi ? 'पढ़ा नहीं जा सका' : 'not read'));
+  const how = (k: FixKey, src: string) => {
+    const id = ID_KEYS.has(k);
+    if (src === 'self') {
+      const read = (s.readings?.[k] ?? []).map(r => r.value).filter(v => v !== (c.record as any)[k].value);
+      const was = read.length ? (hi ? ` (फ़ोटो में पढ़ा गया था: ${read.map(v => fmt(k, v)).join(', ')})` : ` (the photo was read as ${read.map(v => fmt(k, v)).join(', ')})`) : '';
+      return (hi ? 'आपने लिखा' : 'you typed it') + was;
+    }
+    if (src === 'confirmed') return id ? (hi ? 'पढ़ा गया, आपने काग़ज़ से मिलाया' : 'read from the photo, you checked it against the paper') : (hi ? 'पढ़ा गया, आपने पुष्टि की' : 'read from the photo, you confirmed it');
+    if (src === 'extracted') return id ? (hi ? 'फ़ोटो से पढ़ा, आपने *नहीं* मिलाया ⚠️' : 'read from the photo, *not* checked by you ⚠️') : (hi ? 'फ़ोटो से पढ़ा, पुष्टि नहीं हुई' : 'read from the photo, not confirmed');
+    return hi ? 'पढ़ा नहीं जा सका' : 'not read';
+  };
   const keys: FixKey[] = ['owner', 'village', 'tehsil', 'khewat', 'khatauni', 'khasra', 'area'];
-  const lines = keys.map(k => { const f = (c.record as any)[k] as { value: string; source: string }; const v = k === 'area' ? areaOf(c) : f.value; return `• ${LABEL[k][s.lang]}: ${v ? `${fmt(k, v)} — ${how(f.source)}` : `— ${how('empty')}`}`; });
+  const lines = keys.map(k => { const f = (c.record as any)[k] as { value: string; source: string }; const v = k === 'area' ? areaOf(c) : f.value; return `• ${LABEL[k][s.lang]}: ${v ? `${fmt(k, v)} — ${how(k, f.source)}` : `— ${how(k, 'empty')}`}`; });
   const edits = (s.edits ?? []).filter(e => e.from && e.from !== e.to).map(e => `• ${LABEL[e.key][s.lang]}: ${fmt(e.key, e.from)} → ${fmt(e.key, e.to)}`);
   return `${hi ? '📋 *यह सूची इन बातों पर आधारित है* (सरकारी रिकॉर्ड से जाँची नहीं गईं):' : '📋 *This list is based on* (none of it checked against the official record):'}\n${lines.join('\n')}${edits.length ? `\n${hi ? '✏️ आपके सुधार:' : '✏️ Your corrections:'}\n${edits.join('\n')}` : ''}`;
 }
@@ -279,38 +295,49 @@ function chatFindings(s: Session): string[] {
   if (s.conflicts?.length) out.push(`🔴 ${hi ? 'आपके काग़ज़ आपस में अलग हैं' : 'Your papers disagree'}: ${s.conflicts.map(x => `${LABEL[x.key][s.lang]} ${fmt(x.key, x.kept)} ${hi ? 'बनाम' : 'vs'} ${fmt(x.key, x.other)}`).join('; ')}. ${hi ? 'आवेदन से पहले पटवारी से पूछें कि कौन-सा सही और ताज़ा है।' : 'Ask the patwari which is correct and current before applying.'}`);
   const missing = (['khewat', 'khasra'] as const).filter(k => !c.record[k].value);
   if (missing.length) out.push(`🟡 ${hi ? `काग़ज़ से पढ़ा नहीं जा सका: ${missing.map(k => LABEL[k].hi).join(', ')}। दफ़्तर में ये नंबर चाहिए होंगे — काग़ज़ पर दिखें तो लिखें (जैसे *खसरा 112//5/2*), वरना पटवारी से पूछें।` : `Not read from your paper: ${missing.map(k => LABEL[k].en).join(', ')}. The office will need these numbers — type them if you can see them (like *khasra 112//5/2*), or ask the patwari.`}`);
+  const unchecked = ID_ORDER.filter(k => c.record[k].value && c.record[k].source === 'extracted');
+  if (unchecked.length) out.push(`🟡 ${hi ? `आपने काग़ज़ से नहीं मिलाया: ${unchecked.map(k => `${LABEL[k].hi} ${fmt(k, c.record[k].value)}`).join(', ')}। इस्तेमाल से पहले एक-एक निशान मिलाएँ या पटवारी से पक्का करें।` : `Not checked against your paper: ${unchecked.map(k => `${LABEL[k].en} ${fmt(k, c.record[k].value)}`).join(', ')}. Check it character by character before using it, or confirm it with the patwari.`}`);
   if (c.ownerDeceased && !c.heirs.length) out.push(`🟡 ${hi ? 'परिवार के सदस्यों के नाम नहीं मिले। विरासत इंतक़ाल में हर वारिस (शादीशुदा बेटियाँ भी) का नाम चाहिए; पटवारी पूरी सूची माँगेंगे।' : 'No family members were listed. An inheritance mutation needs every legal heir (married daughters too); the patwari will ask for the full list.'}`);
   return out;
+}
+
+/** Units the shared area check cannot convert (kanal, marla, sarsai, bigha, biswa, killa). Such areas are shown exactly as written and never compared. */
+const LOCAL_UNIT = /kanal|marla|sarsai|bigha|biswa|kill?a|कनाल|मरला|सरसाई|बीघा|बिस्वा|किल्ला|किला/iu;
+const METRIC_UNIT = /hectare|\bha\b|acre|sq\.?\s?m|square met|हेक्टेयर|एकड़/iu;
+/** The shared rules may compare areas only when the record's unit is stated and is one they convert exactly. */
+function areaComparable(c: CaseState): boolean {
+  const text = `${c.record.area.value} ${c.record.unit.value}`;
+  return !LOCAL_UNIT.test(text) && METRIC_UNIT.test(text);
 }
 
 function result(s: Session, now: Date): string[] {
   const c = s.c, lang = s.lang;
   const hi = lang === 'hi';
-  const issues = detectIssues(c, now).filter(i => i.id !== 'low-confidence');
-  const road = buildRoadmap(c).filter(s => !s.done && s.id !== 'check-record' && s.id !== 'house');
+  const comparable = areaComparable(c);
+  // Area findings need a conversion; for kanal / marla (or a missing unit) there is no supported one, so none is made.
+  const issues = detectIssues(c, now).filter(i => i.id !== 'low-confidence' && (comparable || !i.id.startsWith('area-')));
   const icon = (i: Issue) => (i.severity === 'high' ? '🔴' : i.severity === 'medium' ? '🟡' : '⚪');
-  const issueText = (i: Issue) => (hi ? ISSUE_HI[i.id.startsWith('area-') ? 'area' : i.id] ?? i.title : `${i.title}. ${i.action}`);
+  // The deceased-owner finding is worded for WhatsApp: it cites the law it relies on and does not assume no mutation is pending.
+  const issueText = (i: Issue) => (i.id === 'deceased-owner' ? T.deceased(c.deceasedName)[lang].replace(/^🔴 /u, '') : hi ? ISSUE_HI[i.id.startsWith('area-') ? 'area' : i.id] ?? i.title : `${i.title}. ${i.action}`);
   const lines = [...chatFindings(s), ...issues.slice(0, 5).map(i => `${icon(i)} ${issueText(i)}`)];
   const first = lines.length
     ? `${hi ? (lines.length > 1 ? `🔍 मुझे *${lines.length}* बातें मिलीं जिन पर ध्यान देना है:` : '🔍 मुझे *1* बात मिली जिस पर ध्यान देना है:') : `🔍 I found *${lines.length}* thing${lines.length > 1 ? 's' : ''} to sort out:`}\n\n${lines.join('\n\n')}`
     : hi ? '✅ जो जाँच मैं इस काग़ज़ और आपके जवाबों से कर सकता हूँ, उनमें मुझे कोई दिक़्क़त नहीं मिली।' : '✅ In the checks I can do from this paper and your answers, I did not find a problem.';
+  const areaChecked = comparable ? (hi ? ', और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं' : ', and (if you sent more papers) whether the area matches') : '';
+  const areaNot = comparable ? '' : (hi ? ', अलग-अलग काग़ज़ों में रकबा मेल खाता है या नहीं (कनाल / मरला जैसा लिखा है वैसा ही दिखाया है; मैं इन्हें बदलता या मिलाता नहीं)' : ', whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them)');
   const scope = hi
-    ? '🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम, और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं।\n*नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, या ज़मीन की असली हद। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।'
-    : '🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.\n*What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.';
+    ? `🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम${areaChecked}।\n*नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, ज़मीन की असली हद${areaNot}। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।`
+    : `🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column${areaChecked}.\n*What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground${areaNot}. Only the patwari / tehsil can confirm those.`;
   const owners = s.owners ?? [];
   const dead = owners.filter(o => o.alive === false);
   const ownerLines = owners.length > 1 ? (hi ? '👥 *मालिक:*\n' : '👥 *Owners:*\n') + owners.map(o => o.alive === false
-    ? (hi ? `• ${o.name}: देहांत हो गया → इनके हिस्से का विरासत इंतक़ाल होगा` : `• ${o.name}: passed away → their share needs an inheritance mutation`)
-    : (hi ? `• ${o.name}: जीवित → इनका हिस्सा इन्हीं के नाम रहेगा` : `• ${o.name}: alive → their share stays in their name`)).join('\n')
-    + (dead.length > 1 ? (hi ? `\n_यह बातचीत ${dead[0]!.name} के परिवार के लिए है। गुज़र चुके हर मालिक का इंतक़ाल अलग होता है; बाकी के लिए *नया* लिखकर फिर से शुरू करें।_` : `\n_This chat covers ${dead[0]!.name}'s family. Each owner who has passed away needs a separate inheritance mutation; type *new* to go through the others._`) : '') : null;
+    ? (hi ? `• ${o.name}: देहांत हो गया → इनके हिस्से की विरासत की सूचना पटवारी को दें (अगर पहले से दर्ज न हो)` : `• ${o.name}: passed away → report the inheritance of their share to the patwari (unless it is already entered)`)
+    : (hi ? `• ${o.name}: जीवित → इनके हिस्से के बारे में इस बातचीत में कोई क़दम नहीं` : `• ${o.name}: alive → no step for their share in this chat`)).join('\n')
+    + (dead.length > 1 ? (hi ? `\n_यह बातचीत ${dead[0]!.name} के परिवार के लिए है। गुज़र चुके हर मालिक की विरासत अलग से देखी जाती है; बाकी के लिए *नया* लिखकर फिर से शुरू करें।_` : `\n_This chat covers ${dead[0]!.name}'s family. Each owner who has passed away is a separate inheritance; type *new* to go through the others._`) : '') : null;
   const body = `${first}\n\n${basis(s)}\n\n${scope}`;
   const out = ownerLines ? [ownerLines, body] : [body];
-  const step = road[0];
-  if (step) {
-    const carry = step.carry.map(x => `• ${hi ? CARRY_HI[x] ?? x : x}`).join('\n');
-    const where = hi ? (step.id === 'collect' ? 'ग्राम पंचायत / नगर पालिका (मृत्यु प्रमाण पत्र), CSC (परिवार पहचान पत्र)' : 'पटवारी / तहसील कार्यालय, सुबह 10 से शाम 5 बजे') : step.where;
-    out.push(`${hi ? '👣 *आपका अगला क़दम:*' : '👣 *Your next step:*'} ${hi ? step.titleHi : step.title}\n${hi ? '📍 कहाँ:' : '📍 Where:'} ${where}\n${hi ? '🎒 साथ ले जाएँ:' : '🎒 Carry:'}\n${carry}${road[1] ? `\n\n${hi ? 'उसके बाद:' : 'After that:'} ${hi ? road[1].titleHi : road[1].title}` : ''}\n\n${T.disclaimer[lang]}`);
-  } else out.push(T.disclaimer[lang]);
+  const deceasedOnRecord = issues.some(i => i.id === 'deceased-owner');
+  out.push(`${deceasedOnRecord ? T.stepInherit(c.deceasedName)[lang] : T.stepCopy[lang]}\n\n${T.disclaimer[lang]}`);
   out.push(T.after[lang]);
   return out;
 }
@@ -327,8 +354,36 @@ function applyScan(c: CaseState, s: ScanResult, now: Date): void {
   if (s.kind === 'death_certificate' && !c.ownerDeceased) { c.ownerDeceased = true; c.deceasedName ||= c.record.owner.value; }
 }
 
+/** "1" on the read-back confirms everything except record numbers, which are checked one by one (see 'idcheck'). */
 function confirmRecord(c: CaseState): void {
-  for (const v of Object.values(c.record)) if (v.source === 'extracted') { v.source = 'confirmed'; delete v.confidence; }
+  for (const [k, v] of Object.entries(c.record)) if (v.source === 'extracted' && !ID_KEYS.has(k)) { v.source = 'confirmed'; delete v.confidence; }
+}
+
+/** Remembers what the AI read for each field (kept apart from the current value, for provenance). */
+function noteReadings(s: Session, scan: ScanResult): void {
+  const photo = (s.readings ? Math.max(0, ...Object.values(s.readings).flat().map(r => r!.photo)) : 0) + 1;
+  for (const k of [...ID_ORDER, 'owner', 'area', 'village', 'tehsil', 'share'] as FixKey[]) {
+    const v = scan.fields[k]?.value; if (!v) continue;
+    s.readings = { ...(s.readings ?? {}), [k]: [...(s.readings?.[k] ?? []), { value: v, confidence: scan.fields[k]!.confidence, photo }].slice(-8) };
+  }
+}
+
+/** After the record numbers are checked (or none were read): the owner questions. */
+function startOwners(s: Session): string[] {
+  s.step = 'alive'; s.idQueue = undefined;
+  const names = parseOwners(s.c.record.owner.value);
+  s.owners = (names.length ? names : [s.c.record.owner.value]).map(name => ({ name, alive: null }));
+  return [T.aliveQ(s.owners[0]!.name, 0, s.owners.length)[s.lang]];
+}
+
+/** The next record number to check, or the owner questions when none is left. */
+function nextId(s: Session): string[] {
+  const q = (s.idQueue ?? []).filter(k => s.c.record[k].value && s.c.record[k].source === 'extracted');
+  s.idQueue = q;
+  if (!q.length) return startOwners(s);
+  const total = ID_ORDER.filter(k => s.c.record[k].value).length;
+  const done = total - q.length;
+  return [T.idQ(LABEL[q[0]!][s.lang], s.c.record[q[0]!].value, done, total)[s.lang]];
 }
 
 /** Handle one incoming message. Mutates the session; returns the replies to send, in order. */
@@ -347,17 +402,20 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
 
   // A typed correction ("khasra 112//5/2", "owner …", "area …") at any point after a reading. Unclear ones are asked about, never guessed.
   if (m.kind === 'text' && s.step !== 'new' && s.step !== 'consent') {
-    const fix = parseCorrection(m.text);
+    let fix = parseCorrection(m.text);
+    // While a record number is being checked, a bare value ("112//5/2") is a correction to that number.
+    if (s.step === 'idcheck' && s.idQueue?.length && !YES.has(text) && !NO.has(text) && (!fix || (!isFix(fix) && fix.unclear === 'no-field'))) fix = parseCorrection(`${s.idQueue[0]} ${m.text}`);
     if (fix && !(s.step === 'family' && fix.key === 'owner')) {
       if (s.step === 'photo') return [T.needPhoto[L()]];
       // After the result, an unclear or refused correction repeats only the short "what next" line, not the whole checklist.
       const again = s.step === 'done' ? [T.after[L()]] : repeatQuestion(s, d.now());
       if (!isFix(fix)) return [fix.unclear === 'no-field' ? T.unclear['no-field'][L()] : T.unclear[fix.unclear][L()], ...again];
-      if (fix.key === 'owner' && s.step !== 'confirm') return [T.ownerLocked[L()], ...again];
+      if (fix.key === 'owner' && s.step !== 'confirm' && s.step !== 'idcheck') return [T.ownerLocked[L()], ...again];
       const from = fix.key === 'area' ? areaOf(s.c) : (s.c.record as any)[fix.key].value as string;
       (s.c.record as any)[fix.key] = { value: fix.value, source: 'self' };
       if (fix.key === 'area' && /\p{L}/u.test(fix.value)) s.c.record.unit = { value: '', source: 'self' }; // the unit is part of what was typed
       s.edits = [...(s.edits ?? []), { key: fix.key, from, to: fix.value }].slice(-20);
+      if (s.idQueue) s.idQueue = s.idQueue.filter(k => k !== fix.key); // a typed number is the person's own; it needs no further check
       return [T.fixed(LABEL[fix.key][L()], fix.value, from)[L()], ...repeatQuestion(s, d.now())];
     }
   }
@@ -374,14 +432,22 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
     }
     case 'confirm': {
       if (YES.has(text)) {
-        confirmRecord(s.c); s.step = 'alive';
-        const names = parseOwners(s.c.record.owner.value);
-        s.owners = (names.length ? names : [s.c.record.owner.value]).map(name => ({ name, alive: null }));
-        return [T.aliveQ(s.owners[0]!.name, 0, s.owners.length)[L()]];
+        confirmRecord(s.c);
+        // Every record number that was read is checked by the person, one at a time, whatever the AI's confidence.
+        s.idQueue = ID_ORDER.filter(k => s.c.record[k].value && s.c.record[k].source === 'extracted');
+        if (!s.idQueue.length) return startOwners(s);
+        s.step = 'idcheck'; return nextId(s);
       }
       if (NO.has(text)) { s.step = 'photo'; return [T.askPhoto[L()]]; }
       if (m.kind === 'media') break; // a new photo instead of an answer: read it
       return [T.pickNumber[L()], T.confirmQ[L()]];
+    }
+    case 'idcheck': {
+      const k = (s.idQueue ?? [])[0];
+      if (!k) return startOwners(s);
+      if (YES.has(text)) { s.c.record[k] = { value: s.c.record[k].value, source: 'confirmed' }; return nextId(s); }
+      if (NO.has(text)) { s.idQueue = s.idQueue!.slice(1); return [T.idUnchecked(LABEL[k][L()])[L()], ...nextId(s)]; }
+      return [T.pickNumber[L()], ...nextId(s)]; // a photo or anything else: not read, not taken as an answer
     }
     case 'alive': {
       const owners = s.owners ?? (s.owners = [{ name: s.c.record.owner.value, alive: null }]);
@@ -439,6 +505,7 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
       if (s.step === 'done') return [ack, ...result(s, d.now())];
       return [ack, T.askPhoto[L()]];
     }
+    noteReadings(s, scan);
     if (s.step === 'done') {
       // The record was already confirmed: a later land record never overwrites it and never restarts the questions.
       const diff = conflictsWith(s.c, scan);
@@ -464,6 +531,7 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
 function repeatQuestion(s: Session, now: Date): string[] {
   const L = s.lang;
   if (s.step === 'confirm') return [T.confirmQ[L]];
+  if (s.step === 'idcheck') return nextId(s);
   if (s.step === 'alive') { const o = s.owners ?? []; const i = o.findIndex(x => x.alive === null); return i >= 0 ? [T.aliveQ(o[i]!.name, i, o.length)[L]] : []; }
   if (s.step === 'family') { const o = s.owners ?? []; return [o.length > 1 ? T.familyOf(s.c.deceasedName)[L] : T.familyQ[L]]; }
   if (s.step === 'done') return result(s, now);

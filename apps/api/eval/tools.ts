@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadDataset, outputIsPrivate } from './run.ts';
-import { FIELD_KEYS, IDENTIFIER_KEYS, secondReviewed, type Manifest } from './schema.ts';
+import { FIELD_KEYS, IDENTIFIER_KEYS, sameContentAcrossSources, secondReviewed, type Manifest } from './schema.ts';
 
 export const PRIVATE_DIR = 'eval-private/whatsapp-jamabandi';
 
@@ -23,15 +23,27 @@ export function emptyManifest(): Manifest {
   };
 }
 
-/** Deterministic dev/held-out assignment: about 30% held out, spread across quality tags, decided by a hash of the doc_id (not by looking at results). */
+/**
+ * Deterministic dev/held-out assignment by PAPER, not by image: all images sharing a source_document_id move together.
+ * About 30% of papers are held out, spread across quality mixes, chosen by a hash of the source ID (never by results).
+ * A paper that already has an image in dev or held-out keeps that split for its new images. Assigned images never move.
+ */
 export function assignSplits(m: Manifest, heldoutShare = 0.3): number {
   let changed = 0;
-  const groups = new Map<string, typeof m.documents>();
-  for (const d of m.documents.filter(d => d.split === 'unassigned')) { const k = [...d.capture.quality].sort().join('+'); groups.set(k, [...(groups.get(k) ?? []), d]); }
-  for (const docs of groups.values()) {
-    const ordered = [...docs].sort((a, b) => crypto.createHash('sha256').update(a.doc_id).digest('hex').localeCompare(crypto.createHash('sha256').update(b.doc_id).digest('hex')));
+  const bySource = new Map<string, typeof m.documents>();
+  for (const d of m.documents) bySource.set(d.source_document_id, [...(bySource.get(d.source_document_id) ?? []), d]);
+  const groups = new Map<string, string[]>();
+  for (const [src, docs] of bySource) {
+    const fixed = docs.find(d => d.split !== 'unassigned')?.split;
+    if (fixed) { for (const d of docs) if (d.split === 'unassigned') { d.split = fixed; changed++; } continue; }
+    const k = [...new Set(docs.flatMap(d => d.capture.quality))].sort().join('+');
+    groups.set(k, [...(groups.get(k) ?? []), src]);
+  }
+  const h = (x: string) => crypto.createHash('sha256').update(x).digest('hex');
+  for (const srcs of groups.values()) {
+    const ordered = [...srcs].sort((a, b) => h(a).localeCompare(h(b)));
     const nHeld = Math.round(ordered.length * heldoutShare);
-    ordered.forEach((d, i) => { d.split = i < nHeld ? 'heldout' : 'dev'; changed++; });
+    ordered.forEach((src, i) => { for (const d of bySource.get(src)!) { d.split = i < nHeld ? 'heldout' : 'dev'; changed++; } });
   }
   return changed;
 }
@@ -51,8 +63,10 @@ export function datasetReport(dir: string): { problems: string[]; notes: string[
     const notAnnotated = FIELD_KEYS.filter(k => a.fields[k]?.status === 'not_annotated');
     if (notAnnotated.length) notes.push(`${d.doc_id}: not annotated: ${notAnnotated.join(', ')}`);
   }
+  for (const x of sameContentAcrossSources(manifest.documents, annotations))
+    (x.crossSplit ? problems : notes).push(`${x.a} and ${x.b} have the same village and record numbers but different source_document_id${x.crossSplit ? ', and are in different splits' : ''}: if they are the same paper, give them the same source_document_id`);
   const n = manifest.documents.length; const held = manifest.documents.filter(d => d.split === 'heldout').length; const un = manifest.documents.filter(d => d.split === 'unassigned').length;
-  notes.unshift(`${n} document(s): ${n - held - un} dev, ${held} held-out, ${un} unassigned. Permissions granted: ${manifest.documents.filter(d => d.permission.status === 'granted').length}; AI processing allowed: ${manifest.documents.filter(d => d.permission.ai_provider_allowed).length}. Data use: ${manifest.data_use.status}${manifest.data_use.ai_provider_processing_approved ? ` (AI processing approved for ${manifest.data_use.approved_provider})` : ' (AI processing NOT approved)'}.`);
+  notes.unshift(`${new Set(manifest.documents.map(d => d.source_document_id)).size} paper(s) in ${n} image(s): ${n - held - un} dev, ${held} held-out, ${un} unassigned. Permissions granted: ${manifest.documents.filter(d => d.permission.status === 'granted').length}; AI processing allowed: ${manifest.documents.filter(d => d.permission.ai_provider_allowed).length}. Data use: ${manifest.data_use.status}${manifest.data_use.ai_provider_processing_approved ? ` (AI processing approved for ${manifest.data_use.approved_provider})` : ' (AI processing NOT approved)'}.`);
   if (!manifest.synthetic && n && n < 50) notes.push(`Target is 50–100 documents; ${n} so far.`);
   const tags = new Map<string, number>(); for (const d of manifest.documents) for (const q of d.capture.quality) tags.set(q, (tags.get(q) ?? 0) + 1);
   notes.push(`Quality tags: ${[...tags].map(([k, v]) => `${k} ${v}`).join(', ') || 'none yet'}`);

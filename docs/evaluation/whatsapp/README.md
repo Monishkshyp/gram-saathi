@@ -18,6 +18,8 @@ This folder holds the evaluation setup for the three things the mentor asked us 
 | [RESULTS.md](RESULTS.md) | Baseline report. Real-document sections are empty until a real run happens |
 | [FAILURES.md](FAILURES.md) | Observed failures, most serious first, with their evidence and status |
 | [CLAIMS.md](CLAIMS.md) | What we can and cannot say, and the evidence for each |
+| [IDENTIFIER_TRACE.md](IDENTIFIER_TRACE.md) | Where `112//5/2` could become `112/5/2`: stage-by-stage trace, what is established and what is not |
+| [CHECKLIST_STATEMENTS.md](CHECKLIST_STATEMENTS.md) | The two checklist statements that needed review: before/after, triggers, sources |
 
 ## How the pieces fit
 
@@ -47,6 +49,7 @@ npm run eval:demo                      # mock run on the synthetic fixture → e
 npm run eval:validate -- --dataset test-fixtures/synthetic/eval-jamabandi
 npm run eval:journey -- --dataset test-fixtures/synthetic/eval-jamabandi --run eval-private/synthetic-demo
 npm run eval:checklist-pack            # regenerates CHECKLIST_REVIEW_PACK.md from the current bot
+node --import tsx apps/api/eval/trace-identifier.ts   # follows one khasra value through every stage (IDENTIFIER_TRACE.md)
 npm test -w apps/api                   # includes eval.test.ts and whatsapp-journey.test.ts
 ```
 
@@ -56,7 +59,7 @@ npm test -w apps/api                   # includes eval.test.ts and whatsapp-jour
 npm run eval:init                      # creates eval-private/whatsapp-jamabandi/ (git-ignored, owner-only permissions)
 # copy each permitted photo to documents/HR-JB-0001.jpg …, add a manifest entry (template: apps/api/eval/templates/)
 npm run eval:hash                      # fills in sha256 for every listed file
-npm run eval:split                     # assigns dev / held-out (about 30% held out, spread across image-quality tags)
+npm run eval:split                     # assigns dev / held-out by PAPER (all photos of one paper together; about 30% of papers held out)
 npm run eval:validate                  # checks the manifest, annotations, permissions and second reviews
 ```
 
@@ -77,6 +80,8 @@ It uses the same `AI_PROVIDER`, `OPENAI_API_KEY` and `OPENAI_MODEL` settings as 
 - the retention date has not passed.
 
 Documents whose own permission is not `granted`, or does not cover AI processing, are skipped and listed. Results can only be written to a git-ignored folder or a folder outside the repository. Raw model text is not kept unless `--keep-raw` is given.
+
+**Optional experiment:** `--second-read` adds a second, record-numbers-only reading of each page (spelled character by character) and reports agreement and which reading was right. It doubles AI calls, is evaluation-only, and nothing may be claimed about it without a real run.
 
 **Held-out set:** use `--split dev` while changing prompts or code. Run `--split heldout` only to measure a finished change. It needs `--heldout-reason "…"`, which is logged in `heldout-log.jsonl`, so repeated peeking is visible.
 

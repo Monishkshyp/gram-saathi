@@ -70,7 +70,8 @@ Until the second review agrees, record numbers are **not scored** (they show as 
 
 ## 5. Dev and held-out
 
-- `npm run eval:split` puts about 30% of documents into **held-out**, spread across image-quality tags and chosen by a hash of the ID, so nobody picks which ones. Documents already assigned are never moved.
+- **Give every image of the same paper the same `source_document_id`** (`HR-SRC-0001`): a second photo, a retake, a scan and a crop of one Jamabandi page are one paper. The split is decided per paper, so no paper can be in both dev and held-out. `eval:validate` refuses a manifest that splits one paper, and flags two images whose reviewed village and record numbers are identical but whose source IDs differ.
+- `npm run eval:split` puts about 30% of **papers** into **held-out**, spread across image-quality mixes and chosen by a hash of the source ID, so nobody picks which ones. Images already assigned never move; a new photo of an assigned paper joins that paper's split.
 - **Dev** documents are for looking at failures and trying prompt or code changes.
 - **Held-out** documents are only for measuring a finished change. Do not open their run reports while you are still changing things. Each held-out run is logged with its reason. If the held-out set has been used to choose between many versions, it is no longer a fair test; collect a fresh held-out set.
 

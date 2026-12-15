@@ -6,9 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main, outputIsPrivate, realRunProblems, loadDataset } from '../eval/run.ts';
 import { charEdits, normalise, rate, scoreDoc, summarise, failureList } from '../eval/score.ts';
-import { validateAnnotation, validateManifest, type Annotation, type Manifest, type ManifestDoc } from '../eval/schema.ts';
+import { sameContentAcrossSources, validateAnnotation, validateManifest, type Annotation, type Manifest, type ManifestDoc } from '../eval/schema.ts';
 import { assignSplits, datasetReport, emptyManifest } from '../eval/tools.ts';
 import { buildWhatsAppScanPrompt, whatsappPromptVersion } from '../src/modules/whatsapp/extract.ts';
+import { parseSecondRead } from '../eval/second-read.ts';
+import { trace } from '../eval/trace-identifier.ts';
 import { WA_ID_RULE } from '../src/modules/whatsapp/routes.ts';
 import type { ScanResult } from '../src/ai/prompts.ts';
 
@@ -39,7 +41,7 @@ test('every rate carries its counts, a 95% interval and an honest sample label',
   assert.equal(rate(50, 60).label, 'small sample'); assert.equal(rate(0, 0).rate, null);
 });
 
-const doc = (over: Partial<ManifestDoc> = {}): ManifestDoc => ({ doc_id: 'HR-JB-0001', file: 'documents/HR-JB-0001.jpg', mime: 'image/jpeg', sha256: 'a'.repeat(64), split: 'dev',
+const doc = (over: Partial<ManifestDoc> = {}): ManifestDoc => ({ doc_id: 'HR-JB-0001', source_document_id: 'HR-SRC-0001', file: 'documents/HR-JB-0001.jpg', mime: 'image/jpeg', sha256: 'a'.repeat(64), split: 'dev',
   permission: { status: 'granted', record_ref: 'P-1', ai_provider_allowed: true }, capture: { quality: ['clear'], source: 'phone_photo', pages: 1 },
   content: { script: ['Devanagari'], language: 'hi', handwritten_fields: [], record_year: '2024-25' }, notes: '', ...over });
 const truth = (fields: Partial<Annotation['fields']>, second = true): Annotation => ({
@@ -161,13 +163,40 @@ test('held-out runs need a logged reason; "all" is only for the synthetic fixtur
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test('dev / held-out assignment is deterministic, about 30% held out, and never moves assigned documents', () => {
-  const mk = () => ({ ...emptyManifest(), documents: Array.from({ length: 20 }, (_, i) => doc({ doc_id: `HR-JB-${String(i + 1).padStart(4, '0')}`, sha256: String(i).padStart(64, '0'), split: i === 0 ? 'dev' : 'unassigned', capture: { quality: [i % 2 ? 'blur' : 'clear'], source: 'phone_photo', pages: 1 } })) });
+test('dev / held-out assignment is by paper: every image of one paper lands in the same split; deterministic; assigned images never move', () => {
+  // 20 papers; papers 1-5 have three images each (a clear photo, a blurred retake, a cropped retake)
+  const mk = () => {
+    const docs: ManifestDoc[] = []; let n = 0;
+    for (let p = 1; p <= 20; p++) for (let v = 0; v < (p <= 5 ? 3 : 1); v++) {
+      n++; const id = `HR-JB-${String(n).padStart(4, '0')}`; docs.push(doc({ doc_id: id, file: `documents/${id}.jpg`, source_document_id: `HR-SRC-${String(p).padStart(4, '0')}`, sha256: String(n).padStart(64, '0'),
+        split: 'unassigned', capture: { quality: [v === 0 ? 'clear' : v === 1 ? 'blur' : 'cropped'], source: 'phone_photo', pages: 1 } }));
+    }
+    return { ...emptyManifest(), documents: docs };
+  };
   const a = mk(), b = mk(); assignSplits(a); assignSplits(b);
-  assert.deepEqual(a.documents.map(d => d.split), b.documents.map(d => d.split));
-  assert.equal(a.documents[0]!.split, 'dev');
-  const held = a.documents.filter(d => d.split === 'heldout');
-  assert.ok(held.length >= 4 && held.length <= 7); assert.ok(held.some(d => d.capture.quality[0] === 'blur') && held.some(d => d.capture.quality[0] === 'clear'));
+  assert.deepEqual(a.documents.map(d => d.split), b.documents.map(d => d.split), 'deterministic');
+  const bySrc = new Map<string, Set<string>>(); for (const d of a.documents) bySrc.set(d.source_document_id, new Set([...(bySrc.get(d.source_document_id) ?? []), d.split]));
+  for (const [src, sp] of bySrc) assert.equal(sp.size, 1, `${src} is in one split only`);
+  const heldPapers = [...bySrc].filter(([, sp]) => sp.has('heldout')).length;
+  assert.ok(heldPapers >= 4 && heldPapers <= 8, `about 30% of papers held out (${heldPapers} of 20)`);
+  assert.deepEqual(validateManifest(a), []);
+  // a new retake of a paper that is already held out joins it there
+  const c = mk(); assignSplits(c); const held = c.documents.find(d => d.split === 'heldout')!;
+  c.documents.push(doc({ doc_id: 'HR-JB-0099', file: 'documents/HR-JB-0099.jpg', source_document_id: held.source_document_id, sha256: 'f'.repeat(64), split: 'unassigned' }));
+  assignSplits(c); assert.equal(c.documents.at(-1)!.split, 'heldout');
+  // a manifest that splits one paper is refused
+  const bad = mk(); assignSplits(bad); const src = bad.documents[0]!.source_document_id;
+  bad.documents.filter(d => d.source_document_id === src).forEach((d, i) => { d.split = i ? 'heldout' : 'dev'; });
+  assert.match(validateManifest(bad).join('\n'), /images of the same paper are in more than one split/);
+  assert.match(validateManifest({ ...emptyManifest(), documents: [doc({ source_document_id: '' })] }).join('\n'), /source_document_id must look like/);
+});
+
+test('two images with the same village and record numbers but different source IDs are caught (as a problem if they are in different splits)', () => {
+  const t = truth({ village: { status: 'visible', value: 'डेमो नगर' }, khewat: { status: 'visible', value: 'K-014' }, khasra: { status: 'visible', value: '45//12' } });
+  const d1 = doc({ doc_id: 'HR-JB-0001', source_document_id: 'HR-SRC-0001', split: 'dev' }), d2 = doc({ doc_id: 'HR-JB-0002', source_document_id: 'HR-SRC-0002', sha256: 'b'.repeat(64), split: 'heldout' });
+  const found = sameContentAcrossSources([d1, d2], new Map([['HR-JB-0001', t], ['HR-JB-0002', { ...t, doc_id: 'HR-JB-0002' }]]));
+  assert.deepEqual(found, [{ a: 'HR-JB-0001', b: 'HR-JB-0002', crossSplit: true }]);
+  assert.deepEqual(sameContentAcrossSources([d1, { ...d2, source_document_id: 'HR-SRC-0001' }], new Map([['HR-JB-0001', t], ['HR-JB-0002', t]])), [], 'same source: fine');
 });
 
 test('the dataset loader refuses a document with no annotation', () => {
@@ -175,4 +204,27 @@ test('the dataset loader refuses a document with no annotation', () => {
   fs.rmSync(path.join(tmp, 'annotations', 'SY-JB-0001.json'));
   assert.match(loadDataset(tmp).problems.join('\n'), /SY-JB-0001: no annotation file/);
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('second-reading experiment: off by default; when on, agreement and disagreement are reported and never resolved by code', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-eval-'));
+  await main(['--dataset', FIXTURE, '--split', 'all', '--out', out], quiet);
+  assert.doesNotMatch(fs.readFileSync(path.join(out, 'summary.md'), 'utf8'), /second, record-numbers-only/);
+  const out2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-eval-'));
+  await main(['--dataset', FIXTURE, '--split', 'all', '--second-read', '--out', out2], quiet);
+  const s = JSON.parse(fs.readFileSync(path.join(out2, 'scores.json'), 'utf8')).summary.secondRead;
+  assert.equal(s.disagree, 1); assert.equal(s.disagreeSecondRight, 1, 'SY-JB-0002: the second reading kept "//"');
+  assert.equal(s.agreeBothWrong, 1, 'SY-JB-0005: both say 71 for a printed 77, which a second reading cannot catch');
+  assert.deepEqual(parseSecondRead('{"khasra":{"value":"112//5/2","characters":["1","1","2","/","5","/","2"]}}').find(x => x.key === 'khasra'),
+    { key: 'khasra', value: '112//5/2', spelled: '112/5/2', selfConsistent: false }, 'a spelling that does not match its value is flagged, not trusted');
+  for (const d of [out, out2]) fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('identifier trace (synthetic): our code keeps the value at every stage; a raw response that already lost a slash is a reading error', async () => {
+  const a = await trace('112//5/2', '112//5/2');
+  for (const [stage, v] of a.slice(1, 8)) assert.equal(v, '112//5/2', stage);
+  const b = await trace('112//5/2', '112/5/2');
+  assert.equal(b[1]![1], '112/5/2', 'already wrong in the raw model text');
+  for (const [stage, v] of b.slice(2, 8)) assert.equal(v, '112/5/2', `${stage}: carried unchanged, not altered further`);
+  assert.equal(b[8]![1], '112//5/2 (self)'); assert.match(b[9]![1], /you typed it \(the photo was read as `112\/5\/2`\)/);
 });

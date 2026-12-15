@@ -45,6 +45,8 @@ export class Chat {
   async samePhoto(id: string) { return this.send({ kind: 'media', mediaId: id, mime: 'image/jpeg' }); }
   async send(m: Incoming) { const replies = await handle(this.s, m, this.deps); this.turns.push({ send: m, replies, step: this.s.step }); return replies; }
   async start(lang: 'en' | 'hi' = 'en') { await this.text(lang === 'en' ? 'English' : 'नमस्ते'); await this.text('1'); }
+  /** "1" (or `word`) to the read-back, then "1" to every record-number check that follows (each is still asked separately). */
+  async confirm(word = '1') { let r = await this.text(word); while (this.s.step === 'idcheck') r = await this.text('1'); return r; }
   all() { return this.turns.flatMap(t => t.replies).join('\n'); }
 }
 
@@ -85,10 +87,14 @@ export async function replayWithCorrections(scan: ScanResult, truth: Annotation)
   }
   const before = JSON.stringify(chat.s.c.record);
   await chat.text('1');
+  while ((chat.s.step as string) === 'idcheck') await chat.text('1');
   while ((chat.s.step as string) === 'alive') await chat.text('1');
   const final = chat.all();
   const basis = basisBlock(final);
-  const checks: Check[] = [{ name: 'conversation reached the final result', ok: (chat.s.step as string) === 'done', detail: chat.s.step }];
+  const askedIds = chat.turns.filter(t => /🔢 \*(Khewat|Khatauni|Khasra)\* \(/.test(t.replies.join('\n'))).length;
+  const readIds = (['khewat', 'khatauni', 'khasra'] as const).filter(k => scan.fields[k]?.value && !corrected.includes(k)).length;
+  const checks: Check[] = [{ name: 'conversation reached the final result', ok: (chat.s.step as string) === 'done', detail: chat.s.step },
+    { name: 'every record number that was read (and not typed) was put to the person to check, one by one', ok: askedIds === readIds, detail: `${askedIds} asked, ${readIds} read` }];
   for (const k of corrected) {
     const f = (chat.s.c.record as any)[k] as { value: string; source: string };
     const want = k === 'area' ? [truth.fields.area.value, truth.fields.unit?.status === 'visible' ? truth.fields.unit.value : ''].filter(Boolean).join(' ') : truth.fields[k].value!;

@@ -92,7 +92,22 @@ ${s.byQuality.map(q => `| ${q.tag} | ${q.docs} | ${p(q.keyExact)} | ${p(q.identi
 - Tokens: ${s.usage.docsWithUsage ? `${s.usage.input} in, ${s.usage.output} out (${s.usage.docsWithUsage} pages reported usage)` : 'not reported'}.
 - Cost: ${s.usage.cost === null ? 'not calculated (no prices given; pass --price-in-per-1m and --price-out-per-1m from the provider\'s current price page)' : `about ${s.usage.cost.toFixed(4)} USD at ${m.prices!.inPer1M}/${m.prices!.outPer1M} per 1M tokens (prices from: ${m.prices!.source})`}.
 
-## Failed and skipped pages
+${s.secondRead ? `## Experiment: second, record-numbers-only reading (--second-read)
+
+Evaluation only; the bot does not use it. Second-reviewed record numbers on ${s.secondRead.pages} page(s)${s.secondRead.failed ? `, ${s.secondRead.failed} second reading(s) failed` : ''}.
+
+| | Count |
+|---|---|
+| Record numbers compared | ${s.secondRead.numbers} |
+| Both readings agree | ${s.secondRead.agree} (both right ${s.secondRead.agreeBothRight}, both wrong ${s.secondRead.agreeBothWrong}) |
+| Readings disagree (would go to the person to check) | ${s.secondRead.disagree} (first right ${s.secondRead.disagreeFirstRight}, second right ${s.secondRead.disagreeSecondRight}, neither ${s.secondRead.disagreeNeitherRight}) |
+| First reading exact | ${p(s.secondRead.firstExact)} |
+| Second reading exact | ${p(s.secondRead.secondExact)} |
+| Second reading's spelling does not match its own value | ${s.secondRead.notSelfConsistent} |
+
+"Both wrong" is the case a second reading cannot catch. Do not adopt this in the bot without a real-document run showing it helps.
+
+` : ''}## Failed and skipped pages
 
 ${s.errors.length ? s.errors.map(e => `- ${e.doc_id}: ${e.error}`).join('\n') : '- none failed'}
 ${m.skipped.length ? m.skipped.map(x => `- skipped ${x.doc_id}: ${x.reason}`).join('\n') : ''}

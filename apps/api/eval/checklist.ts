@@ -34,41 +34,45 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C1-straightforward', title: 'Straightforward record: one owner, alive, nothing flagged', lang: 'en',
     inputs: 'Jamabandi 2024-25, one owner (Ramesh Kumar), khewat K-014, khasra 45//12; person confirms the reading; owner is alive.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.text('1'); await c.text('1'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('1'); },
     checks: (c, t) => [
       has('no problem is invented', !/🔴|🟡/.test(t)),
       has('says it found nothing only within the checks it can do', /In the checks I can do/.test(t)),
       has('names what it could not check (latest record, pending mutations, loans, court cases, boundaries)', /could not check:.*latest record.*pending mutations.*loans.*court cases.*boundaries/s.test(t)),
       has('the checklist lists the confirmed record numbers', basisBlock(t).includes('`K-014`') && basisBlock(t).includes('`45//12`')),
-      has('gives one next step with where to go and what to carry', /Your next step:[\s\S]*Where:[\s\S]*Carry:/.test(t)),
+      has('the only suggestion (a certified copy) is labelled as not required and cites its basis', /Not required, just so you know/.test(t) && /Haryana Right to Service Act/.test(t) && !/Your next step/.test(t)),
+      has('every record number was checked by the person before the result', ['khewat', 'khatauni', 'khasra'].every(k => (c.s.c.record as any)[k].source === 'confirmed') && /you checked it against the paper/.test(basisBlock(t))),
     ],
   },
   {
     id: 'C2-deceased-owner', title: 'Recorded owner has died; family listed (with a daughter)', lang: 'en',
     inputs: 'Same record; the person says the owner has passed away and lists: Meera wife, Raju son, Sita daughter.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.text('1'); await c.text('2'); await c.text('Meera wife, Raju son, Sita daughter'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('Meera wife, Raju son, Sita daughter'); },
     checks: (c, t) => [
-      has('flags that a deceased owner is still on the record', /deceased owner is still on the record/i.test(t)),
+      has('says the owner who died is still named on this copy, as reported by the person', /\*Ramesh Kumar\* is still named as an owner on this copy, and you told me/.test(t)),
+      has('cites the law it relies on, and asks first whether a mutation is already entered or pending', /Punjab Land Revenue Act, 1887, s\. 34/.test(t) && /already entered or pending/.test(t)),
+      has('the document list is labelled preparation guidance, not an official list', /Preparation guidance — not an official list/.test(t)),
+      has('never says an inheritance mutation is definitely needed', !/needs? an inheritance mutation/i.test(t)),
       has('keeps the daughter in the family list', /Sita \(daughter\)/.test(t) && c.s.c.heirs.some(h => h.relation === 'Daughter')),
-      has('asks for the death certificate', /Death certificate/.test(t)),
-      has('points to the patwari / tehsil for the mutation, as a suggestion', /Patwari \/ tehsil/i.test(t) && /guidance, not a legal decision/.test(t)),
+      has('mentions the death certificate only inside the preparation guidance', /Preparation guidance[\s\S]*Death certificate of Ramesh Kumar/.test(t)),
+      has('points to the patwari / tehsil, as guidance', /patwari for your village, or the tehsil office/.test(t) && /guidance, not a legal decision/.test(t)),
       has('does not say who the legal heirs are', !/legal heirs? (is|are)|heirs are/i.test(t)),
     ],
   },
   {
     id: 'C3-missing-family', title: 'Recorded owner has died; no family members given', lang: 'en',
     inputs: 'Same record; owner has passed away; the person types 0 for family members.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.text('1'); await c.text('2'); await c.text('0'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('0'); },
     checks: (c, t) => [
       has('says plainly that no family members were listed and that every heir is needed', /No family members were listed/.test(t) && /every legal heir/.test(t)),
       has('mentions married daughters', /married daughters/.test(t)),
-      has('still flags the deceased owner', /deceased owner is still on the record/i.test(t)),
+      has('still names the owner who died', /is still named as an owner on this copy/.test(t)),
     ],
   },
   {
     id: 'C4-conflicting-documents', title: 'A second Jamabandi disagrees with the confirmed one', lang: 'en',
     inputs: 'Record confirmed (khewat K-014, owner alive); then a different Jamabandi photo showing khewat K-099 and owner Mahesh Singh.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.text('1'); await c.text('1'); await c.photo(jamabandi({ khewat: f('K-099'), owner: f('Mahesh Singh') })); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('1'); await c.photo(jamabandi({ khewat: f('K-099'), owner: f('Mahesh Singh') })); },
     checks: (c, t) => [
       has('says the papers disagree and names both values', /does \*not\* match your case/.test(c.all()) && /`K-014`[^\n]*`K-099`/.test(c.all())),
       has('the confirmed case is not changed by the later paper', c.s.c.record.khewat.value === 'K-014' && c.s.c.record.owner.value === 'Ramesh Kumar'),
@@ -80,7 +84,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C5-unreadable-critical-field', title: 'Khewat and khasra could not be read', lang: 'en',
     inputs: 'Jamabandi photo where the AI returns no khewat and no khasra (both unreadable); person confirms; owner alive.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi({ khewat: f(null, 0), khasra: f(null, 0) })); await c.text('1'); await c.text('1'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi({ khewat: f(null, 0), khasra: f(null, 0) })); await c.confirm(); await c.text('1'); },
     checks: (c, t) => [
       has('the read-back names the numbers that were not read', /Khewat: — not read/.test(c.all()) && /Khasra: — not read/.test(c.all())),
       has('the result says they were not read and asks the person to type them or ask the patwari', /Not read from your paper: Khewat, Khasra/.test(t) && /ask the patwari/.test(t)),
@@ -93,20 +97,20 @@ export const SCENARIOS: Scenario[] = [
     inputs: 'AI reads khasra 112/5/2 and owner "Ramesh Kumr"; person types "khasra 112//5/3", then "khasra 112//5/2", then "owner Ramesh Kumar"; owner has died; family: Meera wife.',
     async play(c) {
       await c.start('en'); await c.photo(jamabandi({ khasra: f('112/5/2', 1), owner: f('Ramesh Kumr') }));
-      await c.text('khasra 112//5/3'); await c.text('khasra 112//5/2'); await c.text('owner Ramesh Kumar'); await c.text('1'); await c.text('2'); await c.text('Meera wife');
+      await c.text('khasra 112//5/3'); await c.text('khasra 112//5/2'); await c.text('owner Ramesh Kumar'); await c.confirm(); await c.text('2'); await c.text('Meera wife');
     },
     checks: (c, t) => [
       has('the last correction wins and is kept exactly', c.s.c.record.khasra.value === '112//5/2' && c.s.c.record.khasra.source === 'self'),
       has('the checklist shows the corrected values as typed', /Khasra: `112\/\/5\/2` — you typed it/.test(basisBlock(t)) && /Owner: \*Ramesh Kumar\* — you typed it/.test(basisBlock(t))),
       has('the checklist lists the corrections in order', /`112\/5\/2` → `112\/\/5\/3`[\s\S]*`112\/\/5\/3` → `112\/\/5\/2`/.test(basisBlock(t))),
-      has('the deceased-owner check uses the corrected owner name', /deceased owner is still on the record/i.test(t)),
+      has('the deceased-owner check uses the corrected owner name', /\*Ramesh Kumar\* is still named as an owner/.test(t)),
       has('the wrong reading is not shown as the case value', !/Khasra: `112\/5\/2` —/.test(basisBlock(t))),
     ],
   },
   {
     id: 'C7-two-owners-one-dead', title: 'Two owners; one alive, one has died', lang: 'en',
     inputs: 'Owner field "Aarav Kumar (1/2 share); Meera Kumar (1/2 share)"; Aarav alive, Meera passed away; family: Rohan son, Isha daughter.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi({ owner: f('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)') })); await c.text('1'); await c.text('1'); await c.text('2'); await c.text('Rohan son, Isha daughter'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi({ owner: f('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)') })); await c.confirm(); await c.text('1'); await c.text('2'); await c.text('Rohan son, Isha daughter'); },
     checks: (c, t) => [
       has('asks about each owner separately', c.turns.filter(x => /is this person alive/.test(x.replies.join())).length === 2),
       has("only the owner who died is treated as deceased", /Aarav Kumar: alive/.test(c.all()) && /Meera Kumar: passed away/.test(c.all())),
@@ -116,12 +120,50 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C8-deceased-owner-hindi', title: 'Deceased owner, in Hindi', lang: 'hi',
     inputs: 'As C2, in Hindi: owner passed away; family: मीरा पत्नी, राजू बेटा, सीता बेटी.',
-    async play(c) { await c.start('hi'); await c.photo(jamabandi()); await c.text('हाँ'); await c.text('2'); await c.text('मीरा पत्नी, राजू बेटा, सीता बेटी'); },
+    async play(c) { await c.start('hi'); await c.photo(jamabandi()); await c.confirm('हाँ'); await c.text('2'); await c.text('मीरा पत्नी, राजू बेटा, सीता बेटी'); },
     checks: (c, t) => [
-      has('flags the deceased owner in Hindi', /विरासत का इंतक़ाल/.test(t)),
+      has('flags the deceased owner in Hindi, citing the law and asking about a pending mutation', /अभी भी मालिक के रूप में दर्ज हैं/.test(t) && /धारा 34/.test(t) && /पहले से दर्ज या लंबित/.test(t)),
+      has('Hindi document list is labelled as preparation guidance', /तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है/.test(t)),
       has('Hindi disclaimer present', /क़ानूनी फ़ैसला नहीं/.test(t)),
       has('Hindi checklist basis present and says nothing is checked against the official record', /सरकारी रिकॉर्ड से जाँची नहीं गईं/.test(t)),
       has('keeps the daughter', /सीता \(बेटी\)/.test(t)),
+    ],
+  },
+  {
+    id: 'C9-kanal-marla-area', title: 'Area in kanal / marla, plus another paper with an area in acres', lang: 'en',
+    inputs: 'Jamabandi area "8" unit "kanal 4 marla"; owner alive; then a sale deed whose facts give area "1 acre".',
+    async play(c) {
+      await c.start('en'); await c.photo(jamabandi({ area: f('8'), unit: f('kanal 4 marla') })); await c.confirm(); await c.text('1');
+      await c.photo({ ...jamabandi(), kind: 'sale_deed', fields: {} as any, facts: { area: '1 acre' } });
+    },
+    checks: (c, t) => [
+      has('the area is kept exactly as written, with its unit', c.s.c.record.area.value === '8' && c.s.c.record.unit.value === 'kanal 4 marla' && /Area: \*8 kanal 4 marla\*/.test(basisBlock(t))),
+      has('no area comparison or conversion is made for kanal / marla', !/Area differs|hectare|\bha\b/i.test(t)),
+      has('says plainly that kanal / marla are not converted or compared', /kanal \/ marla are shown exactly as written; I do not convert or compare them/.test(t)),
+    ],
+  },
+  {
+    id: 'C11-area-without-unit', title: 'Area read without its unit, plus another paper with an area in acres', lang: 'en',
+    inputs: 'Jamabandi area "16" with no unit read; owner alive; then a sale deed whose facts give area "1 acre". (The shared rules would treat a bare 16 as 16 hectares.)',
+    async play(c) {
+      await c.start('en'); await c.photo(jamabandi({ unit: f(null, 0) })); await c.confirm(); await c.text('1');
+      await c.photo({ ...jamabandi(), kind: 'sale_deed', fields: {} as any, facts: { area: '1 acre' } });
+    },
+    checks: (c, t) => [
+      has('no area finding is made from an area with no stated unit', !/Area differs/i.test(t)),
+      has('the area is shown exactly as read, without adding a unit', /Area: \*16\* —/.test(basisBlock(t))),
+    ],
+  },
+  {
+    id: 'C10-confident-wrong-number', title: 'The AI returns a wrong khasra at full confidence', lang: 'en',
+    inputs: 'Paper shows khasra 112//5/2; the AI returns "112/5/2" with confidence 1.0. The person confirms the read-back, then types 112//5/2 when asked to check the khasra.',
+    async play(c) {
+      await c.start('en'); await c.photo(jamabandi({ khasra: f('112/5/2', 1) })); await c.text('1'); await c.text('1'); await c.text('1'); await c.text('112//5/2'); await c.text('1');
+    },
+    checks: (c, t) => [
+      has('full confidence did not skip the check: the khasra was put to the person', /🔢 \*Khasra\* \(3 of 3\)[^\n]*\n?.*`112\/5\/2`/s.test(c.all())),
+      has('the typed value is saved exactly, and the original reading is kept as provenance', c.s.c.record.khasra.value === '112//5/2' && c.s.c.record.khasra.source === 'self' && (c.s.readings?.khasra ?? []).some(r => r.value === '112/5/2')),
+      has('the checklist shows the typed value and what the photo was read as', /Khasra: `112\/\/5\/2` — you typed it \(the photo was read as `112\/5\/2`\)/.test(basisBlock(t))),
     ],
   },
 ];

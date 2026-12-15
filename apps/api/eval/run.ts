@@ -18,7 +18,8 @@ import { GeminiProvider, OpenAIProvider, type AiProvider } from '../src/ai/provi
 import { readWithProvider, whatsappPromptVersion } from '../src/modules/whatsapp/extract.ts';
 import { renderPrivateReport, renderSummary, type RunMeta } from './report.ts';
 import { validateAnnotation, validateManifest, type Annotation, type Manifest, type ManifestDoc } from './schema.ts';
-import { failureList, scoreDoc, summarise, type DocResult } from './score.ts';
+import { failureList, scoreDoc, scoreSecondRead, summarise, type DocResult } from './score.ts';
+import { secondRead, SECOND_READ_MARKER } from './second-read.ts';
 
 export const MAX_REAL_LIMIT = 100;
 
@@ -71,9 +72,10 @@ export class MockProvider implements AiProvider {
   readonly name = 'mock'; readonly model = 'recorded-responses'; current = '';
   constructor(private dir: string) {}
   async chat(): Promise<string> { throw new Error('not used'); }
-  async scan(): Promise<string> {
-    const f = path.join(this.dir, 'mock-responses', `${this.current}.json`);
-    if (!fs.existsSync(f)) throw new Error('no mock response for this document');
+  async scan(i?: { prompt: string }): Promise<string> {
+    const second = i?.prompt.startsWith(SECOND_READ_MARKER);
+    const f = path.join(this.dir, 'mock-responses', `${this.current}${second ? '.second' : ''}.json`);
+    if (!fs.existsSync(f)) throw new Error(second ? 'no mock second reading for this document' : 'no mock response for this document');
     const text = fs.readFileSync(f, 'utf8'); let j: any = null; try { j = JSON.parse(text); } catch { /* raw text, maybe invalid on purpose */ }
     if (j && typeof j.__error === 'string') throw new Error(j.__error);
     return typeof j?.__raw === 'string' ? j.__raw : text;
@@ -108,7 +110,7 @@ export async function main(argv: string[], io: Io = { log: s => console.log(s), 
     dataset: { type: 'string' }, split: { type: 'string', default: 'dev' }, mode: { type: 'string', default: 'mock' }, limit: { type: 'string' },
     docs: { type: 'string' }, out: { type: 'string' }, yes: { type: 'boolean', default: false }, 'keep-raw': { type: 'boolean', default: false },
     'allow-single-review': { type: 'boolean', default: false }, 'heldout-reason': { type: 'string' }, state: { type: 'string' },
-    'price-in-per-1m': { type: 'string' }, 'price-out-per-1m': { type: 'string' }, 'price-source': { type: 'string' },
+    'second-read': { type: 'boolean', default: false }, 'price-in-per-1m': { type: 'string' }, 'price-out-per-1m': { type: 'string' }, 'price-source': { type: 'string' },
   } });
   if (!a.dataset) { io.log('--dataset is required'); return { code: 2 }; }
   const dir = path.resolve(a.dataset);
@@ -145,6 +147,7 @@ export async function main(argv: string[], io: Io = { log: s => console.log(s), 
   const priv = outputIsPrivate(outDir);
   if (!priv.ok) { io.log(`Refusing to write results: ${priv.why}. Use eval-private/ (git-ignored) or a folder outside the repository.`); return { code: 1 }; }
 
+  if (a['second-read']) io.log(`Second, record-numbers-only reading is ON: up to ${docs.length * 2} AI calls instead of ${docs.length}.`);
   io.log(`Plan: ${a.mode.toUpperCase()} run on ${docs.length} document(s) from ${manifest.dataset_id} (${manifest.synthetic ? 'synthetic' : 'REAL'}), split ${a.split}, provider ${provider.name}/${provider.model}, prompt ${whatsappPromptVersion(state)}.${skipped.length ? ` ${skipped.length} skipped for permission.` : ''}\nOutput: ${outDir} (${priv.why})`);
   if (a.mode === 'real') {
     const p = realRunProblems(manifest, provider.name, io.env, { limit, yes: a.yes });
@@ -169,8 +172,17 @@ export async function main(argv: string[], io: Io = { log: s => console.log(s), 
     } catch (e) { pred = { ok: false, error: (e as Error).message.slice(0, 200), latencyMs: Math.round(performance.now() - t0) }; }
     await new Promise(r => setTimeout(r, 0)); // let the usage reader finish
     if (usage.last) pred.usage = usage.last;
+    let second: Awaited<ReturnType<typeof secondRead>> | { error: string } | undefined;
+    if (a['second-read'] && pred.ok) {
+      const u1 = pred.usage; usage.last = undefined;
+      try { second = await secondRead(provider, bytes, d.mime); } catch (e) { second = { error: (e as Error).message.slice(0, 200) }; }
+      await new Promise(r => setTimeout(r, 0));
+      const u2 = usage.last as { input?: number; output?: number } | undefined;
+      if (u2) pred.usage = { input: (u1?.input ?? 0) + (u2.input ?? 0), output: (u1?.output ?? 0) + (u2.output ?? 0) };
+    }
     const r = scoreDoc(d, annotations.get(d.doc_id)!, pred, { requireSecondReview: !a['allow-single-review'] }, manifest.synthetic);
-    results.push(r); preds.push(JSON.stringify({ doc_id: d.doc_id, ...pred, accepted_by_bot: r.acceptedByBot ?? null }));
+    if (second) r.secondRead = 'error' in second ? { error: second.error } : scoreSecondRead(r, second, annotations.get(d.doc_id)!, !a['allow-single-review']);
+    results.push(r); preds.push(JSON.stringify({ doc_id: d.doc_id, ...pred, accepted_by_bot: r.acceptedByBot ?? null, ...(second ? { second_read: second } : {}) }));
     io.log(`  ${d.doc_id}: ${pred.ok ? `read in ${pred.latencyMs} ms` : `FAILED (${pred.error})`}`);
   }
   const prices = a['price-in-per-1m'] && a['price-out-per-1m'] ? { inPer1M: Number(a['price-in-per-1m']), outPer1M: Number(a['price-out-per-1m']), source: a['price-source'] ?? 'not stated' } : null;

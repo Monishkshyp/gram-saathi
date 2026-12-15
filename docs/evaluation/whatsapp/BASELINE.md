@@ -1,5 +1,7 @@
 # Baseline: how the WhatsApp bot reads, checks and answers (16 Dec 2026)
 
+> **Updated later on 16 Dec:** every record number is now checked by the person one by one, whatever the AI's confidence; what the AI read is kept apart from the current value; areas in kanal / marla or with no unit are never compared; the two checklist statements were reworded ([CHECKLIST_STATEMENTS.md](CHECKLIST_STATEMENTS.md)). The identifier trace is in [IDENTIFIER_TRACE.md](IDENTIFIER_TRACE.md). The tables below describe the state when this work started, with the first round of fixes.
+
 Inspected on branch `eval/whatsapp-real-docs`, which starts from `staging` at `59029ff`. Staging's commits after the 12 Dec release changed only the web app; the WhatsApp code was the same as the release.
 
 Evidence labels used below:

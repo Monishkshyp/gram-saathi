@@ -40,6 +40,8 @@ export interface DocResult {
   modelReadable?: boolean; acceptedByBot?: boolean; kind?: string;
   fields: FieldResult[];
   names?: { truth: number; foundExact: number; unsupported: string[]; missing: string[]; originalScriptKept: boolean | null };
+  /** Evaluation-only experiment (--second-read): a record-numbers-only re-reading compared with the first reading and the truth. */
+  secondRead?: { error: string } | { key: string; first: string | null; second: string | null; selfConsistent: boolean; agree: boolean; firstExact: boolean; secondExact: boolean }[];
 }
 
 /** Unicode form, case and whitespace only. Punctuation, digits and letters are never changed. */
@@ -104,6 +106,15 @@ export function scoreDoc(doc: ManifestDoc, truth: Annotation, pred: { ok: boolea
   return base;
 }
 
+/** Compares a second, record-numbers-only reading with the first reading and with second-reviewed ground truth. */
+export function scoreSecondRead(r: DocResult, second: { key: string; value: string | null; selfConsistent: boolean }[], truth: Annotation, requireSecondReview: boolean) {
+  const reviewed = secondReviewed(truth);
+  return second.filter(x => truth.fields[x.key as FieldKey]?.status === 'visible' && (!requireSecondReview || reviewed.has(x.key))).map(x => {
+    const t = truth.fields[x.key as FieldKey].value!; const first = r.fields.find(f => f.key === x.key)?.predicted ?? null;
+    return { key: x.key, first, second: x.value, selfConsistent: x.selfConsistent, agree: first !== null && first === x.value, firstExact: first === t, secondExact: x.value === t };
+  });
+}
+
 /* ---------- aggregation ---------- */
 
 export interface Rate { n: number; of: number; rate: number | null; low: number | null; high: number | null; label: string }
@@ -161,6 +172,7 @@ export interface RunSummary {
   latency: { p50: number | null; p90: number | null; max: number | null; n: number };
   usage: { input: number; output: number; docsWithUsage: number; cost: number | null };
   errors: { doc_id: string; error: string }[];
+  secondRead: null | { pages: number; failed: number; numbers: number; agree: number; agreeBothRight: number; agreeBothWrong: number; disagree: number; disagreeFirstRight: number; disagreeSecondRight: number; disagreeNeitherRight: number; firstExact: Rate; secondExact: Rate; notSelfConsistent: number };
 }
 const KEY_FIELDS = ['owner', 'khewat', 'khatauni', 'khasra', 'area', 'unit', 'village'];
 
@@ -197,6 +209,14 @@ export function summarise(results: DocResult[], prices?: { inPer1M: number; outP
     latency: { p50: pct(lat, 0.5), p90: pct(lat, 0.9), max: lat.length ? Math.max(...lat) : null, n: lat.length },
     usage: { input, output, docsWithUsage: used.length, cost: prices && used.length ? (input * prices.inPer1M + output * prices.outPer1M) / 1e6 : null },
     errors: results.filter(r => !r.ok).map(r => ({ doc_id: r.doc_id, error: r.error ?? 'unknown' })),
+    secondRead: (() => {
+      const withSr = results.filter(r => r.secondRead); if (!withSr.length) return null;
+      const xs = withSr.flatMap(r => (Array.isArray(r.secondRead) ? r.secondRead : []));
+      const ag = xs.filter(x => x.agree), dis = xs.filter(x => !x.agree);
+      return { pages: withSr.length, failed: withSr.filter(r => !Array.isArray(r.secondRead)).length, numbers: xs.length, agree: ag.length, agreeBothRight: ag.filter(x => x.firstExact).length, agreeBothWrong: ag.filter(x => !x.firstExact).length,
+        disagree: dis.length, disagreeFirstRight: dis.filter(x => x.firstExact).length, disagreeSecondRight: dis.filter(x => x.secondExact).length, disagreeNeitherRight: dis.filter(x => !x.firstExact && !x.secondExact).length,
+        firstExact: rate(xs.filter(x => x.firstExact).length, xs.length), secondExact: rate(xs.filter(x => x.secondExact).length, xs.length), notSelfConsistent: xs.filter(x => !x.selfConsistent).length };
+    })(),
   };
 }
 

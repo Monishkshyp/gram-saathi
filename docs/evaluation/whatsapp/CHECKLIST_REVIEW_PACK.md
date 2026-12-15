@@ -12,7 +12,7 @@ The automated checks only test **software consistency** (the checklist uses what
 
 **Inputs (synthetic):** Jamabandi 2024-25, one owner (Ramesh Kumar), khewat K-014, khasra 45//12; person confirms the reading; owner is alive.
 
-**Software consistency (automated):** 8 of 8 checks pass.
+**Software consistency (automated):** 9 of 9 checks pass.
 
 <details><summary>Full conversation as the bot sends it</summary>
 
@@ -40,9 +40,9 @@ The automated checks only test **software consistency** (the checklist uses what
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `45//12` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -50,6 +50,30 @@ The automated checks only test **software consistency** (the checklist uses what
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -65,21 +89,18 @@ The automated checks only test **software consistency** (the checklist uses what
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Get a certified copy of the updated record
-> 📍 Where: Haryana Jamabandi / tehsil office
-> 🎒 Carry:
-> • Khasra / survey number
-> • Small copy fee where applicable
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -109,7 +130,7 @@ Unresolved questions:
 
 **Inputs (synthetic):** Same record; the person says the owner has passed away and lists: Meera wife, Raju son, Sita daughter.
 
-**Software consistency (automated):** 8 of 8 checks pass.
+**Software consistency (automated):** 11 of 11 checks pass.
 
 <details><summary>Full conversation as the bot sends it</summary>
 
@@ -137,9 +158,9 @@ Unresolved questions:
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `45//12` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -147,6 +168,30 @@ Unresolved questions:
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -168,31 +213,32 @@ Unresolved questions:
 >
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 A deceased owner is still on the record. Apply for inheritance mutation through the Patwari / tehsil office with the death certificate and heir details.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Collect the family papers
-> 📍 Where: Home, gram panchayat, tehsil office
-> 🎒 Carry:
-> • Death certificate
-> • Legal-heir / family list (as your state requires)
-> • ID of each applicant
-> • Latest record copy
+> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
+> 📍 *Where:* the patwari for your village, or the tehsil office
+> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
 > 
-> After that: Apply for Intkal (mutation)
+> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
+> • Death certificate of Ramesh Kumar
+> • Name and relation of every heir, including married daughters
+> • An ID for each heir
+> • This Jamabandi copy
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -250,9 +296,9 @@ Unresolved questions:
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `45//12` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -260,6 +306,30 @@ Unresolved questions:
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -279,31 +349,32 @@ Unresolved questions:
 > 
 > 🟡 No family members were listed. An inheritance mutation needs every legal heir (married daughters too); the patwari will ask for the full list.
 > 
-> 🔴 A deceased owner is still on the record. Apply for inheritance mutation through the Patwari / tehsil office with the death certificate and heir details.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Collect the family papers
-> 📍 Where: Home, gram panchayat, tehsil office
-> 🎒 Carry:
-> • Death certificate
-> • Legal-heir / family list (as your state requires)
-> • ID of each applicant
-> • Latest record copy
+> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
+> 📍 *Where:* the patwari for your village, or the tehsil office
+> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
 > 
-> After that: Apply for Intkal (mutation)
+> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
+> • Death certificate of Ramesh Kumar
+> • Name and relation of every heir, including married daughters
+> • An ID for each heir
+> • This Jamabandi copy
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -361,9 +432,9 @@ Unresolved questions:
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `45//12` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -371,6 +442,30 @@ Unresolved questions:
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -386,21 +481,18 @@ Unresolved questions:
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Get a certified copy of the updated record
-> 📍 Where: Haryana Jamabandi / tehsil office
-> 🎒 Carry:
-> • Khasra / survey number
-> • Small copy fee where applicable
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -425,21 +517,18 @@ Unresolved questions:
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Get a certified copy of the updated record
-> 📍 Where: Haryana Jamabandi / tehsil office
-> 🎒 Carry:
-> • Khasra / survey number
-> • Small copy fee where applicable
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -498,7 +587,7 @@ Unresolved questions:
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
 > • Khewat: — not read ⚠️ (type it if you can see it on the paper)
-> • Khatauni: `KH-022`
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
 > • Khasra: — not read ⚠️ (type it if you can see it on the paper)
 > • Area: *16 kanal*
 > • Year: *2024-25*
@@ -507,6 +596,14 @@ Unresolved questions:
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khatauni* (1 of 1) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -525,20 +622,17 @@ Unresolved questions:
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
 > • Khewat: — not read
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
 > • Khasra: — not read
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Get a certified copy of the updated record
-> 📍 Where: Haryana Jamabandi / tehsil office
-> 🎒 Carry:
-> • Khasra / survey number
-> • Small copy fee where applicable
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -596,9 +690,9 @@ Unresolved questions:
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `112/5/2` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `112/5/2` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -633,6 +727,22 @@ Unresolved questions:
 
 **Person:** 1
 
+> 🔢 *Khewat* (2 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (3 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
 > 👤 The record shows *Ramesh Kumar* — is this person alive?
 > *1* = yes
 > *2* = no, they have passed away
@@ -651,35 +761,36 @@ Unresolved questions:
 >
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 A deceased owner is still on the record. Apply for inheritance mutation through the Patwari / tehsil office with the death certificate and heir details.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
-> • Owner: *Ramesh Kumar* — you typed it
+> • Owner: *Ramesh Kumar* — you typed it (the photo was read as *Ramesh Kumr*)
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `112//5/2` — you typed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `112//5/2` — you typed it (the photo was read as `112/5/2`)
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > ✏️ Your corrections:
 > • Khasra: `112/5/2` → `112//5/3`
 > • Khasra: `112//5/3` → `112//5/2`
 > • Owner: *Ramesh Kumr* → *Ramesh Kumar*
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Collect the family papers
-> 📍 Where: Home, gram panchayat, tehsil office
-> 🎒 Carry:
-> • Death certificate
-> • Legal-heir / family list (as your state requires)
-> • ID of each applicant
-> • Latest record copy
+> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
+> 📍 *Where:* the patwari for your village, or the tehsil office
+> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
 > 
-> After that: Apply for Intkal (mutation)
+> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
+> • Death certificate of Ramesh Kumar
+> • Name and relation of every heir, including married daughters
+> • An ID for each heir
+> • This Jamabandi copy
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -737,9 +848,9 @@ Unresolved questions:
 > • Share: *1/1*
 > • Village: *Demo Nagar*
 > • Tehsil: *Demo Tehsil*
-> • Khewat: `K-014`
-> • Khatauni: `KH-022`
-> • Khasra: `45//12` ⚠️ (please check)
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
 > • Area: *16 kanal*
 > • Year: *2024-25*
 > _(This is a sample / demo paper)_
@@ -747,6 +858,30 @@ Unresolved questions:
 > 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
 > 
 > Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
 
 **Person:** 1
 
@@ -773,38 +908,39 @@ Unresolved questions:
 > ---
 >
 > 👥 *Owners:*
-> • Aarav Kumar: alive → their share stays in their name
-> • Meera Kumar: passed away → their share needs an inheritance mutation
+> • Aarav Kumar: alive → no step for their share in this chat
+> • Meera Kumar: passed away → report the inheritance of their share to the patwari (unless it is already entered)
 >
 > ---
 >
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 A deceased owner is still on the record. Apply for inheritance mutation through the Patwari / tehsil office with the death certificate and heir details.
+> 🔴 *Meera Kumar* is still named as an owner on this copy, and you told me they have passed away.
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Aarav Kumar (1/2 share); Meera Kumar (1/2 share)* — read from the photo, you confirmed it
 > • Village: *Demo Nagar* — read from the photo, you confirmed it
 > • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
-> • Khewat: `K-014` — read from the photo, you confirmed it
-> • Khatauni: `KH-022` — read from the photo, you confirmed it
-> • Khasra: `45//12` — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
 > • Area: *16 kanal* — read from the photo, you confirmed it
 > 
-> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column, and (if you sent more papers) whether the area matches.
-> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, or the boundaries on the ground. Only the patwari / tehsil can confirm those.
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
 >
 > ---
 >
-> 👣 *Your next step:* Collect the family papers
-> 📍 Where: Home, gram panchayat, tehsil office
-> 🎒 Carry:
-> • Death certificate
-> • Legal-heir / family list (as your state requires)
-> • ID of each applicant
-> • Latest record copy
+> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Meera Kumar
+> 📍 *Where:* the patwari for your village, or the tehsil office
+> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
 > 
-> After that: Apply for Intkal (mutation)
+> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
+> • Death certificate of Meera Kumar
+> • Name and relation of every heir, including married daughters
+> • An ID for each heir
+> • This Jamabandi copy
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
 >
@@ -834,7 +970,7 @@ Unresolved questions:
 
 **Inputs (synthetic):** As C2, in Hindi: owner passed away; family: मीरा पत्नी, राजू बेटा, सीता बेटी.
 
-**Software consistency (automated):** 7 of 7 checks pass.
+**Software consistency (automated):** 8 of 8 checks pass.
 
 <details><summary>Full conversation as the bot sends it</summary>
 
@@ -862,9 +998,9 @@ Unresolved questions:
 > • हिस्सा: *1/1*
 > • गाँव: *Demo Nagar*
 > • तहसील: *Demo Tehsil*
-> • खेवट: `K-014`
-> • खतौनी: `KH-022`
-> • खसरा: `45//12` ⚠️ (ध्यान से मिलाएँ)
+> • खेवट: `K-014` ⚠️ (आगे एक-एक करके मिलाएँगे)
+> • खतौनी: `KH-022` ⚠️ (आगे एक-एक करके मिलाएँगे)
+> • खसरा: `45//12` ⚠️ (आगे एक-एक करके मिलाएँगे)
 > • रकबा: *16 kanal*
 > • साल: *2024-25*
 > _(यह नमूना / डेमो काग़ज़ है)_
@@ -874,6 +1010,30 @@ Unresolved questions:
 > क्या यह सही है? *1* = हाँ सही है, *2* = नहीं, दोबारा फ़ोटो भेजूँगा
 
 **Person:** हाँ
+
+> 🔢 *खेवट* (1/3) — काग़ज़ से *एक-एक निशान* मिलाएँ: `K-014`
+> (// और / अलग होते हैं; 0 और O, 1 और / भी)
+> *1* = बिल्कुल यही है
+> ग़लत है तो सही नंबर लिखें, जैसे *112//5/2*
+> *2* = काग़ज़ पर साफ़ नहीं पढ़ पा रहा
+
+**Person:** 1
+
+> 🔢 *खतौनी* (2/3) — काग़ज़ से *एक-एक निशान* मिलाएँ: `KH-022`
+> (// और / अलग होते हैं; 0 और O, 1 और / भी)
+> *1* = बिल्कुल यही है
+> ग़लत है तो सही नंबर लिखें, जैसे *112//5/2*
+> *2* = काग़ज़ पर साफ़ नहीं पढ़ पा रहा
+
+**Person:** 1
+
+> 🔢 *खसरा* (3/3) — काग़ज़ से *एक-एक निशान* मिलाएँ: `45//12`
+> (// और / अलग होते हैं; 0 और O, 1 और / भी)
+> *1* = बिल्कुल यही है
+> ग़लत है तो सही नंबर लिखें, जैसे *112//5/2*
+> *2* = काग़ज़ पर साफ़ नहीं पढ़ पा रहा
+
+**Person:** 1
 
 > 👤 रिकॉर्ड में मालिक *Ramesh Kumar* — क्या वे अभी जीवित हैं?
 > *1* = हाँ, जीवित हैं
@@ -893,37 +1053,460 @@ Unresolved questions:
 >
 > 🔍 मुझे *1* बात मिली जिस पर ध्यान देना है:
 > 
-> 🔴 मालिक का देहांत हो चुका है, पर रिकॉर्ड में अभी भी उन्हीं का नाम है। विरासत का इंतक़ाल (नाम चढ़वाना) करवाना होगा।
+> 🔴 इस कॉपी में *Ramesh Kumar* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है।
+> हरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है; पटवारी इसे इंतक़ाल रजिस्टर में दर्ज करता है और फ़ैसला राजस्व अधिकारी करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। पहले पटवारी से पूछें कि विरासत का इंतक़ाल पहले से दर्ज या लंबित तो नहीं है — यह जमाबंदी में सिर्फ़ कैफ़ियत (remarks) में भी दिख सकता है।
 > 
 > 📋 *यह सूची इन बातों पर आधारित है* (सरकारी रिकॉर्ड से जाँची नहीं गईं):
 > • मालिक: *Ramesh Kumar* — पढ़ा गया, आपने पुष्टि की
 > • गाँव: *Demo Nagar* — पढ़ा गया, आपने पुष्टि की
 > • तहसील: *Demo Tehsil* — पढ़ा गया, आपने पुष्टि की
-> • खेवट: `K-014` — पढ़ा गया, आपने पुष्टि की
-> • खतौनी: `KH-022` — पढ़ा गया, आपने पुष्टि की
-> • खसरा: `45//12` — पढ़ा गया, आपने पुष्टि की
+> • खेवट: `K-014` — पढ़ा गया, आपने काग़ज़ से मिलाया
+> • खतौनी: `KH-022` — पढ़ा गया, आपने काग़ज़ से मिलाया
+> • खसरा: `45//12` — पढ़ा गया, आपने काग़ज़ से मिलाया
 > • रकबा: *16 kanal* — पढ़ा गया, आपने पुष्टि की
 > 
-> 🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम, और आपने और काग़ज़ भेजे हों तो रकबा मेल खाता है या नहीं।
-> *नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, या ज़मीन की असली हद। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।
+> 🔎 *मैंने जाँचा:* गुज़र चुके मालिक का नाम रिकॉर्ड में है या नहीं, यह कॉपी कितनी पुरानी है, कैफ़ियत (remarks) कॉलम।
+> *नहीं जाँच सका:* यह सबसे नई जमाबंदी है या नहीं, इस पन्ने पर न दिखे पुराने या लंबित इंतक़ाल, क़र्ज़/गिरवी, कोर्ट केस, ज़मीन की असली हद, अलग-अलग काग़ज़ों में रकबा मेल खाता है या नहीं (कनाल / मरला जैसा लिखा है वैसा ही दिखाया है; मैं इन्हें बदलता या मिलाता नहीं)। ये सिर्फ़ पटवारी / तहसील बता सकते हैं।
 >
 > ---
 >
-> 👣 *आपका अगला क़दम:* परिवार के काग़ज़ इकट्ठा करें
-> 📍 कहाँ: ग्राम पंचायत / नगर पालिका (मृत्यु प्रमाण पत्र), CSC (परिवार पहचान पत्र)
-> 🎒 साथ ले जाएँ:
-> • मृत्यु प्रमाण पत्र
-> • वारिसों / परिवार की सूची (परिवार पहचान पत्र)
-> • हर आवेदक का पहचान पत्र
-> • जमाबंदी की नई कॉपी
+> 👣 *आपका अगला क़दम:* Ramesh Kumar की विरासत (विरासत इंतक़ाल) के बारे में पटवारी से बात करें
+> 📍 *कहाँ:* आपके गाँव का पटवारी, या तहसील कार्यालय
+> 📌 *आधिकारिक आधार:* विरासत की सूचना पटवारी को देनी होती है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)।
 > 
-> उसके बाद: Intkal (mutation) के लिए आवेदन करें
+> 📝 *तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है; क्या चाहिए यह पटवारी / तहसील बताएँगे।* परिवार अक्सर ये तैयार रखते हैं:
+> • Ramesh Kumar का मृत्यु प्रमाण पत्र
+> • हर वारिस का नाम और रिश्ता, शादीशुदा बेटियाँ भी
+> • हर वारिस का एक पहचान पत्र
+> • यह जमाबंदी की कॉपी
 > 
 > _यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_
 >
 > ---
 >
 > और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। सब मिटाने के लिए: *मिटाओ*
+
+</details>
+
+### Domain review (to be filled in by a qualified local reviewer)
+
+| Question | Answer (yes / no / partly) | What should it say instead? | Source (rule, circular, office practice) |
+|---|---|---|---|
+| Is the suggested next action right for this situation in this tehsil? | | | |
+| Is the office named the right one (patwari, tehsil, CSC, gram panchayat)? | | | |
+| Is the list of documents to carry complete and correct? | | | |
+| Is anything stated as fact that should be a suggestion or a question? | | | |
+| Is anything important missing (fees, time limits, hearings, consent of heirs living away)? | | | |
+| Would this mislead a family in any way? | | | |
+
+Unresolved questions:
+
+
+---
+
+## C9-kanal-marla-area: Area in kanal / marla, plus another paper with an area in acres
+
+**Inputs (synthetic):** Jamabandi area "8" unit "kanal 4 marla"; owner alive; then a sale deed whose facts give area "1 acre".
+
+**Software consistency (automated):** 6 of 6 checks pass.
+
+<details><summary>Full conversation as the bot sends it</summary>
+
+**Person:** English
+
+> 🙏 Namaste! I am *Gram Saathi*.
+> I read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.
+> 
+> *Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.
+> 
+> Do you agree? Type *1* = yes, *2* = no
+> (हिंदी के लिए *हिंदी* लिखें)
+
+**Person:** 1
+
+> 📸 Now send one clear photo of your *Jamabandi* (or mutation).
+> • Keep the paper flat, in good light
+> • The whole page should be in the photo
+> • No shadow of your hand
+
+**Person:** [photo of a synthetic Jamabandi]
+
+> 📄 This is what I read:
+> • Owner: *Ramesh Kumar*
+> • Share: *1/1*
+> • Village: *Demo Nagar*
+> • Tehsil: *Demo Tehsil*
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
+> • Area: *8 kanal 4 marla*
+> • Year: *2024-25*
+> _(This is a sample / demo paper)_
+> 
+> 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
+> 
+> Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 👤 The record shows *Ramesh Kumar* — is this person alive?
+> *1* = yes
+> *2* = no, they have passed away
+
+**Person:** 1
+
+> ✅ In the checks I can do from this paper and your answers, I did not find a problem.
+> 
+> 📋 *This list is based on* (none of it checked against the official record):
+> • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
+> • Village: *Demo Nagar* — read from the photo, you confirmed it
+> • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
+> • Area: *8 kanal 4 marla* — read from the photo, you confirmed it
+> 
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
+>
+> ---
+>
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
+> 
+> _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*
+
+**Person:** [photo of a synthetic Jamabandi]
+
+> ✅ Got the paper and added it to your case.
+>
+> ---
+>
+> ✅ In the checks I can do from this paper and your answers, I did not find a problem.
+> 
+> 📋 *This list is based on* (none of it checked against the official record):
+> • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
+> • Village: *Demo Nagar* — read from the photo, you confirmed it
+> • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
+> • Area: *8 kanal 4 marla* — read from the photo, you confirmed it
+> 
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
+>
+> ---
+>
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
+> 
+> _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*
+
+</details>
+
+### Domain review (to be filled in by a qualified local reviewer)
+
+| Question | Answer (yes / no / partly) | What should it say instead? | Source (rule, circular, office practice) |
+|---|---|---|---|
+| Is the suggested next action right for this situation in this tehsil? | | | |
+| Is the office named the right one (patwari, tehsil, CSC, gram panchayat)? | | | |
+| Is the list of documents to carry complete and correct? | | | |
+| Is anything stated as fact that should be a suggestion or a question? | | | |
+| Is anything important missing (fees, time limits, hearings, consent of heirs living away)? | | | |
+| Would this mislead a family in any way? | | | |
+
+Unresolved questions:
+
+
+---
+
+## C11-area-without-unit: Area read without its unit, plus another paper with an area in acres
+
+**Inputs (synthetic):** Jamabandi area "16" with no unit read; owner alive; then a sale deed whose facts give area "1 acre". (The shared rules would treat a bare 16 as 16 hectares.)
+
+**Software consistency (automated):** 5 of 5 checks pass.
+
+<details><summary>Full conversation as the bot sends it</summary>
+
+**Person:** English
+
+> 🙏 Namaste! I am *Gram Saathi*.
+> I read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.
+> 
+> *Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.
+> 
+> Do you agree? Type *1* = yes, *2* = no
+> (हिंदी के लिए *हिंदी* लिखें)
+
+**Person:** 1
+
+> 📸 Now send one clear photo of your *Jamabandi* (or mutation).
+> • Keep the paper flat, in good light
+> • The whole page should be in the photo
+> • No shadow of your hand
+
+**Person:** [photo of a synthetic Jamabandi]
+
+> 📄 This is what I read:
+> • Owner: *Ramesh Kumar*
+> • Share: *1/1*
+> • Village: *Demo Nagar*
+> • Tehsil: *Demo Tehsil*
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `45//12` ⚠️ (you will check this next)
+> • Area: *16*
+> • Year: *2024-25*
+> _(This is a sample / demo paper)_
+> 
+> 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
+> 
+> Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `45//12`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 👤 The record shows *Ramesh Kumar* — is this person alive?
+> *1* = yes
+> *2* = no, they have passed away
+
+**Person:** 1
+
+> ✅ In the checks I can do from this paper and your answers, I did not find a problem.
+> 
+> 📋 *This list is based on* (none of it checked against the official record):
+> • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
+> • Village: *Demo Nagar* — read from the photo, you confirmed it
+> • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
+> • Area: *16* — read from the photo, you confirmed it
+> 
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
+>
+> ---
+>
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
+> 
+> _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*
+
+**Person:** [photo of a synthetic Jamabandi]
+
+> ✅ Got the paper and added it to your case.
+>
+> ---
+>
+> ✅ In the checks I can do from this paper and your answers, I did not find a problem.
+> 
+> 📋 *This list is based on* (none of it checked against the official record):
+> • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
+> • Village: *Demo Nagar* — read from the photo, you confirmed it
+> • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `45//12` — read from the photo, you checked it against the paper
+> • Area: *16* — read from the photo, you confirmed it
+> 
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
+>
+> ---
+>
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
+> 
+> _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*
+
+</details>
+
+### Domain review (to be filled in by a qualified local reviewer)
+
+| Question | Answer (yes / no / partly) | What should it say instead? | Source (rule, circular, office practice) |
+|---|---|---|---|
+| Is the suggested next action right for this situation in this tehsil? | | | |
+| Is the office named the right one (patwari, tehsil, CSC, gram panchayat)? | | | |
+| Is the list of documents to carry complete and correct? | | | |
+| Is anything stated as fact that should be a suggestion or a question? | | | |
+| Is anything important missing (fees, time limits, hearings, consent of heirs living away)? | | | |
+| Would this mislead a family in any way? | | | |
+
+Unresolved questions:
+
+
+---
+
+## C10-confident-wrong-number: The AI returns a wrong khasra at full confidence
+
+**Inputs (synthetic):** Paper shows khasra 112//5/2; the AI returns "112/5/2" with confidence 1.0. The person confirms the read-back, then types 112//5/2 when asked to check the khasra.
+
+**Software consistency (automated):** 6 of 6 checks pass.
+
+<details><summary>Full conversation as the bot sends it</summary>
+
+**Person:** English
+
+> 🙏 Namaste! I am *Gram Saathi*.
+> I read your land papers (Jamabandi / mutation) and tell you what needs fixing and what to carry to which office.
+> 
+> *Please note:* an AI service will read the photo you send. Your details are kept on our server only for this chat, deleted automatically about 24 hours after your last message, and you can type *delete* at any time. WhatsApp (Meta) and the AI service may keep messages under their own rules. This is guidance, not a legal decision.
+> 
+> Do you agree? Type *1* = yes, *2* = no
+> (हिंदी के लिए *हिंदी* लिखें)
+
+**Person:** 1
+
+> 📸 Now send one clear photo of your *Jamabandi* (or mutation).
+> • Keep the paper flat, in good light
+> • The whole page should be in the photo
+> • No shadow of your hand
+
+**Person:** [photo of a synthetic Jamabandi]
+
+> 📄 This is what I read:
+> • Owner: *Ramesh Kumar*
+> • Share: *1/1*
+> • Village: *Demo Nagar*
+> • Tehsil: *Demo Tehsil*
+> • Khewat: `K-014` ⚠️ (you will check this next)
+> • Khatauni: `KH-022` ⚠️ (you will check this next)
+> • Khasra: `112/5/2` ⚠️ (you will check this next)
+> • Area: *16 kanal*
+> • Year: *2024-25*
+> _(This is a sample / demo paper)_
+> 
+> 🔢 Compare the khewat and khasra numbers with the paper *character by character* (// and / are different). If a number is wrong, type it like: *khasra 112//5/2* or *khewat K-014*
+> 
+> Is this correct? *1* = yes, *2* = no, I will send a new photo
+
+**Person:** 1
+
+> 🔢 *Khewat* (1 of 3) — compare with your paper *character by character*: `K-014`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khatauni* (2 of 3) — compare with your paper *character by character*: `KH-022`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 1
+
+> 🔢 *Khasra* (3 of 3) — compare with your paper *character by character*: `112/5/2`
+> (// and / are different; so are 0 and O, 1 and /)
+> *1* = exactly the same
+> If it is different, type the correct number, like *112//5/2*
+> *2* = I can't read it clearly on the paper
+
+**Person:** 112//5/2
+
+> ✏️ Khasra changed from `112/5/2` to `112//5/2` (as you typed it).
+>
+> ---
+>
+> 👤 The record shows *Ramesh Kumar* — is this person alive?
+> *1* = yes
+> *2* = no, they have passed away
+
+**Person:** 1
+
+> ✅ In the checks I can do from this paper and your answers, I did not find a problem.
+> 
+> 📋 *This list is based on* (none of it checked against the official record):
+> • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
+> • Village: *Demo Nagar* — read from the photo, you confirmed it
+> • Tehsil: *Demo Tehsil* — read from the photo, you confirmed it
+> • Khewat: `K-014` — read from the photo, you checked it against the paper
+> • Khatauni: `KH-022` — read from the photo, you checked it against the paper
+> • Khasra: `112//5/2` — you typed it (the photo was read as `112/5/2`)
+> • Area: *16 kanal* — read from the photo, you confirmed it
+> ✏️ Your corrections:
+> • Khasra: `112/5/2` → `112//5/2`
+> 
+> 🔎 *What I checked:* whether an owner who has passed away is still named in the record, how old this copy is, the remarks column.
+> *What I could not check:* whether this is the latest record, older or pending mutations not on this page, loans or mortgages, court cases, the boundaries on the ground, whether the area matches other papers (kanal / marla are shown exactly as written; I do not convert or compare them). Only the patwari / tehsil can confirm those.
+>
+> ---
+>
+> 👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).
+> I am not suggesting any other step from this paper.
+> 
+> _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*
 
 </details>
 
