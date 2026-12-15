@@ -54,9 +54,10 @@ test('whole Hindi journey: consent, photo, read-back, deceased owner, family, pr
   assert.equal(s.c.record.owner.source, 'confirmed');
   assert.match((await handle(s, { kind: 'text', text: '2' }, d))[0]!, /बेटियों/);
   const r6 = await handle(s, { kind: 'text', text: 'मीरा पत्नी, राजू बेटा, सीता बेटी' }, d);
-  assert.match(r6[0]!, /सीता \(बेटी\)/);
-  assert.match(r6[1]!, /इंतक़ाल/, 'deceased owner still on record is flagged');
-  assert.match(r6[2]!, /अगला क़दम/); assert.match(r6[2]!, /मृत्यु प्रमाण पत्र/); assert.match(r6[2]!, /क़ानूनी फ़ैसला नहीं/);
+  assert.match(r6[0]!, /सीता \(बेटी\)/); assert.match(r6[1]!, /वसीयत/, 'then asks about a will');
+  const r7 = await handle(s, { kind: 'text', text: '4' }, d);
+  assert.match(r7[0]!, /इंतक़ाल/, 'deceased owner still on record is flagged');
+  assert.match(r7[1]!, /अगला क़दम/); assert.match(r7[1]!, /मृत्यु प्रमाण पत्र/); assert.match(r7[1]!, /क़ानूनी फ़ैसला नहीं/);
   assert.equal(s.c.heirs.length, 3);
 });
 
@@ -350,7 +351,8 @@ test('two owners are asked about one by one; a mixed answer is not applied to bo
   const q3 = (await handle(s, { kind: 'text', text: '2' }, d))[0]!; // Meera: passed away
   assert.match(q3, /Meera Kumar/); assert.equal(s.step, 'family');
   assert.equal(s.c.deceasedName, 'Meera Kumar', 'only the owner who passed away is treated as deceased');
-  const r = await handle(s, { kind: 'text', text: 'Rohan son, Isha daughter' }, d);
+  await handle(s, { kind: 'text', text: 'Rohan son, Isha daughter' }, d);
+  const r = await handle(s, { kind: 'text', text: '4' }, d); // will: not sure
   const all = r.join('\n');
   assert.match(all, /Aarav Kumar: alive → no step for their share in this chat/, 'no statement about who owns what');
   assert.match(all, /Meera Kumar: passed away → report the inheritance of their share to the patwari \(unless it is already entered\)/);
@@ -363,7 +365,8 @@ test('two owners both alive: no deceased-owner problem; both passed away: the se
   assert.equal(s.c.ownerDeceased, false); assert.equal(s.step, 'done'); assert.doesNotMatch(r, /passed away →/);
   const t = newSession();
   await startEnglish(t, d); await confirmAll(t, d, 'yes'); await handle(t, { kind: 'text', text: '2' }, d); await handle(t, { kind: 'text', text: '2' }, d);
-  const r2 = (await handle(t, { kind: 'text', text: 'Rohan son' }, d)).join('\n');
+  await handle(t, { kind: 'text', text: 'Rohan son' }, d);
+  const r2 = (await handle(t, { kind: 'text', text: '4' }, d)).join('\n');
   assert.match(r2, /This chat covers Aarav Kumar's family/); assert.match(r2, /type \*new\*/);
 });
 
@@ -449,7 +452,7 @@ test('same photo again: not read again at any step, nothing changes, the questio
   assert.equal(s.step, 'alive'); assert.ok(s.owners!.every(o => o.alive === null), 'no owner answered by a photo'); assert.match(ra.join('\n'), /Aarav Kumar/);
   await handle(s, { kind: 'text', text: '1' }, d); await handle(s, { kind: 'text', text: '2' }, d); assert.equal(s.step, 'family');
   assert.match((await handle(s, { kind: 'media', mediaId: 'm4', mime: 'image/jpeg' }, d))[0]!, /Write like this/); assert.equal(s.step, 'family');
-  await handle(s, { kind: 'text', text: 'Rohan son' }, d); assert.equal(s.step, 'done');
+  await handle(s, { kind: 'text', text: 'Rohan son' }, d); await handle(s, { kind: 'text', text: '1' }, d); assert.equal(s.step, 'done');
   // done step: the same photo does not restart the flow
   const heirs = s.c.heirs.length;
   const rd = await handle(s, { kind: 'media', mediaId: 'm5', mime: 'image/jpeg' }, d);

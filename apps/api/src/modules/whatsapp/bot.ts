@@ -1,6 +1,7 @@
 import { detectIssues, emptyCase, type CaseState, type DocKind, type Issue } from '@gram-saathi/domain';
 import crypto from 'node:crypto';
 import type { ScanResult } from '../../ai/prompts.ts';
+import { illustrationMessage, inheritanceChecklist, parseShareAnswer, parseWill, shareQuestion, sourcesMessage, stopsHere, WILL_Q, type InheritAnswers, type ShareKey } from './inheritance.ts';
 
 /**
  * Gram Saathi on WhatsApp: one simple guided flow for a family member with a basic phone.
@@ -9,7 +10,7 @@ import type { ScanResult } from '../../ai/prompts.ts';
  */
 
 export type Lang = 'hi' | 'en';
-export type Step = 'new' | 'consent' | 'photo' | 'confirm' | 'idcheck' | 'alive' | 'family' | 'done';
+export type Step = 'new' | 'consent' | 'photo' | 'confirm' | 'idcheck' | 'alive' | 'family' | 'will' | 'shares' | 'done';
 export interface Session {
   step: Step; lang: Lang; c: CaseState; scans: number; updatedAt: number;
   /** Owners named in the record, asked about one at a time (alive = true/false once answered). */
@@ -24,6 +25,10 @@ export interface Session {
   idQueue?: IdKey[];
   /** Every value the AI read for this case, per field, oldest first, kept apart from the current value (provenance). */
   readings?: Partial<Record<FixKey, { value: string; confidence: number; photo: number }[]>>;
+  /** The person's statements about the inheritance (will, and the optional share questions). Never verified; results are never stored. */
+  inherit?: InheritAnswers;
+  /** Share questions still to ask; inheritDone once the share questions were finished (or stopped early). */
+  sq?: ShareKey[]; inheritDone?: boolean;
 }
 type IdKey = 'khewat' | 'khatauni' | 'khasra';
 export type Incoming =
@@ -91,7 +96,7 @@ export function parseOwners(value: string): string[] {
   return out.slice(0, 6);
 }
 
-export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined, idQueue: undefined, readings: undefined }; }
+export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined, idQueue: undefined, readings: undefined, inherit: undefined, sq: undefined, inheritDone: undefined }; }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[।.!?]+$/u, '');
 const YES = new Set(['1', 'haan', 'han', 'ha', 'hā', 'yes', 'y', 'ok', 'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'ठीक', 'sahi', 'सही']);
@@ -162,12 +167,8 @@ const T = {
   other: { hi: 'कृपया फ़ोटो भेजें या लिखकर जवाब दें।', en: 'Please send a photo or type your reply.' },
   deleted: { hi: '🗑️ आपकी सारी जानकारी ग्राम साथी के सर्वर से मिटा दी गई। इस चैट के संदेश आपके फ़ोन और WhatsApp पर रहते हैं; उन्हें आप WhatsApp में मिटा सकते हैं। फिर से शुरू करने के लिए *नमस्ते* लिखें।', en: '🗑️ Everything you shared has been deleted from Gram Saathi\'s server. The messages in this chat stay on your phone and with WhatsApp; you can delete them in WhatsApp. Type *hi* to start again.' },
   deceased: (name: string) => ({
-    hi: `🔴 इस कॉपी में *${name}* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है।\nहरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है; पटवारी इसे इंतक़ाल रजिस्टर में दर्ज करता है और फ़ैसला राजस्व अधिकारी करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। पहले पटवारी से पूछें कि विरासत का इंतक़ाल पहले से दर्ज या लंबित तो नहीं है — यह जमाबंदी में सिर्फ़ कैफ़ियत (remarks) में भी दिख सकता है।`,
-    en: `🔴 *${name}* is still named as an owner on this copy, and you told me they have passed away.\nUnder the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.`,
-  }),
-  stepInherit: (name: string) => ({
-    hi: `👣 *आपका अगला क़दम:* ${name} की विरासत (विरासत इंतक़ाल) के बारे में पटवारी से बात करें\n📍 *कहाँ:* आपके गाँव का पटवारी, या तहसील कार्यालय\n📌 *आधिकारिक आधार:* विरासत की सूचना पटवारी को देनी होती है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)।\n\n📝 *तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है; क्या चाहिए यह पटवारी / तहसील बताएँगे।* परिवार अक्सर ये तैयार रखते हैं:\n• ${name} का मृत्यु प्रमाण पत्र\n• हर वारिस का नाम और रिश्ता, शादीशुदा बेटियाँ भी\n• हर वारिस का एक पहचान पत्र\n• यह जमाबंदी की कॉपी`,
-    en: `👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for ${name}\n📍 *Where:* the patwari for your village, or the tehsil office\n📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).\n\n📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:\n• Death certificate of ${name}\n• Name and relation of every heir, including married daughters\n• An ID for each heir\n• This Jamabandi copy`,
+    hi: `🔴 इस कॉपी में *${name}* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है (यह आपकी बताई बात है; मैंने जाँची नहीं)।\nहरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है, जो इसे इंतक़ाल रजिस्टर में दर्ज करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। इंतक़ाल पहले से दर्ज या लंबित हो सकता है — यह जमाबंदी में सिर्फ़ कैफ़ियत में भी दिख सकता है।`,
+    en: `🔴 *${name}* is still named as an owner on this copy, and you told me they have passed away (reported by you; I have not checked it).\nUnder the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register (Punjab Land Revenue Act, 1887, s. 34). A mutation may already be entered or pending — it may show only as a remark on the Jamabandi.`,
   }),
   stepCopy: {
     hi: '👣 *ज़रूरी नहीं, सिर्फ़ जानकारी:* अगर कोई बैंक, अदालत या दफ़्तर यह रिकॉर्ड माँगे तो उसे आम तौर पर *प्रमाणित प्रति (फ़र्द)* चाहिए, फ़ोटो या मुफ़्त ऑनलाइन प्रिंट नहीं। हरियाणा में जमाबंदी और इंतक़ाल की प्रमाणित प्रति तहसील के फ़र्द केंद्र से मिलती है (हरियाणा सेवा का अधिकार अधिनियम में अधिसूचित सेवा)।\nइस काग़ज़ से मैं कोई और क़दम नहीं सुझा रहा।',
@@ -337,7 +338,12 @@ function result(s: Session, now: Date): string[] {
   const body = `${first}\n\n${basis(s)}\n\n${scope}`;
   const out = ownerLines ? [ownerLines, body] : [body];
   const deceasedOnRecord = issues.some(i => i.id === 'deceased-owner');
-  out.push(`${deceasedOnRecord ? T.stepInherit(c.deceasedName)[lang] : T.stepCopy[lang]}\n\n${T.disclaimer[lang]}`);
+  if (deceasedOnRecord) {
+    const prov = (src: string) => (src === 'self' ? (hi ? 'आपने लिखा' : 'you typed it') : src === 'confirmed' ? (hi ? 'आपने मिलाया' : 'checked by you') : (hi ? 'आपने नहीं मिलाया' : 'not checked by you'));
+    const identifiers = ID_ORDER.map(k => (c.record[k].value ? `${LABEL[k][lang]} \`${c.record[k].value}\` (${prov(c.record[k].source)})` : `${LABEL[k][lang]}: ${hi ? 'पढ़ा नहीं जा सका' : 'not read'}`));
+    out.push(`${inheritanceChecklist({ lang, jurisdiction: c.jurisdiction, deceased: c.deceasedName, will: s.inherit?.will, identifiers })}\n\n${T.disclaimer[lang]}`);
+    out.push(illustrationMessage(s.inherit, !!s.inheritDone, c.deceasedName, c.heirs.map(h => ({ name: h.name, relation: h.relation })), c.jurisdiction, lang));
+  } else out.push(`${T.stepCopy[lang]}\n\n${T.disclaimer[lang]}`);
   out.push(T.after[lang]);
   return out;
 }
@@ -400,8 +406,17 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
   }
   if (m.kind === 'audio') return [T.voice[L()]];
 
+  if (m.kind === 'text' && ['sources', 'source', 'स्रोत'].includes(text)) return [sourcesMessage(L()), ...(s.step === 'new' || s.step === 'consent' ? [] : s.step === 'done' ? [T.after[L()]] : repeatQuestion(s, d.now()))];
+  if (m.kind === 'text' && ['shares', 'हिस्से'].includes(text)) {
+    if (s.step !== 'done' || !s.c.ownerDeceased) return [L() === 'hi' ? 'हिस्सों का उदाहरण तभी, जब बातचीत पूरी हो और किसी मालिक का देहांत हुआ हो।' : 'A share illustration is only available at the end of a conversation where an owner has passed away.', ...(s.step === 'new' || s.step === 'consent' ? [] : s.step === 'done' ? [T.after[L()]] : repeatQuestion(s, d.now()))];
+    // Starting again withdraws any earlier illustration: answers are cleared and nothing derived was ever stored.
+    s.inherit = {}; s.inheritDone = false; s.step = 'shares';
+    s.sq = ['will', 'hsa', 'sex', 'date', 'property', 'interest', ...(s.c.heirs.some(h => h.relation === 'Mother') ? [] : ['mother' as const]), 'family'];
+    return [shareQuestion(s.sq[0]!, s.c.deceasedName, L(), s.c.record.share.value)];
+  }
   // A typed correction ("khasra 112//5/2", "owner …", "area …") at any point after a reading. Unclear ones are asked about, never guessed.
-  if (m.kind === 'text' && s.step !== 'new' && s.step !== 'consent') {
+  // Not during the share questions, whose answers are fractions such as "1/2".
+  if (m.kind === 'text' && s.step !== 'new' && s.step !== 'consent' && s.step !== 'shares') {
     let fix = parseCorrection(m.text);
     // While a record number is being checked, a bare value ("112//5/2") is a correction to that number.
     if (s.step === 'idcheck' && s.idQueue?.length && !YES.has(text) && !NO.has(text) && (!fix || (!isFix(fix) && fix.unclear === 'no-field'))) fix = parseCorrection(`${s.idQueue[0]} ${m.text}`);
@@ -464,14 +479,29 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
     }
     case 'family': {
       if (m.kind !== 'text') return [T.familyRetry[L()]];
-      if (text === '0') { s.step = 'done'; return result(s, d.now()); }
+      if (text === '0') { s.step = 'will'; return [WILL_Q[L()]]; }
       const fam = parseFamily(m.text);
       if (!fam) return [T.familyRetry[L()]];
       s.c.heirs = fam.map((h, i) => ({ id: `h${i + 1}`, name: h.name, relation: h.relation, alive: true, away: false }));
-      s.step = 'done';
+      s.step = 'will';
       const hi = L() === 'hi';
-      const got = `${hi ? '📝 परिवार:' : '📝 Family:'} ${fam.map(h => `${h.name} (${relLabel(h.relation, L())})`).join(', ')}`;
-      return [got, ...result(s, d.now())];
+      const got = `${hi ? '📝 परिवार (आपकी दी हुई सूची):' : '📝 Family (as you listed them):'} ${fam.map(h => `${h.name} (${relLabel(h.relation, L())})`).join(', ')}`;
+      return [got, WILL_Q[L()]];
+    }
+    case 'will': {
+      const w = m.kind === 'text' ? parseWill(text) : null;
+      if (!w) return [L() === 'hi' ? 'कृपया *1*, *2*, *3* या *4* लिखें।' : 'Please type *1*, *2*, *3* or *4*.', WILL_Q[L()]];
+      s.inherit = { ...(s.inherit ?? {}), will: w }; s.step = 'done';
+      return result(s, d.now());
+    }
+    case 'shares': {
+      const k = (s.sq ?? [])[0];
+      if (!k) { s.step = 'done'; return result(s, d.now()); }
+      const v = m.kind === 'text' ? parseShareAnswer(k, m.text) : undefined;
+      if (v === undefined) return [L() === 'hi' ? 'समझ नहीं पाया; दिए गए विकल्पों में से लिखें।' : 'I did not understand; please answer with one of the options.', shareQuestion(k, s.c.deceasedName, L(), s.c.record.share.value)];
+      s.inherit = { ...(s.inherit ?? {}), [k]: v } as InheritAnswers; s.sq = s.sq!.slice(1);
+      if (stopsHere(k, v) || !s.sq.length) { s.sq = undefined; s.inheritDone = true; s.step = 'done'; return result(s, d.now()); }
+      return [shareQuestion(s.sq[0]!, s.c.deceasedName, L(), s.c.record.share.value)];
     }
   }
 
@@ -533,6 +563,8 @@ function repeatQuestion(s: Session, now: Date): string[] {
   if (s.step === 'confirm') return [T.confirmQ[L]];
   if (s.step === 'idcheck') return nextId(s);
   if (s.step === 'alive') { const o = s.owners ?? []; const i = o.findIndex(x => x.alive === null); return i >= 0 ? [T.aliveQ(o[i]!.name, i, o.length)[L]] : []; }
+  if (s.step === 'will') return [WILL_Q[L]];
+  if (s.step === 'shares') return s.sq?.length ? [shareQuestion(s.sq[0]!, s.c.deceasedName, L, s.c.record.share.value)] : [];
   if (s.step === 'family') { const o = s.owners ?? []; return [o.length > 1 ? T.familyOf(s.c.deceasedName)[L] : T.familyQ[L]]; }
   if (s.step === 'done') return result(s, now);
   if (s.step === 'photo') return [T.askPhoto[L]];

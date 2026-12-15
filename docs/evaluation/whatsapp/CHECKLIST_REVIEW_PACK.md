@@ -207,14 +207,22 @@ Unresolved questions:
 
 **Person:** Meera wife, Raju son, Sita daughter
 
-> 📝 Family: Meera (spouse), Raju (son), Sita (daughter)
+> 📝 Family (as you listed them): Meera (spouse), Raju (son), Sita (daughter)
 >
 > ---
 >
+> 📜 Is there a will for this land?
+> *1* = no will, as far as we know
+> *2* = yes, there is a will
+> *3* = there is a will, but it is disputed or uncertain
+> *4* = not sure
+
+**Person:** 1
+
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
-> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away (reported by you; I have not checked it).
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register (Punjab Land Revenue Act, 1887, s. 34). A mutation may already be entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
@@ -230,17 +238,32 @@ Unresolved questions:
 >
 > ---
 >
-> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
-> 📍 *Where:* the patwari for your village, or the tehsil office
-> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
+> 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
+> • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
+> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
 > 
-> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
-> • Death certificate of Ramesh Kumar
-> • Name and relation of every heir, including married daughters
-> • An ID for each heir
-> • This Jamabandi copy
+> 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
+> • Death certificate
+> • An application with the list of heirs
+> _The family list you gave me is your own list, not a certified decision on who the heirs are._
+> 
+> 🗂️ *Useful to keep ready, if available* (preparation advice, not an official list):
+> • This Jamabandi and the exact numbers: Khewat `K-014` (checked by you); Khatauni `KH-022` (checked by you); Khasra `45//12` (checked by you)
+> • Any earlier mutation receipt, reference number, notice or order
+> • The document by which the land was acquired (such as a deed), if there is one
+> 
+> ❓ *Confirm with the office that handles it:*
+> • how to apply now (form, online or at the office) and what else is needed
+> • whether ID, an affidavit, witnesses, notices, anyone's presence or a representative is needed
+> • current fees and how long it takes
+> 
+> ℹ️ For sources and limits, type *sources*.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> 🧮 For a conditional illustration of shares under the Hindu Succession Act, type *shares*. I will ask a few short questions; each has a "not sure" option.
 >
 > ---
 >
@@ -345,12 +368,20 @@ Unresolved questions:
 
 **Person:** 0
 
+> 📜 Is there a will for this land?
+> *1* = no will, as far as we know
+> *2* = yes, there is a will
+> *3* = there is a will, but it is disputed or uncertain
+> *4* = not sure
+
+**Person:** 4
+
 > 🔍 I found *2* things to sort out:
 > 
 > 🟡 No family members were listed. An inheritance mutation needs every legal heir (married daughters too); the patwari will ask for the full list.
 > 
-> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
-> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away (reported by you; I have not checked it).
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register (Punjab Land Revenue Act, 1887, s. 34). A mutation may already be entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Ramesh Kumar* — read from the photo, you confirmed it
@@ -366,17 +397,33 @@ Unresolved questions:
 >
 > ---
 >
-> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
-> 📍 *Where:* the patwari for your village, or the tehsil office
-> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
+> 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
+> • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
+> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
 > 
-> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
-> • Death certificate of Ramesh Kumar
-> • Name and relation of every heir, including married daughters
-> • An ID for each heir
-> • This Jamabandi copy
+> 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
+> You have not told me whether there is a will, so both routes:
+> • If there is a will: copy of the will and the death certificate
+> • If there is no will: death certificate and an application with the list of heirs
+> _The family list you gave me is your own list, not a certified decision on who the heirs are._
+> 
+> 🗂️ *Useful to keep ready, if available* (preparation advice, not an official list):
+> • This Jamabandi and the exact numbers: Khewat `K-014` (checked by you); Khatauni `KH-022` (checked by you); Khasra `45//12` (checked by you)
+> • Any earlier mutation receipt, reference number, notice or order
+> • The document by which the land was acquired (such as a deed), if there is one
+> 
+> ❓ *Confirm with the office that handles it:*
+> • how to apply now (form, online or at the office) and what else is needed
+> • whether ID, an affidavit, witnesses, notices, anyone's presence or a representative is needed
+> • current fees and how long it takes
+> 
+> ℹ️ For sources and limits, type *sources*.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> 🧮 For a conditional illustration of shares under the Hindu Succession Act, type *shares*. I will ask a few short questions; each has a "not sure" option.
 >
 > ---
 >
@@ -755,14 +802,22 @@ Unresolved questions:
 
 **Person:** Meera wife
 
-> 📝 Family: Meera (spouse)
+> 📝 Family (as you listed them): Meera (spouse)
 >
 > ---
 >
+> 📜 Is there a will for this land?
+> *1* = no will, as far as we know
+> *2* = yes, there is a will
+> *3* = there is a will, but it is disputed or uncertain
+> *4* = not sure
+
+**Person:** 1
+
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away.
-> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
+> 🔴 *Ramesh Kumar* is still named as an owner on this copy, and you told me they have passed away (reported by you; I have not checked it).
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register (Punjab Land Revenue Act, 1887, s. 34). A mutation may already be entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Ramesh Kumar* — you typed it (the photo was read as *Ramesh Kumr*)
@@ -782,17 +837,32 @@ Unresolved questions:
 >
 > ---
 >
-> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Ramesh Kumar
-> 📍 *Where:* the patwari for your village, or the tehsil office
-> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
+> 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
+> • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
+> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
 > 
-> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
-> • Death certificate of Ramesh Kumar
-> • Name and relation of every heir, including married daughters
-> • An ID for each heir
-> • This Jamabandi copy
+> 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
+> • Death certificate
+> • An application with the list of heirs
+> _The family list you gave me is your own list, not a certified decision on who the heirs are._
+> 
+> 🗂️ *Useful to keep ready, if available* (preparation advice, not an official list):
+> • This Jamabandi and the exact numbers: Khewat `K-014` (checked by you); Khatauni `KH-022` (checked by you); Khasra `112//5/2` (you typed it)
+> • Any earlier mutation receipt, reference number, notice or order
+> • The document by which the land was acquired (such as a deed), if there is one
+> 
+> ❓ *Confirm with the office that handles it:*
+> • how to apply now (form, online or at the office) and what else is needed
+> • whether ID, an affidavit, witnesses, notices, anyone's presence or a representative is needed
+> • current fees and how long it takes
+> 
+> ℹ️ For sources and limits, type *sources*.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> 🧮 For a conditional illustration of shares under the Hindu Succession Act, type *shares*. I will ask a few short questions; each has a "not sure" option.
 >
 > ---
 >
@@ -903,10 +973,18 @@ Unresolved questions:
 
 **Person:** Rohan son, Isha daughter
 
-> 📝 Family: Rohan (son), Isha (daughter)
+> 📝 Family (as you listed them): Rohan (son), Isha (daughter)
 >
 > ---
 >
+> 📜 Is there a will for this land?
+> *1* = no will, as far as we know
+> *2* = yes, there is a will
+> *3* = there is a will, but it is disputed or uncertain
+> *4* = not sure
+
+**Person:** 4
+
 > 👥 *Owners:*
 > • Aarav Kumar: alive → no step for their share in this chat
 > • Meera Kumar: passed away → report the inheritance of their share to the patwari (unless it is already entered)
@@ -915,8 +993,8 @@ Unresolved questions:
 >
 > 🔍 I found *1* thing to sort out:
 > 
-> 🔴 *Meera Kumar* is still named as an owner on this copy, and you told me they have passed away.
-> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register; a revenue officer decides it (Punjab Land Revenue Act, 1887, s. 34). First ask the patwari whether an inheritance mutation (virasat intkal) is already entered or pending — it may show only as a remark on the Jamabandi.
+> 🔴 *Meera Kumar* is still named as an owner on this copy, and you told me they have passed away (reported by you; I have not checked it).
+> Under the law that applies in Haryana, a person who gets land by inheritance must report it to the patwari, who enters it in the mutation register (Punjab Land Revenue Act, 1887, s. 34). A mutation may already be entered or pending — it may show only as a remark on the Jamabandi.
 > 
 > 📋 *This list is based on* (none of it checked against the official record):
 > • Owner: *Aarav Kumar (1/2 share); Meera Kumar (1/2 share)* — read from the photo, you confirmed it
@@ -932,17 +1010,33 @@ Unresolved questions:
 >
 > ---
 >
-> 👣 *Your next step:* talk to the patwari about the inheritance (virasat intkal) for Meera Kumar
-> 📍 *Where:* the patwari for your village, or the tehsil office
-> 📌 *Official basis:* an inheritance must be reported to the patwari (Punjab Land Revenue Act, 1887, s. 34).
+> 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Meera Kumar.
+> • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
+> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
 > 
-> 📝 *Preparation guidance — not an official list; the patwari or tehsil will tell you what is actually needed.* Families usually get these ready:
-> • Death certificate of Meera Kumar
-> • Name and relation of every heir, including married daughters
-> • An ID for each heir
-> • This Jamabandi copy
+> 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
+> You have not told me whether there is a will, so both routes:
+> • If there is a will: copy of the will and the death certificate
+> • If there is no will: death certificate and an application with the list of heirs
+> _The family list you gave me is your own list, not a certified decision on who the heirs are._
+> 
+> 🗂️ *Useful to keep ready, if available* (preparation advice, not an official list):
+> • This Jamabandi and the exact numbers: Khewat `K-014` (checked by you); Khatauni `KH-022` (checked by you); Khasra `45//12` (checked by you)
+> • Any earlier mutation receipt, reference number, notice or order
+> • The document by which the land was acquired (such as a deed), if there is one
+> 
+> ❓ *Confirm with the office that handles it:*
+> • how to apply now (form, online or at the office) and what else is needed
+> • whether ID, an affidavit, witnesses, notices, anyone's presence or a representative is needed
+> • current fees and how long it takes
+> 
+> ℹ️ For sources and limits, type *sources*.
 > 
 > _This is guidance, not a legal decision. The Patwari / tehsil office decides._
+>
+> ---
+>
+> 🧮 For a conditional illustration of shares under the Hindu Succession Act, type *shares*. I will ask a few short questions; each has a "not sure" option.
 >
 > ---
 >
@@ -1047,14 +1141,22 @@ Unresolved questions:
 
 **Person:** मीरा पत्नी, राजू बेटा, सीता बेटी
 
-> 📝 परिवार: मीरा (पति/पत्नी), राजू (बेटा), सीता (बेटी)
+> 📝 परिवार (आपकी दी हुई सूची): मीरा (पति/पत्नी), राजू (बेटा), सीता (बेटी)
 >
 > ---
 >
+> 📜 क्या इस ज़मीन के लिए कोई वसीयत है?
+> *1* = कोई वसीयत नहीं (जहाँ तक हमें पता है)
+> *2* = हाँ, वसीयत है
+> *3* = वसीयत है, पर उस पर विवाद है या वह पक्की नहीं
+> *4* = पता नहीं
+
+**Person:** 1
+
 > 🔍 मुझे *1* बात मिली जिस पर ध्यान देना है:
 > 
-> 🔴 इस कॉपी में *Ramesh Kumar* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है।
-> हरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है; पटवारी इसे इंतक़ाल रजिस्टर में दर्ज करता है और फ़ैसला राजस्व अधिकारी करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। पहले पटवारी से पूछें कि विरासत का इंतक़ाल पहले से दर्ज या लंबित तो नहीं है — यह जमाबंदी में सिर्फ़ कैफ़ियत (remarks) में भी दिख सकता है।
+> 🔴 इस कॉपी में *Ramesh Kumar* अभी भी मालिक के रूप में दर्ज हैं, और आपने बताया कि उनका देहांत हो चुका है (यह आपकी बताई बात है; मैंने जाँची नहीं)।
+> हरियाणा में लागू क़ानून के अनुसार विरासत में ज़मीन पाने वाले को इसकी सूचना पटवारी को देनी होती है, जो इसे इंतक़ाल रजिस्टर में दर्ज करता है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)। इंतक़ाल पहले से दर्ज या लंबित हो सकता है — यह जमाबंदी में सिर्फ़ कैफ़ियत में भी दिख सकता है।
 > 
 > 📋 *यह सूची इन बातों पर आधारित है* (सरकारी रिकॉर्ड से जाँची नहीं गईं):
 > • मालिक: *Ramesh Kumar* — पढ़ा गया, आपने पुष्टि की
@@ -1070,17 +1172,32 @@ Unresolved questions:
 >
 > ---
 >
-> 👣 *आपका अगला क़दम:* Ramesh Kumar की विरासत (विरासत इंतक़ाल) के बारे में पटवारी से बात करें
-> 📍 *कहाँ:* आपके गाँव का पटवारी, या तहसील कार्यालय
-> 📌 *आधिकारिक आधार:* विरासत की सूचना पटवारी को देनी होती है (पंजाब भू-राजस्व अधिनियम, 1887, धारा 34)।
+> 👣 *आपका अगला क़दम:* Ramesh Kumar की विरासत (विरासत इंतक़ाल) के बारे में पटवारी / तहसील से बात करें।
+> • पहले पूछें कि क्या परिवार में किसी ने पहले ही आवेदन किया है, या इंतक़ाल पहले से दर्ज या लंबित है — अगर हाँ, तो दोबारा आवेदन से पहले उसी केस को आगे बढ़ाएँ। _मैंने कोई सरकारी रिकॉर्ड नहीं देखा। ऑनलाइन इंतक़ाल-स्थिति सिर्फ़ जानकारी है, प्रमाणित दस्तावेज़ नहीं।_
+> • निर्विवाद इंतक़ाल का सत्यापन सर्कल राजस्व अधिकारी करते हैं। न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है।
 > 
-> 📝 *तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है; क्या चाहिए यह पटवारी / तहसील बताएँगे।* परिवार अक्सर ये तैयार रखते हैं:
-> • Ramesh Kumar का मृत्यु प्रमाण पत्र
-> • हर वारिस का नाम और रिश्ता, शादीशुदा बेटियाँ भी
-> • हर वारिस का एक पहचान पत्र
-> • यह जमाबंदी की कॉपी
+> 📗 *हरियाणा की प्रकाशित पुस्तिका में दिए काग़ज़* (हरियाणा राज्य विधिक सेवा प्राधिकरण; पुरानी पुस्तिका — आज की हर ज़रूरत इसमें न हो, यह संभव है):
+> • मृत्यु प्रमाण पत्र
+> • वारिसों की सूची के साथ आवेदन (प्रार्थना-पत्र)
+> _आपकी दी हुई परिवार की सूची आपकी अपनी सूची है, वारिसों का प्रमाणित फ़ैसला नहीं।_
+> 
+> 🗂️ *अगर हों तो साथ रखें* (तैयारी का सुझाव, सरकारी सूची नहीं):
+> • यह जमाबंदी और सही नंबर: खेवट `K-014` (आपने मिलाया); खतौनी `KH-022` (आपने मिलाया); खसरा `45//12` (आपने मिलाया)
+> • पहले के इंतक़ाल की रसीद, संदर्भ नंबर, नोटिस या आदेश
+> • ज़मीन जिस काग़ज़ से मिली (जैसे रजिस्ट्री), अगर हो
+> 
+> ❓ *संबंधित दफ़्तर से पक्का करें:*
+> • अभी आवेदन कैसे होता है (फ़ॉर्म, ऑनलाइन या दफ़्तर में) और और क्या चाहिए
+> • पहचान पत्र, शपथ पत्र, गवाह, नोटिस, किसी की हाज़िरी या प्रतिनिधि की ज़रूरत है या नहीं
+> • मौजूदा फ़ीस और कितना समय लगेगा
+> 
+> ℹ️ स्रोत और सीमाएँ देखने के लिए *स्रोत* लिखें।
 > 
 > _यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_
+>
+> ---
+>
+> 🧮 शर्तों के साथ हिस्सों का उदाहरण (हिंदू उत्तराधिकार अधिनियम) देखने के लिए *हिस्से* लिखें। कुछ छोटे सवाल पूछूँगा; हर सवाल में "पता नहीं" चुन सकते हैं।
 >
 > ---
 >
