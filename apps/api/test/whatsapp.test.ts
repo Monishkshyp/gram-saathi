@@ -323,7 +323,9 @@ test('correction and owner parsing', () => {
   assert.deepEqual(parseCorrection('Khasra no. 45//12/1'), { key: 'khasra', value: '45//12/1' });
   assert.deepEqual(parseCorrection('खसरा नंबर: 112//5/2'), { key: 'khasra', value: '112//5/2' });
   assert.deepEqual(parseCorrection('khatauni = KH-022'), { key: 'khatauni', value: 'KH-022' });
-  assert.equal(parseCorrection('yes'), null); assert.equal(parseCorrection('khasra'), null); assert.equal(parseCorrection('owner Ram'), null);
+  assert.equal(parseCorrection('yes'), null);
+  assert.deepEqual(parseCorrection('khasra'), { key: 'khasra', unclear: 'no-value' }, 'a field word alone is asked about, not ignored');
+  assert.deepEqual(parseCorrection('owner Ram'), { key: 'owner', value: 'Ram' }, 'owner names can now be corrected');
   assert.deepEqual(parseOwners('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)'), ['Aarav Kumar', 'Meera Kumar']);
   assert.deepEqual(parseOwners('Aarav Kumar (1/2), Meera Kumar (1/2)'), ['Aarav Kumar', 'Meera Kumar']);
   assert.deepEqual(parseOwners('राम और श्याम'), ['राम', 'श्याम']);

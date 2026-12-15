@@ -1,0 +1,57 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "SY-JB-0004",
+  "document": {
+    "is_land_record": true,
+    "kind": "record_of_rights",
+    "human_readable": "no",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "unreadable"
+    },
+    "tehsil": {
+      "status": "unreadable"
+    },
+    "district": {
+      "status": "unreadable"
+    },
+    "year": {
+      "status": "unreadable"
+    },
+    "khewat": {
+      "status": "unreadable"
+    },
+    "khatauni": {
+      "status": "unreadable"
+    },
+    "khasra": {
+      "status": "unreadable"
+    },
+    "area": {
+      "status": "unreadable"
+    },
+    "unit": {
+      "status": "unreadable"
+    },
+    "owner": {
+      "status": "unreadable"
+    },
+    "share": {
+      "status": "unreadable"
+    },
+    "landUse": {
+      "status": "unreadable"
+    },
+    "remarks": {
+      "status": "absent"
+    }
+  },
+  "review": {
+    "first": {
+      "reviewer": "S1",
+      "date": "2026-12-16"
+    }
+  }
+}

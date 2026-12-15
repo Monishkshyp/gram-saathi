@@ -1,0 +1,28 @@
+{
+  "doc_id": "HR-JB-0000",
+  "file": "documents/HR-JB-0000.jpg",
+  "mime": "image/jpeg",
+  "sha256": "<filled by npm run eval:hash>",
+  "split": "unassigned",
+  "permission": {
+    "status": "pending",
+    "record_ref": "<id in the private permission log>",
+    "ai_provider_allowed": false
+  },
+  "capture": {
+    "quality": [
+      "clear"
+    ],
+    "source": "phone_photo",
+    "pages": 1
+  },
+  "content": {
+    "script": [
+      "Devanagari"
+    ],
+    "language": "hi",
+    "handwritten_fields": [],
+    "record_year": "<as printed, e.g. 2019-20>"
+  },
+  "notes": "<no names, villages or record numbers here>"
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "SY-JB-0006",
+  "document": {
+    "is_land_record": true,
+    "kind": "record_of_rights",
+    "human_readable": "partly",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "visible",
+      "value": "डेमो नगर"
+    },
+    "tehsil": {
+      "status": "visible",
+      "value": "नमूना तहसील"
+    },
+    "district": {
+      "status": "visible",
+      "value": "नमूना ज़िला"
+    },
+    "year": {
+      "status": "visible",
+      "value": "2024-25"
+    },
+    "khewat": {
+      "status": "visible",
+      "value": "K-101"
+    },
+    "khatauni": {
+      "status": "visible",
+      "value": "KH-102"
+    },
+    "khasra": {
+      "status": "visible",
+      "value": "19//4/1"
+    },
+    "area": {
+      "status": "visible",
+      "value": "2"
+    },
+    "unit": {
+      "status": "visible",
+      "value": "कनाल"
+    },
+    "owner": {
+      "status": "visible",
+      "value": "गीता रानी"
+    },
+    "share": {
+      "status": "visible",
+      "value": "1/1"
+    },
+    "landUse": {
+      "status": "visible",
+      "value": "चाही"
+    },
+    "remarks": {
+      "status": "absent"
+    }
+  },
+  "review": {
+    "first": {
+      "reviewer": "S1",
+      "date": "2026-12-16"
+    },
+    "second": {
+      "reviewer": "S2",
+      "date": "2026-12-16",
+      "fields": [
+        "khewat",
+        "khatauni",
+        "khasra"
+      ],
+      "agreed": true,
+      "disagreements": []
+    }
+  }
+}

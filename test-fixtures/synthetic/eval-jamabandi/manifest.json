@@ -1,0 +1,253 @@
+{
+  "schema": "gs-eval-manifest/1",
+  "dataset_id": "synthetic-jamabandi-demo",
+  "synthetic": true,
+  "state": "HR",
+  "document_type": "jamabandi",
+  "data_use": {
+    "status": "approved",
+    "approved_by": "n/a (invented documents)",
+    "approved_on": "2026-12-16",
+    "ai_provider_processing_approved": true,
+    "approved_provider": "mock",
+    "retention_until": "",
+    "notes": "Synthetic fixture. Contains no real person, place or record."
+  },
+  "documents": [
+    {
+      "doc_id": "SY-JB-0001",
+      "file": "documents/SY-JB-0001.jpg",
+      "mime": "image/jpeg",
+      "sha256": "23c51f8584c2e012e8ba5d6f35368143c40c0f1e9ded6b898baa873119c889f4",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "clear"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0002",
+      "file": "documents/SY-JB-0002.jpg",
+      "mime": "image/jpeg",
+      "sha256": "b3d93bd966ddc245ded36a6e8e25397d346209980e54f19045d1ebbaf09a22eb",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "faint_print"
+        ],
+        "source": "scan",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0003",
+      "file": "documents/SY-JB-0003.jpg",
+      "mime": "image/jpeg",
+      "sha256": "7dd655eadf4c374df5f30b465fff75246b1e8dd35223b44ea72c21f104e78c5b",
+      "split": "heldout",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "handwriting"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [
+          "owner"
+        ],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0004",
+      "file": "documents/SY-JB-0004.jpg",
+      "mime": "image/jpeg",
+      "sha256": "eeb678653ce528f8bd53ea8749178948f442d473a06b4ed224e7f8766c6102b8",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "blur"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0005",
+      "file": "documents/SY-JB-0005.jpg",
+      "mime": "image/jpeg",
+      "sha256": "f9ae0b06484d3b1dc1206514a3ff10554f182b9ee0b3ae40fce7fd0ccf61071f",
+      "split": "heldout",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "glare",
+          "cropped"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0006",
+      "file": "documents/SY-JB-0006.jpg",
+      "mime": "image/jpeg",
+      "sha256": "114264c99b62448038500ca2ddd0c8453ed81cb74f421f6b8cdf7643014d7255",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "damaged"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0007",
+      "file": "documents/SY-JB-0007.jpg",
+      "mime": "image/jpeg",
+      "sha256": "bd11435a91dfddbb18fcc004ab6fb4ddfd8cdbf45939cfc510737bacc13fd82f",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "clear"
+        ],
+        "source": "screenshot",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    },
+    {
+      "doc_id": "SY-JB-0008",
+      "file": "documents/SY-JB-0008.jpg",
+      "mime": "image/jpeg",
+      "sha256": "2edc9c26d6305171f64ca5bd0c4e1e1c44357c316257c807e3980137c96a2566",
+      "split": "dev",
+      "permission": {
+        "status": "granted",
+        "record_ref": "synthetic",
+        "ai_provider_allowed": true
+      },
+      "capture": {
+        "quality": [
+          "clear"
+        ],
+        "source": "phone_photo",
+        "pages": 1
+      },
+      "content": {
+        "script": [
+          "Devanagari",
+          "Latin"
+        ],
+        "language": "hi",
+        "handwritten_fields": [],
+        "record_year": "2024-25"
+      },
+      "notes": "Invented page; mock response is hand-written to exercise the scorer."
+    }
+  ]
+}

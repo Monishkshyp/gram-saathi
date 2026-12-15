@@ -1,0 +1,65 @@
+{
+  "kind": "record_of_rights",
+  "language": "Hindi (Devanagari)",
+  "summary": "Synthetic sample Jamabandi page.",
+  "synthetic": true,
+  "quality": {
+    "readable": false,
+    "note": "too blurred to read"
+  },
+  "fields": {
+    "village": {
+      "value": null,
+      "confidence": 0
+    },
+    "tehsil": {
+      "value": null,
+      "confidence": 0
+    },
+    "district": {
+      "value": null,
+      "confidence": 0
+    },
+    "year": {
+      "value": null,
+      "confidence": 0
+    },
+    "khewat": {
+      "value": null,
+      "confidence": 0
+    },
+    "khatauni": {
+      "value": null,
+      "confidence": 0
+    },
+    "khasra": {
+      "value": null,
+      "confidence": 0
+    },
+    "area": {
+      "value": null,
+      "confidence": 0
+    },
+    "unit": {
+      "value": null,
+      "confidence": 0
+    },
+    "owner": {
+      "value": null,
+      "confidence": 0
+    },
+    "share": {
+      "value": null,
+      "confidence": 0
+    },
+    "landUse": {
+      "value": null,
+      "confidence": 0
+    },
+    "remarks": {
+      "value": null,
+      "confidence": 0
+    }
+  },
+  "facts": {}
+}

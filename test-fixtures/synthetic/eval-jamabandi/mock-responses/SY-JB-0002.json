@@ -1,0 +1,65 @@
+{
+  "kind": "record_of_rights",
+  "language": "Hindi (Devanagari)",
+  "summary": "Synthetic sample Jamabandi page.",
+  "synthetic": true,
+  "quality": {
+    "readable": true,
+    "note": ""
+  },
+  "fields": {
+    "village": {
+      "value": "डेमो नगर",
+      "confidence": 0.95
+    },
+    "tehsil": {
+      "value": "नमूना तहसील",
+      "confidence": 0.95
+    },
+    "district": {
+      "value": "नमूना ज़िला",
+      "confidence": 0.95
+    },
+    "year": {
+      "value": "2024-25",
+      "confidence": 0.95
+    },
+    "khewat": {
+      "value": "K-031",
+      "confidence": 0.95
+    },
+    "khatauni": {
+      "value": "KH-040",
+      "confidence": 0.95
+    },
+    "khasra": {
+      "value": "112/5/2",
+      "confidence": 1.0
+    },
+    "area": {
+      "value": "8",
+      "confidence": 0.95
+    },
+    "unit": {
+      "value": "कनाल 4 मरला",
+      "confidence": 0.95
+    },
+    "owner": {
+      "value": "सीता देवी पत्नी राम लाल",
+      "confidence": 0.95
+    },
+    "share": {
+      "value": "1/2",
+      "confidence": 0.95
+    },
+    "landUse": {
+      "value": "चाही",
+      "confidence": 0.95
+    },
+    "remarks": {
+      "value": null,
+      "confidence": 0
+    }
+  },
+  "facts": {}
+}
