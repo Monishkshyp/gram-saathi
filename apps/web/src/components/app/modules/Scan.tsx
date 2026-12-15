@@ -273,7 +273,7 @@ export function ScanModule() {
             </ul>
           </figure>
         </div>
-        <p className="border-t border-border bg-secondary/40 px-5 py-3 text-sm text-muted-foreground md:px-8">{L("Your file is stored privately — only you can open it. Nothing goes into your record until you confirm it.", "आपकी फ़ाइल निजी रहती है — सिर्फ़ आप खोल सकते हैं। आपकी पुष्टि के बिना रिकॉर्ड में कुछ नहीं जुड़ता।")}</p>
+        <p className="border-t border-border bg-secondary/40 px-5 py-3 text-sm text-muted-foreground md:px-8">{L("Access to uploaded files is checked against your account. Review extracted fields before adding them to your case; this does not independently verify them.", "अपलोड की गई फ़ाइल खोलने से पहले खाते की अनुमति जाँची जाती है। निकाली जानकारी केस में जोड़ने से पहले मूल काग़ज़ से मिलाएँ; यह स्वतंत्र सत्यापन नहीं है।")}</p>
       </section>
 
       {rescue && <DocumentRescue onClose={() => setRescue(false)} onUse={(b, n) => { if (canScan) void run(b, n); }} />}
@@ -330,6 +330,7 @@ export function ScanModule() {
                     {r.synthetic && <Pill tone="medium">{L("Sample — not official", "नमूना — सरकारी नहीं")}</Pill>}
                   </div>
                   <p className="text-sm">{r.summary}</p>
+                  <p className="text-xs text-muted-foreground" data-testid="extraction-limits">{L("AI readings can omit or misread text. Model confidence is not measured accuracy. Your confirmation records your review; it does not verify the document or legal rights.", "AI जानकारी छोड़ सकता है या गलत पढ़ सकता है। मॉडल का भरोसा मापी गई सटीकता नहीं है। आपकी पुष्टि आपकी समीक्षा दर्ज करती है; इससे दस्तावेज़ या कानूनी अधिकार सत्यापित नहीं होते।")}</p>
                   {!r.quality.readable || r.quality.note ? (
                     <p className="flex gap-2 rounded-xl bg-warn/15 px-3 py-2 text-sm"><AlertTriangle className="h-4 w-4 shrink-0" /> {r.quality.note || L("Hard to read — retake the photo.", "पढ़ना मुश्किल — फिर से फ़ोटो लें।")}</p>
                   ) : null}
@@ -337,7 +338,7 @@ export function ScanModule() {
                   {isRecord ? (
                     <div className="overflow-hidden rounded-2xl border border-border">
                       <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 border-b border-border bg-muted px-3 py-2 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-                        <span>{L("Use", "लें")}</span><span>{L("Field · AI value (edit to correct)", "फ़ील्ड · AI मान")}</span><span>{L("Confidence", "भरोसा")}</span>
+                        <span>{L("Use", "लें")}</span><span>{L("Field · AI reading (check against paper)", "फ़ील्ड · AI पठन")}</span><span>{L("Model confidence", "मॉडल का भरोसा")}</span>
                       </div>
                       <ul className="divide-y divide-border">
                         {keys.map((k) => {

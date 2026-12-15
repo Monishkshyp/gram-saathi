@@ -99,7 +99,7 @@ export function LoginScreen({ startAsGuest }: { startAsGuest: boolean }) {
           ) : (
             <>
               <h1 className="font-display text-5xl font-bold tracking-tight">{step === "signup" ? (hi ? "खाता बनाएँ" : "Create your account") : step === "forgot" ? (hi ? "पासवर्ड रीसेट" : "Reset password") : hi ? "स्वागत है" : "Welcome back"}</h1>
-              <p className="mt-2 text-muted-foreground">Your case is saved securely to your account. We never ask for Aadhaar.</p>
+              <p className="mt-2 text-muted-foreground">Your case is saved to your account. Do not enter Aadhaar, bank-account or OTP numbers in case fields.</p>
 
               <form className="mt-8 space-y-4" onSubmit={submit} noValidate>
                 {step === "signup" && (

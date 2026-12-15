@@ -53,7 +53,7 @@ export function ValueModule() {
           {!comps.length && <li className="list-none text-sm text-muted-foreground">{L("No sales added yet.", "अभी कोई सौदा नहीं।")}</li>}
         </ul>
       </Panel>
-      <Disclaimer>{L("Not a certified valuation. Banks and courts need a registered valuer. The circle rate and the market price are different numbers on purpose.", "यह प्रमाणित मूल्यांकन नहीं है। बैंक के लिए पंजीकृत मूल्यांकक चाहिए।")}</Disclaimer>
+      <Disclaimer>{L("Not a certified valuation. Ask the relevant bank or office what valuation evidence it accepts. The circle rate and the market price are different numbers on purpose.", "यह प्रमाणित मूल्यांकन नहीं है। बैंक या संबंधित दफ़्तर से पूछें कि कौन-सा मूल्यांकन प्रमाण स्वीकार होता है।")}</Disclaimer>
     </div>
   );
 }

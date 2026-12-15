@@ -26,14 +26,14 @@ function stepsFor(id: string, c: CaseState): string[] {
         `List every legal heir with their relationship; get the heir / family document your state asks for.`,
         `Visit the ${st.fieldOfficer} with the latest ${st.recordName}, death certificate, heir list and IDs.`,
         `Submit the ${st.mutationTerm} application (online where available) and note the application number.`,
-        `Attend the hearing / public notice period; heirs living away can send notarised consent.`,
+        `Attend the hearing / public notice period; ask the office how family living away can participate.`,
         `After approval, download the updated ${st.recordName} and check every name and share.`,
       ];
     case "name-id-mismatch":
     case "name-owner-mismatch":
       return [
         "Collect two papers that show each spelling (ID card, ration card, school certificate).",
-        "Make a self-declaration / affidavit that both spellings are the same person.",
+        "Ask the revenue office what evidence is needed to resolve the spelling difference; an affidavit may not be required.",
         `Ask the ${st.fieldOfficer} / tehsil office for the name-correction process in the record.`,
         "Use one consistent spelling on every new application from now on.",
       ];
@@ -47,8 +47,8 @@ function stepsFor(id: string, c: CaseState): string[] {
     case "heirs-away":
       return [
         "Call each heir living away and explain what the mutation needs.",
-        "Ask them to sign a consent / no-objection affidavit before a notary where they live.",
-        "Send the original by post or courier; keep a photo copy.",
+        "Ask the revenue office whether a statement, visit, affidavit or another arrangement is required.",
+        "Confirm how any required documents should be submitted before sending originals.",
         "Share the hearing date in advance in case their presence is required.",
       ];
     case "old-record":
@@ -100,7 +100,7 @@ export function detectIssues(c: CaseState, now: Date = new Date()): Issue[] {
         id: "deceased-owner",
         severity: "high",
         title: "A deceased owner is still on the record",
-        detail: `${still} is listed as an owner, but the family reports ${c.deceasedName} died${c.deathDate ? ` on ${c.deathDate}` : ""}. The record needs an inheritance ${st.mutationTerm}.`,
+        detail: `${still} is listed as an owner, but the family reports ${c.deceasedName} died${c.deathDate ? ` on ${c.deathDate}` : ""}. Ask the revenue office whether an inheritance ${st.mutationTerm} is required.`,
         evidence: [`${labelFor(c.jurisdiction, "owner")}: ${c.record.owner.value}`, `Family: ${c.deceasedName} deceased`],
         action: `Apply for inheritance mutation through the ${st.fieldOfficer} / tehsil office with the death certificate and heir details.`,
       });
@@ -162,9 +162,9 @@ export function detectIssues(c: CaseState, now: Date = new Date()): Issue[] {
       id: "heirs-away",
       severity: "medium",
       title: `${away.length} heir${away.length > 1 ? "s live" : " lives"} away`,
-      detail: "Mutation usually needs every legal heir's statement or consent. Plan for how they will give it.",
+      detail: "The app has not established what participation is required. Ask the revenue office how family living away can take part.",
       evidence: away.map((h) => `${h.name} (${h.relation})`),
-      action: "Arrange a notarised consent/affidavit or a visit on the hearing date.",
+      action: "Confirm the required participation and documents with the revenue office before arranging a notary or travel.",
     });
   }
 
@@ -215,7 +215,7 @@ export const ISSUE_HI: Record<string, { title: string; action: string }> = {
   "name-id-mismatch": { title: "पहचान पत्र और काग़ज़ में नाम की वर्तनी अलग है", action: "दोनों वर्तनी वाले दो पहचान पत्र और एक शपथ पत्र तैयार रखें।" },
   "name-owner-mismatch": { title: "आवेदक का नाम रिकॉर्ड में लिखे मालिक से मेल नहीं खाता", action: "मालिक से रिश्ता दिखाने वाले काग़ज़ साथ रखें।" },
   area: { title: "अलग-अलग काग़ज़ों में रकबा (क्षेत्रफल) अलग है", action: "पटवारी से ताज़ा जमाबंदी लेकर रकबा मिलाएँ।" },
-  "heirs-away": { title: "कुछ वारिस गाँव से बाहर रहते हैं", action: "उनकी सहमति का शपथ पत्र और पहचान पत्र की कॉपी मँगवाएँ।" },
+  "heirs-away": { title: "कुछ वारिस गाँव से बाहर रहते हैं", action: "शामिल होने का तरीका और ज़रूरी काग़ज़ राजस्व कार्यालय से पूछें।" },
   "old-record": { title: "रिकॉर्ड की कॉपी पुरानी है", action: "ऑनलाइन या CSC से नई जमाबंदी निकलवाएँ।" },
   remarks: { title: "कैफ़ियत (remarks) कॉलम में कुछ लिखा है", action: "पटवारी से इस लिखावट का मतलब पूछें।" },
   "low-confidence": { title: "फ़ोटो से पढ़ी कुछ बातें पक्की नहीं हैं", action: "असली काग़ज़ से मिलाकर पुष्टि करें।" },

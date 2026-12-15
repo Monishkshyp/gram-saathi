@@ -67,7 +67,7 @@ test('English, blurry photo, wrong read-back, per-chat limit and delete', async 
   await handle(s, { kind: 'media', mediaId: '3', mime: 'image/jpeg' }, d);
   assert.match((await handle(s, { kind: 'media', mediaId: '4', mime: 'image/jpeg' }, d))[0]!, /limit/);
   assert.match((await handle(s, { kind: 'audio' }, d))[0]!, /voice/);
-  assert.match((await handle(s, { kind: 'text', text: 'delete' }, d))[0]!, /deleted/);
+  assert.match((await handle(s, { kind: 'text', text: 'delete' }, d))[0]!, /cleared this bot/i);
   assert.equal(s.step, 'new'); assert.equal(s.c.record.owner.value, '');
 });
 
@@ -342,8 +342,8 @@ test('two owners are asked about one by one; a mixed answer is not applied to bo
   assert.equal(s.c.deceasedName, 'Meera Kumar', 'only the owner who passed away is treated as deceased');
   const r = await handle(s, { kind: 'text', text: 'Rohan son, Isha daughter' }, d);
   const all = r.join('\n');
-  assert.match(all, /Aarav Kumar: alive → their share stays in their name/);
-  assert.match(all, /Meera Kumar: passed away → their share needs an inheritance mutation/);
+  assert.match(all, /Aarav Kumar: reported alive → this chat has not verified their recorded rights/);
+  assert.match(all, /Meera Kumar: reported deceased → ask the revenue office about updating their recorded share/);
 });
 
 test('two owners both alive: no deceased-owner problem; both passed away: the second is not dropped', async () => {
@@ -416,7 +416,7 @@ test('"delete" removes the chat from server memory at once; the reading prompt i
   assert.match(w.prompts[0]!, /never merge "\/\/" into "\/"/);
   assert.equal(w.hooks.size!(), 1);
   await w.say('919000000002', { type: 'text', text: { body: 'delete' } });
-  assert.equal(w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /deleted/);
+  assert.equal(w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /cleared this bot/i);
   await w.app.close();
 });
 
@@ -483,4 +483,17 @@ test('webhook: the same photo twice (two message ids, one POST) is read once and
   assert.equal(out.filter(b => /Reading…/.test(b)).length, 1, '"Reading…" only for the real reading');
   assert.equal(out.filter(b => /already in your case/.test(b)).length, 1, 'the second copy is recognised; the retried id is ignored');
   await w.app.close();
+});
+
+test('public bot wording describes proposals and scoped deletion, not verified extraction or provider erasure', async () => {
+  const s = newSession(); s.lang = 'en';
+  const d = deps(async () => TWO_OWNERS);
+  const welcome = (await handle(s, { kind: 'text', text: 'hi' }, d)).join('\n');
+  assert.match(welcome, /readings can be wrong/i);
+  assert.match(welcome, /compare them with the original/i);
+  const cleared = (await handle(s, { kind: 'text', text: 'delete' }, d)).join('\n');
+  assert.match(cleared, /active chat memory/i);
+  assert.match(cleared, /does not delete copies held by WhatsApp, the AI provider/i);
+  assert.doesNotMatch(cleared, /everything.*deleted/i);
+  assert.equal(s.step, 'new');
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeApp, signup, type Client } from './helpers.ts';
 
 const PDF = Buffer.from('%PDF-1.4\nsynthetic test document\n%%EOF');
-const NOTICE = 'family-2026-12';
+const NOTICE = 'family-2026-12-16';
 
 async function upload(c: Client, caseId: string) {
   const fd = new FormData();

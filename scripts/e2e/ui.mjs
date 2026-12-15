@@ -224,7 +224,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   const pm = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await pm.goto(base); await pm.waitForSelector('[data-testid=india-map]');
   ok((await pm.locator('[data-testid=india-map] path').count()) === 36, 'map draws all 36 states and UTs');
-  ok(/Haryana/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /researched/i.test(await pm.getByTestId('map-coverage').innerText()), 'Haryana is selected first and shown as researched');
+  ok(/Haryana/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /local review needed/i.test(await pm.getByTestId('map-coverage').innerText()), 'Haryana is selected first with local-review limitation');
   await pm.locator('[data-testid=india-map] path[data-state=MH]').click();
   ok(/Maharashtra/.test(await pm.locator('[data-testid=map-details] h3').innerText()) && /7\/12/.test(await pm.getByTestId('map-details').innerText()) && /verification/i.test(await pm.getByTestId('map-coverage').innerText()), 'clicking Maharashtra shows its record name and an honest "needs verification" status');
   await pm.getByTestId('map-state-select').selectOption('BR');

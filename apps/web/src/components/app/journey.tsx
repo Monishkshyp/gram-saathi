@@ -18,7 +18,7 @@ export const STEP: Record<ModuleId, { Icon: ComponentType<{ className?: string }
   schemes: { Icon: Landmark, en: "Housing support", hi: "आवास सहायता", hintEn: "A first check against PMAY-G rules.", hintHi: "PMAY-G नियमों से पहली जाँच।", cta: { en: "Check house schemes", hi: "आवास योजना जाँचें" } },
   money: { Icon: Wallet, en: "Home budget", hi: "घर का बजट", hintEn: "Spend vs instalments, and the gap to cover.", hintHi: "खर्च बनाम किस्तें, और कमी कितनी।", cta: { en: "Plan the money", hi: "पैसे का हिसाब" } },
   value: { Icon: Scale, en: "Land value reference", hi: "ज़मीन की क़ीमत का संदर्भ", hintEn: "Circle-rate reference, kept apart from market price.", hintHi: "सर्कल रेट का संदर्भ, बाज़ार भाव से अलग।", cta: { en: "See the value", hi: "क़ीमत देखें" } },
-  approve: { Icon: BadgeCheck, en: "Family agreement & download", hi: "परिवार की सहमति और डाउनलोड", hintEn: "Everyone agrees, then print or share the case packet.", hintHi: "सब सहमत हों, फिर पैकेट प्रिंट या शेयर करें।", cta: { en: "Finish and print", hi: "पूरा करें और प्रिंट" } },
+  approve: { Icon: BadgeCheck, en: "Family agreement & download", hi: "परिवार की सहमति और डाउनलोड", hintEn: "Record the family responses, then print or share a preparation packet.", hintHi: "परिवार के जवाब दर्ज करें, फिर तैयारी का पैकेट प्रिंट या साझा करें।", cta: { en: "Finish and print", hi: "पूरा करें और प्रिंट" } },
 };
 
 export const label = (s: { en: string; hi: string }, hi: boolean) => hi ? s.hi : s.en;

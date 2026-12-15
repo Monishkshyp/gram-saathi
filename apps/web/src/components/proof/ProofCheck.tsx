@@ -9,7 +9,7 @@ import { CaseCheck } from "./CaseCheck";
 
 const OUT: Record<Outcome, { en: string; hi: string; sayEn: string; sayHi: string; cls: string; Icon: typeof Check }> = {
   consistent: { en: "Consistent", hi: "मेल खाता है", sayEn: "Every mutation agrees with the rules we checked.", sayHi: "हर नामांतरण उन नियमों से मेल खाता है जो हमने जाँचे।", cls: "bg-ok/15 text-primary border-ok/40", Icon: Check },
-  inconsistent: { en: "Inconsistent", hi: "मेल नहीं खाता", sayEn: "At least one mutation breaks a rule. Take this report to the patwari or a lawyer.", sayHi: "कम से कम एक नामांतरण नियम से मेल नहीं खाता। यह रिपोर्ट पटवारी या वकील को दिखाएँ।", cls: "bg-destructive/10 text-destructive border-destructive/40", Icon: X },
+  inconsistent: { en: "Inconsistent", hi: "मेल नहीं खाता", sayEn: "At least one entered mutation conflicts with a rule modelled by this app. Take this report to the patwari or a lawyer.", sayHi: "भरा गया कम से कम एक नामांतरण ऐप में बने नियम से मेल नहीं खाता। यह रिपोर्ट पटवारी या वकील को दिखाएँ।", cls: "bg-destructive/10 text-destructive border-destructive/40", Icon: X },
   expert_review: { en: "Needs an expert", hi: "विशेषज्ञ देखें", sayEn: "Part of this falls outside the rules we model. An expert needs to look.", sayHi: "इसका कुछ हिस्सा हमारे नियमों से बाहर है। किसी विशेषज्ञ को दिखाएँ।", cls: "bg-warn/15 text-foreground border-warn/50", Icon: Scale },
   insufficient: { en: "Information missing", hi: "जानकारी अधूरी", sayEn: "Some values are missing or not yet confirmed. Confirm them to finish the check.", sayHi: "कुछ जानकारी अधूरी है या अभी जाँची नहीं गई। पूरा करने के लिए उसे पक्का करें।", cls: "bg-muted text-foreground border-border", Icon: CircleHelp },
 };
@@ -42,8 +42,8 @@ export function ProofCheck() {
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{L("Khewat record check", "खेवट रिकॉर्ड जाँच")}</p>
         <h1 className="mt-2 font-display text-4xl font-bold leading-tight md:text-5xl">{L("Does the record add up?", "क्या रिकॉर्ड का हिसाब सही है?")}</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          {L("We replay every mutation on the khewat, step by step, with exact fractions, and check each one against the inheritance rules of the Hindu Succession Act (s.8, 9, 10 and the Schedule). The result is a check, not a legal decision.",
-            "हम खेवट के हर नामांतरण को क्रम से दोबारा चलाते हैं, सटीक भिन्नों से, और हर एक को हिंदू उत्तराधिकार अधिनियम (धारा 8, 9, 10 और अनुसूची) के नियमों से जाँचते हैं। यह जाँच है, क़ानूनी फ़ैसला नहीं।")}
+          {L("We replay the mutation entries you provide using exact fractions and a limited model of selected inheritance rules. The app does not retrieve the complete official record or establish legal validity. Review the inputs and take unresolved questions to a qualified local expert.",
+            "हम आपके भरे नामांतरण को सटीक भिन्नों और विरासत के कुछ चुने नियमों के सीमित मॉडल से जाँचते हैं। ऐप पूरा सरकारी रिकॉर्ड नहीं मँगाता और कानूनी वैधता तय नहीं करता। जानकारी जाँचें और अनसुलझे सवाल स्थानीय विशेषज्ञ को दिखाएँ।")}
         </p>
 
         <div className="mt-6 inline-flex rounded-full border border-border bg-card p-1" role="tablist" aria-label={L("What to check", "क्या जाँचें")}>
@@ -87,8 +87,8 @@ export function ProofCheck() {
         </>)}
         <p className="mt-8 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-          {v === "demo" && L("Synthetic demo data. ", "नमूना (काल्पनिक) डेटा। ")}{L("This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are sent to an expert. Only the revenue office or a court decides.",
-            "यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ को भेजी जाती हैं। अंतिम फ़ैसला सिर्फ़ राजस्व कार्यालय या अदालत करती है।")}
+          {v === "demo" && L("Synthetic demo data. ", "नमूना (काल्पनिक) डेटा। ")}{L("This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are flagged for expert review; the app does not arrange a referral. Only the revenue office or a court decides.",
+            "यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ की समीक्षा के लिए चिह्नित होती हैं; ऐप विशेषज्ञ से संपर्क नहीं कराता। अंतिम फ़ैसला सिर्फ़ राजस्व कार्यालय या अदालत करती है।")}
         </p>
       </main>
     </div>

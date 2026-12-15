@@ -139,7 +139,7 @@ export function GraphModule() {
                 <p className="text-muted-foreground">{selected.relation}</p>
                 <Toggle label={L("Living", "जीवित")} checked={selected.alive} onChange={(v) => update((d) => ({ ...d, heirs: d.heirs.map((h) => (h.id === selected.id ? { ...h, alive: v } : h)) }))} />
                 <Toggle label={L("Has given consent", "सहमति दी")} checked={!!c.consents[selected.id]} onChange={(v) => update((d) => ({ ...d, consents: { ...d.consents, [selected.id]: v } }))} />
-                <p>{L("Papers:", "काग़ज़:")} <Pill tone={selected.docStatus === "verified" ? "good" : selected.docStatus === "have" ? "low" : "medium"}>{selected.docStatus ?? "missing"}</Pill></p>
+                <p>{L("Papers:", "काग़ज़:")} <Pill tone={selected.docStatus === "verified" ? "good" : selected.docStatus === "have" ? "low" : "medium"}>{selected.docStatus === "verified" ? L("marked checked by user", "उपयोगकर्ता ने जाँचा चिह्नित किया") : selected.docStatus ?? "missing"}</Pill></p>
                 {shareOf(selected.id) && (
                   <p className="rounded-xl bg-secondary px-3 py-2">
                     {L("Illustration:", "उदाहरण:")} <b>{fmt(shareOf(selected.id)!.fromDeceased)}</b> {L("from the deceased", "दिवंगत से")} · <b>{fmt(shareOf(selected.id)!.total)}</b> {L("of the parcel in total", "पूरे खेत का")}

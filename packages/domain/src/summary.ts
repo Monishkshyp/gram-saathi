@@ -18,7 +18,7 @@ export function caseSummary(c: CaseState, now: Date = new Date()): string {
   const v = valueLand(c);
   const road = buildRoadmap(c).filter((s) => !s.done);
   const lines = [
-    `State: ${st.name} (record called ${st.recordName}; field officer ${st.fieldOfficer}; mutation term ${st.mutationTerm}; rules ${st.status === "researched" ? "researched" : "need verification"})`,
+    `State: ${st.name} (record called ${st.recordName}; field officer ${st.fieldOfficer}; mutation term ${st.mutationTerm}; local rules require verification)`,
     c.applicant.name && `Applicant: ${c.applicant.name}${c.applicant.relation ? ` (${c.applicant.relation} of owner)` : ""}${c.applicant.idName && c.applicant.idName !== c.applicant.name ? `; ID shows "${c.applicant.idName}"` : ""}`,
     c.ownerDeceased && `Deceased owner: ${c.deceasedName}${c.deathDate ? `, died ${c.deathDate}` : ""}`,
     rec.length && `Record: ${rec.join("; ")}`,

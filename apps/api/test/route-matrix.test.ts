@@ -21,7 +21,7 @@ const SPECS: Record<string, Spec> = {
   'GET /api/consents/ai': { cls: 'user' }, 'PUT /api/consents/ai': { cls: 'user', body: { granted: true, noticeVersion: '2026-11-v1' } },
   'GET /api/helper': { cls: 'user' }, 'PUT /api/helper': { cls: 'user', body: { enabled: true } }, 'GET /api/helper/families': { cls: 'user' },
   'GET /api/cases/:id/family-consent': { cls: 'case', memberOk: true },
-  'POST /api/cases/:id/family-consent': { cls: 'case', body: { givenByName: 'Intruder', method: 'spoken', noticeVersion: 'family-2026-12' } },
+  'POST /api/cases/:id/family-consent': { cls: 'case', body: { givenByName: 'Intruder', method: 'spoken', noticeVersion: 'family-2026-12-16' } },
   'POST /api/cases/:id/family-consent/:cid/withdraw': { cls: 'case', noBody: true },
   'GET /api/cases': { cls: 'user' }, 'POST /api/cases': { cls: 'user', body: { name: 'X', jurisdictionState: 'UP' } },
   'GET /api/cases/:id': { cls: 'case', memberOk: true }, 'PATCH /api/cases/:id': { cls: 'case', body: { version: 1, name: 'hijacked' } }, 'DELETE /api/cases/:id': { cls: 'case' },

@@ -72,7 +72,7 @@ const PROV: Record<Provenance, { label: string; cls: string }> = {
   empty: { label: "empty", cls: "border-border text-muted-foreground" },
   self: { label: "self-declared", cls: "border-primary/30 bg-secondary text-primary" },
   extracted: { label: "AI read · check", cls: "border-warn/50 bg-warn/15 text-foreground" },
-  confirmed: { label: "confirmed", cls: "border-ok/40 bg-ok/15 text-primary" },
+  confirmed: { label: "user confirmed", cls: "border-ok/40 bg-ok/15 text-primary" },
 };
 export function ProvBadge({ p, confidence }: { p: Provenance; confidence?: number | undefined }) {
   const x = PROV[p];

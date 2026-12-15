@@ -45,14 +45,14 @@ export function ApproveModule() {
         <Panel title={`${L("Family consent", "परिवार की सहमति")} (${consented}/${living.length})`}>
           {living.length === 0 ? <p className="text-sm text-muted-foreground">{L("Add family members first.", "पहले सदस्य जोड़ें।")}</p> : (
             <div className="space-y-2">
-              {living.map((h) => <Toggle key={h.id} label={`${h.name || "—"} · ${h.relation}`} hint={h.away ? L("Lives away — notarised consent advised", "बाहर रहते हैं — नोटरी सहमति") : undefined} checked={!!c.consents[h.id]} onChange={(v) => update((d) => ({ ...d, consents: { ...d.consents, [h.id]: v } }))} />)}
+              {living.map((h) => <Toggle key={h.id} label={`${h.name || "—"} · ${h.relation}`} hint={h.away ? L("Lives away — ask the office how they can participate", "बाहर रहते हैं — शामिल होने का तरीका दफ़्तर से पूछें") : undefined} checked={!!c.consents[h.id]} onChange={(v) => update((d) => ({ ...d, consents: { ...d.consents, [h.id]: v } }))} />)}
             </div>
           )}
         </Panel>
       </div>
 
       <Panel
-        title={<span className="flex items-center gap-2">{L("Case packet", "केस पैकेट")} <Pill tone={ready ? "good" : "medium"}>{ready ? L("approved", "मंज़ूर") : L("draft", "मसौदा")}</Pill></span>}
+        title={<span className="flex items-center gap-2">{L("Case packet", "केस पैकेट")} <Pill tone={ready ? "good" : "medium"}>{ready ? L("review recorded", "समीक्षा दर्ज") : L("draft", "मसौदा")}</Pill></span>}
         action={
           <div className="flex flex-wrap gap-2">
             <Btn variant="outline" className="h-9" onClick={() => window.print()}><Printer className="h-4 w-4" /> {L("Print / PDF", "प्रिंट / PDF")}</Btn>
@@ -62,9 +62,9 @@ export function ApproveModule() {
           </div>
         }
       >
-        {!ready && <p className="mb-3 rounded-xl bg-warn/15 px-3 py-2 text-sm">{L("Finish the checklist and every living member's consent to mark it approved. You can still print a draft.", "मंज़ूरी के लिए सूची और सबकी सहमति पूरी करें।")}</p>}
+        {!ready && <p className="mb-3 rounded-xl bg-warn/15 px-3 py-2 text-sm">{L("Complete the checklist and record the family responses to finish this review. These ticks are user-entered and do not verify signatures or legal consent. You can still print a draft.", "समीक्षा पूरी करने के लिए सूची और परिवार के जवाब दर्ज करें। टिक उपयोगकर्ता भरता है; इससे हस्ताक्षर या कानूनी सहमति सत्यापित नहीं होती।")}</p>}
         <div className="print-area">
-          <pre tabIndex={0} aria-label="Document packet text" className={cn("max-h-[520px] overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-background p-5 font-mono text-xs leading-relaxed print:max-h-none print:border-0")}>{packet}{ready ? `\n\nAPPROVED BY FAMILY: ${living.map((h) => h.name).join(", ")} · ${new Date().toLocaleDateString("en-IN")}` : "\n\nDRAFT — not yet approved by all family members"}</pre>
+          <pre tabIndex={0} aria-label="Document packet text" className={cn("max-h-[520px] overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-background p-5 font-mono text-xs leading-relaxed print:max-h-none print:border-0")}>{packet}{ready ? `\n\nFAMILY RESPONSES RECORDED BY USER: ${living.map((h) => h.name).join(", ")} · ${new Date().toLocaleDateString("en-IN")}` : "\n\nDRAFT — family responses not fully recorded"}</pre>
         </div>
       </Panel>
       <Disclaimer>{L("The packet helps you at the office. It is not a legal document and does not prove ownership.", "पैकेट दफ़्तर में मदद के लिए है। यह कानूनी दस्तावेज़ नहीं है।")}</Disclaimer>
