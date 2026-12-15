@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Gram Saathi (preview)</title>
+<meta name="claude:search" content="A preview of an About page for Gram Saathi, a land-papers helper. It explains the problem, a four-step journey, why it starts in one region, what is available, what has been tested, its sources, limits and privacy. Cream and forest-green layout with a journey graphic and an evidence status panel.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Mukta:wght@400;600&display=swap">
+<style>
+/* Tokens follow apps/web/src/styles.css (Gram Saathi "village ledger"), converted to hex. */
+:root{
+  color-scheme:light;
+  --bg:#f8f6ec; --card:#fefdf9; --ink:#14261c; --muted:#4d5f54;
+  --primary:#1f5a3a; --forest:#163b29; --forest-2:#1d4a33; --on-forest:#f4f2e6; --on-forest-muted:#c9d6c9;
+  --leaf:#cbe86b; --leaf-ink:#132519; --secondary:#e2efe0; --line:#dcdfcc;
+  --clay:#b8573a; --warn-bg:#fbefd2; --warn-ink:#6b4a05; --pend-bg:#f1ece0;
+  --radius:14px;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --deva:"Mukta","Hanken Grotesk",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;letter-spacing:-.01em;color:inherit}
+h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:19px;line-height:1.25}
+p{margin:0}
+a{color:var(--primary);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--clay);outline-offset:3px;border-radius:6px}
+.deva{font-family:var(--deva)}
+code,.mono{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--leaf);color:var(--leaf-ink);padding:10px 14px;border-radius:10px;font-weight:700;z-index:30}
+.skip:focus{left:12px}
+
+/* Preview strip: static, never floats over content */
+.preview{background:var(--warn-bg);color:var(--warn-ink);font-size:14px;border-bottom:1px solid #ead9a8}
+.preview .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;padding-block:8px;align-items:center}
+.preview b{font-weight:700}
+
+/* Header */
+header.top{background:var(--forest);color:var(--on-forest);position:sticky;top:0;z-index:20;border-bottom:1px solid #ffffff14}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-family:var(--display);font-weight:700;font-size:19px;margin-right:auto}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--primary);display:grid;place-items:center;font-family:var(--deva);font-weight:600;font-size:18px;color:var(--on-forest);box-shadow:inset 0 0 0 1px #ffffff22}
+.brand small{font-family:var(--deva);font-weight:400;font-size:14px;color:var(--on-forest-muted)}
+.topnav{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font:600 15px/1 var(--sans);text-decoration:none;border:1.5px solid transparent;cursor:pointer}
+.btn.leaf{background:var(--leaf);color:var(--leaf-ink)}
+.btn.ghost{border-color:#f4f2e666;color:var(--on-forest)}
+.btn.ghost:hover{background:#ffffff12}
+.btn.line{border-color:var(--primary);color:var(--primary);background:transparent}
+.btn .tag{font-size:12px;font-weight:600;padding:3px 7px;border-radius:999px;background:#00000022}
+@media (max-width:900px){header.top{position:static}html{scroll-padding-top:12px}}
+@media (max-width:640px){.topnav .hide-s{display:none}.brand small{display:none}}
+.demo-note{margin-top:14px;font-size:14.5px;color:var(--on-forest-muted)}
+.demo-note a{color:var(--leaf);font-weight:600}
+
+/* Hero */
+.hero{background:var(--forest);color:var(--on-forest);padding:clamp(36px,6vw,72px) 0 clamp(44px,7vw,84px);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto -10% -1px -10%;height:46px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);align-items:center;position:relative;z-index:1}
+@media (max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font-weight:600;font-size:15px;color:var(--leaf);margin-bottom:14px}
+.hero h1{font-size:clamp(34px,5.4vw,58px);line-height:1.04}
+.hero .hi{font-family:var(--deva);font-size:clamp(18px,2.2vw,22px);color:var(--leaf);margin-top:14px}
+.hero .lede{margin-top:18px;font-size:clamp(17px,1.6vw,19px);color:var(--on-forest-muted);max-width:60ch}
+.hero .lede strong{color:var(--on-forest);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.truths{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:var(--on-forest-muted)}
+.truths li{display:flex;gap:8px;align-items:flex-start}
+.truths svg{flex:none;margin-top:4px}
+
+/* Hero illustration: a paper being read */
+.paper{background:#fbf8ec;color:var(--ink);border-radius:18px;padding:20px 20px 16px;box-shadow:0 30px 60px -30px #00000088,0 0 0 1px #00000010;transform:rotate(-1.2deg);max-width:460px;justify-self:center;width:100%}
+@media (prefers-reduced-motion:reduce){.paper{transform:none}}
+.paper header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1.5px dashed #c9c4a8;padding-bottom:10px;margin-bottom:8px}
+.paper header b{font-family:var(--display);font-size:18px}
+.paper header span{font-size:12.5px;color:var(--muted)}
+.field{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ebe6d2;font-size:15px}
+.field:last-of-type{border-bottom:0}
+.field .k{color:var(--muted);font-size:13.5px}
+.field .v{font-weight:600}
+.chip{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--secondary);color:var(--primary)}
+.chip.check{background:var(--warn-bg);color:var(--warn-ink)}
+.chip.ask{background:#f6e1d8;color:#7a2e17}
+.paper .note{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.paper .next{margin-top:12px;background:var(--forest);color:var(--on-forest);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.paper .next b{color:var(--leaf)}
+
+/* Sections */
+section{padding:clamp(48px,7vw,88px) 0}
+section.alt{background:#f1efe1}
+section.deep{background:var(--forest);color:var(--on-forest)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px 48px;align-items:end;margin-bottom:clamp(24px,4vw,40px)}
+.head .num{font-weight:600;color:var(--primary);font-size:15px;margin-bottom:10px}
+.deep .head .num{color:var(--leaf)}
+.head p{color:var(--muted);max-width:62ch}
+.deep .head p{color:var(--on-forest-muted)}
+@media (max-width:860px){.head{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.g3,.g2,.g4{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card p{margin-top:8px;color:var(--muted);font-size:16px}
+.card .ico{width:44px;height:44px;border-radius:12px;background:var(--secondary);display:grid;place-items:center;margin-bottom:14px;color:var(--primary)}
+.callout{margin-top:22px;display:flex;gap:14px;align-items:flex-start;background:var(--secondary);border-radius:var(--radius);padding:18px 20px;color:var(--forest)}
+.callout svg{flex:none;margin-top:3px}
+.callout.warn{background:var(--warn-bg);color:var(--warn-ink)}
+
+/* Journey */
+.journey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:s}
+.journey li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px 18px}
+.journey li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--forest);color:var(--leaf);font:700 16px var(--display);margin-bottom:12px}
+.journey li:not(:last-child)::after{content:"";position:absolute;top:37px;right:-15px;width:16px;height:2px;background:var(--primary)}
+.journey p{margin-top:6px;font-size:15.5px;color:var(--muted)}
+.journey .who{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.journey .who span{font-size:12.5px;font-weight:600;background:var(--secondary);color:var(--primary);padding:3px 9px;border-radius:999px}
+@media (max-width:900px){.journey{grid-template-columns:minmax(0,1fr)}.journey li{padding-left:66px}.journey li::before{position:absolute;left:16px;top:18px}.journey li:not(:last-child)::after{top:auto;bottom:-15px;left:33px;right:auto;width:2px;height:16px}}
+
+/* Haryana */
+.terms{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.terms span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:15px}
+.terms span i{font-style:normal;font-family:var(--deva);color:var(--muted);margin-left:6px}
+
+/* Vision */
+.vision{font-family:var(--display);font-weight:600;font-size:clamp(24px,3.4vw,36px);line-height:1.2;max-width:28ch}
+.vision em{font-style:normal;color:var(--leaf)}
+.pillars{margin-top:30px}
+.pillars .card{background:var(--forest-2);border-color:#ffffff1f;color:var(--on-forest)}
+.pillars .card p{color:var(--on-forest-muted)}
+
+/* Evidence panel */
+.status-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:22px}
+@media (max-width:900px){.status-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.status-bar{grid-template-columns:minmax(0,1fr)}}
+.status-bar dt{font-size:13px;color:var(--muted);font-weight:600}
+.status-bar dd{margin:4px 0 0;font-size:15px;font-weight:600}
+.status-bar dd small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 16px;padding:0;list-style:none;font-size:14.5px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;line-height:1.3}
+.b-live{background:var(--primary);color:#fff}
+.b-test{background:var(--secondary);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.b-plan{background:#fff;color:#5a4a2a;box-shadow:inset 0 0 0 1.5px #b9a978}
+.b-pend{background:repeating-linear-gradient(-45deg,var(--warn-bg) 0 6px,#f6e4b8 6px 12px);color:var(--warn-ink);box-shadow:inset 0 0 0 1.5px #d9b75c}
+.b-none{background:#f6e1d8;color:#7a2e17}
+.features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.features{grid-template-columns:minmax(0,1fr)}}
+.features li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.features .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.features h3{font-size:17px}
+.features p{font-size:15px;color:var(--muted)}
+.subhead{font-family:var(--display);font-size:22px;margin:36px 0 14px}
+
+/* Three kinds of evidence */
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.tiers{grid-template-columns:minmax(0,1fr)}}
+.tier{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.tier > header{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.tier > header .what{font-size:14.5px;color:var(--muted);margin-top:6px}
+.tier.t1 > header{background:#eef3e6}
+.tier.t2 > header{background:#f4f1df}
+.tier.t3 > header{background:#f7e8e0}
+.tier ul{list-style:none;margin:0;padding:6px 20px 8px}
+.tier li{padding:12px 0;border-bottom:1px solid #ece9d8;font-size:15px}
+.tier li:last-child{border-bottom:0}
+.tier li .meta{display:block;font-size:13.5px;color:var(--muted);margin-top:4px}
+.tier .not{margin:auto 20px 18px;padding:12px 14px;border-radius:10px;background:var(--pend-bg);font-size:14px;color:#4a4232}
+.tier .not b{color:var(--ink)}
+.big{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;color:var(--primary)}
+.big small{font-size:15px;font-weight:600;color:var(--muted);margin-left:6px;font-family:var(--sans)}
+
+/* Sources */
+.src{display:flex;flex-direction:column;gap:10px}
+.src .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.src .url{font-size:13px;color:var(--muted);font-family:var(--mono);overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+summary{cursor:pointer;font-weight:600;color:var(--primary);min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;border-radius:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 2px}
+details[open] summary::before{transform:rotate(45deg)}
+details .body{font-size:15px;color:var(--muted);padding:2px 0 8px;display:grid;gap:8px}
+.law{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+@media (max-width:860px){.law{grid-template-columns:minmax(0,1fr)}}
+
+/* Limits */
+.limits .card{border-left:0;position:relative}
+.limits .card h3{display:flex;gap:10px;align-items:flex-start}
+.limits .card h3 svg{flex:none;margin-top:2px;color:var(--clay)}
+
+/* Privacy + team */
+.pv{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.pv li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.pv li svg{flex:none;margin-top:4px;color:var(--primary)}
+.placeholder{border:2px dashed #cdbf8e;background:#fbf7e8;border-radius:var(--radius);padding:20px;color:#5c4d22}
+.placeholder b{color:var(--ink)}
+
+footer{background:var(--forest);color:var(--on-forest-muted);padding:36px 0;font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;align-items:center}
+footer a{color:var(--on-forest)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="preview" role="note" aria-label="Preview notice">
+  <div class="wrap">
+    <b>Preview only.</b>
+    <span>Not linked from the live website. Static content; nothing here uploads, signs in or sends messages.</span>
+    <span>Items marked <span class="badge b-pend">Pending</span> must be confirmed before publication.</span>
+  </div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Gram Saathi, top of page"><span class="mark" aria-hidden="true">स</span>Gram Saathi <small>ग्राम साथी</small></a>
+    <nav class="topnav" aria-label="On this page">
+      <a class="btn ghost" href="#how">How it works</a>
+      <a class="btn ghost" href="#tested">What we’ve tested</a>
+      <a class="btn leaf hide-s" href="https://gram-saathi-staging.onrender.com/" rel="noopener" target="_blank">Demo link <span class="tag">prototype</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">About Gram Saathi</p>
+      <h1>Understand your land papers. Know what to check next.</h1>
+      <p class="hi" lang="hi">अपने ज़मीन के काग़ज़ समझें। जानें आगे क्या जाँचना है।</p>
+      <p class="lede">Many families hold a <strong>Jamabandi</strong> but find it hard to read, hard to check, and unclear what to ask after an owner dies. Gram Saathi reads the paper with you, helps you spot and correct mistakes, keeps your corrections, and prepares a clearer next step, on <strong>WhatsApp</strong> or the <strong>website</strong>.</p>
+      <div class="actions">
+        <a class="btn leaf" href="#how">How it works</a>
+        <a class="btn ghost" href="#tested">What we’ve tested</a>
+      </div>
+      <p class="demo-note"><a href="https://gram-saathi-staging.onrender.com/" rel="noopener" target="_blank">Demo link</a>: opens the working prototype on our staging service. Use invented papers only.</p>
+      <ul class="truths">
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbe86b" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>An AI reading is a draft. You review it.</li>
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbe86b" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your confirmation is not a legal certificate.</li>
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbe86b" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Guidance only. The tehsil decides.</li>
+      </ul>
+    </div>
+
+    <figure class="paper" aria-label="Illustration: a land record being read back for review" style="margin:0">
+      <header><b>Jamabandi, read back</b><span>Invented example</span></header>
+      <div class="field"><span class="k">Owner</span><span class="v">Ramesh Kumar</span><span class="chip ask">Alive?</span></div>
+      <div class="field"><span class="k">Khewat</span><span class="v mono">112</span><span class="chip ok">You confirmed</span></div>
+      <div class="field"><span class="k">Khasra</span><span class="v mono">45//12</span><span class="chip check">Please check</span></div>
+      <div class="field"><span class="k">Area</span><span class="v">8 kanal</span><span class="chip ok">You confirmed</span></div>
+      <p class="note">Record numbers with “/” are always shown for you to compare character by character.</p>
+      <div class="next"><b>Next step to prepare:</b> questions and papers for the patwari about recording inheritance (mutation).</div>
+    </figure>
+  </div>
+</div>
+
+<!-- 1. Problem -->
+<section id="problem">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">1 · The problem</p><h2>The paper exists. Understanding it is the hard part.</h2></div>
+      <p>A Jamabandi records who holds which land and in what share. It is written in revenue terms many families never use, and small errors are easy to miss until they block something important.</p>
+    </div>
+    <div class="grid g3">
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></div>
+        <h3>Hard to read</h3>
+        <p>Terms like khewat, khatauni and khasra, record numbers such as <span class="mono">45//12</span>, and shares written as fractions.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></div>
+        <h3>Hard to check</h3>
+        <p>A misspelt name, a wrong number or shares that don’t add up can go unnoticed until a sale, loan or scheme application.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M5 21v-6a7 7 0 0 1 14 0v6"/><path d="M3 21h18"/></svg></div>
+        <h3>Unclear after a death</h3>
+        <p>When an owner dies, families often don’t know what to ask, which office to visit, or which papers to carry.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Journey -->
+<section id="how" class="alt">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">2 · How it works</p><h2>Four steps, at your pace.</h2></div>
+      <p>The same journey on the website and, in a shorter form, on WhatsApp. Nothing reaches your record until you confirm it.</p>
+    </div>
+    <ol class="journey">
+      <li><h3>Upload</h3><p>Send a photo or PDF of the land record. Pages that can’t be read are refused, not guessed.</p><div class="who"><span>Website</span><span>WhatsApp</span></div></li>
+      <li><h3>Review and correct</h3><p>See what the AI read, field by field. Fix anything wrong; your corrections are kept.</p><div class="who"><span>Website</span><span>WhatsApp</span></div></li>
+      <li><h3>Add relevant information</h3><p>Answer short questions, such as whether each owner is alive and who is in the family.</p><div class="who"><span>Website</span><span>WhatsApp</span></div></li>
+      <li><h3>Prepare the next step</h3><p>Get the problems found, the office to visit, what to carry and what to ask.</p><div class="who"><span>Website</span><span>WhatsApp</span></div></li>
+    </ol>
+    <div class="callout" role="note">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <p><b>AI proposes, you confirm.</b> Confirming records what you checked. It does not make the record legally correct, and Gram Saathi does not certify ownership.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Haryana -->
+<section id="haryana">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">3 · Why Haryana first</p><h2>One region, understood properly.</h2></div>
+      <p>Land records differ by state: the documents, the offices and even the units have different names. Starting with Haryana lets us work with one set of records, its terminology and its official guidance, instead of thin advice for everywhere.</p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>The records and words we work with</h3>
+        <div class="terms">
+          <span>Jamabandi <i lang="hi">जमाबंदी</i></span><span>Khewat <i lang="hi">खेवट</i></span><span>Khatauni <i lang="hi">खतौनी</i></span><span>Khasra <i lang="hi">खसरा</i></span><span>Intkal / mutation <i lang="hi">इंतक़ाल</i></span><span>Patwari <i lang="hi">पटवारी</i></span><span>Kanal · marla · sarsai</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>What “Haryana first” does not mean</h3>
+        <p>It does not mean complete coverage of Haryana law or every local practice. Situations our rules don’t cover are marked for expert review rather than answered.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Vision -->
+<section id="vision" class="deep">
+  <div class="wrap">
+    <p class="num" style="font-weight:600;color:var(--leaf);margin-bottom:14px">4 · Our vision</p>
+    <p class="vision">Help families approach land processes with <em>understandable information</em>, <em>organised papers</em> and <em>clearer questions</em>.</p>
+    <div class="grid g3 pillars">
+      <div class="card"><h3>Understandable information</h3><p>Plain Hindi and English explanations of what the paper says.</p></div>
+      <div class="card"><h3>Organised papers</h3><p>The reading, your corrections and family details kept together in one case.</p></div>
+      <div class="card"><h3>Clearer questions</h3><p>Arrive at the office knowing what to ask and what to carry. The decision stays with the office.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 + 6. Evidence -->
+<section id="tested">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">5 · What is available today</p><h2>What you can use, and how we know.</h2></div>
+      <p>We separate three things: what is in the deployed release, what has been tested (and where), and what is still being built. Code on a branch is not counted as available.</p>
+    </div>
+
+    <dl class="status-bar" aria-label="Release and evidence summary">
+      <div><dt>Deployed release</dt><dd>Staging service, working prototype<small>Not a production service</small></dd></div>
+      <div><dt>Web app version</dt><dd><span class="mono">staging @ 59029ff</span><small>Served files match a rebuild of this commit</small></dd></div>
+      <div><dt>Server (API) version</dt><dd><span class="badge b-pend">Pending</span><small>Not exposed by the service; confirm with the deploy log</small></dd></div>
+      <div><dt>Evidence last checked</dt><dd>15 Dec 2026 · <span class="badge b-pend">Partial</span><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
+    </dl>
+
+    <ul class="legend" aria-label="Status labels">
+      <li><span class="badge b-live">In release</span> in the release code (staging @ 59029ff); server version still pending</li>
+      <li><span class="badge b-test">Tested</span> with environment and date</li>
+      <li><span class="badge b-plan">In progress</span> planned or being built</li>
+      <li><span class="badge b-pend">Pending</span> confirm before publication</li>
+    </ul>
+
+    <ul class="features" id="features"></ul>
+
+    <div id="checked">
+      <div class="head" style="margin-top:clamp(48px,7vw,80px)">
+        <div><p class="num">6 · What we have checked</p><h2>Three kinds of evidence. Not interchangeable.</h2></div>
+        <p>Passing software tests shows the app follows its rules. It does not tell you how accurately it reads real, messy papers; only a real-document evaluation can, and we haven’t done one yet.</p>
+      </div>
+      <div class="tiers">
+        <article class="tier t1">
+          <header><span class="badge b-test">Tested</span><h3 style="margin-top:10px">Software tests</h3><p class="what">Show the application behaves as specified.</p></header>
+          <ul>
+            <li><span class="big">305<small>passed, 0 failed</small></span><span class="meta">Local run, 15 Dec 2026, commit <span class="mono">59029ff</span>: 107 rules (shares, area units, succession checks, housing), 159 server, 39 web. 6 server tests skipped locally because they need a database; CI runs them.</span></li>
+            <li>GitHub Actions CI passed<span class="meta">CI, with real Postgres and browser checks: <span class="mono">59029ff</span> (staging, 13 Dec) and <span class="mono">d5b2c2e</span> (main, 12 Dec).</span></li>
+          </ul>
+          <p class="not"><b>Does not show:</b> how accurately the AI reads real documents.</p>
+        </article>
+        <article class="tier t2">
+          <header><span class="badge b-test">Tested</span><h3 style="margin-top:10px">Synthetic document tests</h3><p class="what">Show behaviour on invented example documents.</p></header>
+          <ul>
+            <li>Three end-to-end journeys on the live staging service<span class="meta">29 Nov 2026, real sign-in, storage and AI, invented papers. Included a photo-style image, an unreadable page (refused) and a planted instruction (ignored). Earlier release; commit not recorded in the evidence file.</span></li>
+            <li>WhatsApp bot on a real phone<span class="meta">12 Dec 2026, staging with a Meta test number, invented record. Team-reported; Hindi flow and delete reported checked after fixes; no recording.</span></li>
+            <li>A known misreading<span class="meta">12 Dec 2026: the AI read <span class="mono">112//5/2</span> as <span class="mono">112/5/2</span> in 4 of 4 tries. That is why every record number with “/” is always shown for you to check.</span></li>
+          </ul>
+          <p class="not"><b>Does not show:</b> results on real records, which vary in handwriting, print and photo quality.</p>
+        </article>
+        <article class="tier t3">
+          <header><span class="badge b-none">Not yet done</span><h3 style="margin-top:10px">Real-document evaluation</h3><p class="what">Would measure extraction against reviewed real records.</p></header>
+          <ul>
+            <li><span class="big" style="color:#7a2e17">No results</span><span class="meta">No accuracy figure exists, and none is claimed.</span></li>
+            <li>Evaluation method being built<span class="meta"><span class="badge b-plan">In progress</span> Draft, not merged or deployed. So far run on invented examples only.</span></li>
+            <li>What it needs<span class="meta">Permitted real Jamabandi photos, clear permission for AI processing, and two independent reviewers.</span></li>
+          </ul>
+          <p class="not"><b>Until then:</b> treat every reading as a draft to review.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Sources -->
+<section id="sources" class="alt">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">7 · Sources behind the guidance</p><h2>Rules come from law and official guidance.</h2></div>
+      <p>A cited source supports a rule or an instruction. <b>It does not verify your case.</b> Whether a rule applies to your family depends on facts only you and the office can confirm.</p>
+    </div>
+    <div class="law">
+      <div class="card"><h3>Hindu Succession Act, 1956</h3><p>Where applicable. The record check models Class I heirs (sections 8–10). Anything outside that is sent to expert review.</p></div>
+      <div class="card"><h3>Land-revenue law applicable to Haryana</h3><p>The Punjab Land Revenue Act, 1887, as applied in Haryana; used for partition checks (Chapter IX) and Haryana area units.</p></div>
+      <div class="card"><h3>Official Haryana procedural guidance</h3><p>Government guides and services for mutation, record copies and status checks, cited below.</p></div>
+    </div>
+    <div class="grid g3" id="sources-list"></div>
+  </div>
+</section>
+
+<!-- 8. Limits -->
+<section id="limits">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">8 · Remaining work and limitations</p><h2>What Gram Saathi can’t do, yet or ever.</h2></div>
+      <p>We would rather you know these before you rely on anything the app says.</p>
+    </div>
+    <div class="grid g2 limits" id="limits-list"></div>
+  </div>
+</section>
+
+<!-- 9. Privacy -->
+<section id="privacy" class="alt">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">9 · Privacy</p><h2>Land and family records are sensitive.</h2></div>
+      <p>A short summary of our privacy page, which describes what the app does today. It is not legal advice, and Gram Saathi has not yet had a formal legal or privacy review.</p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <ul class="pv" id="privacy-list"></ul>
+      </div>
+      <div class="card">
+        <h3>What we can’t control</h3>
+        <p>WhatsApp (Meta) and the AI provider keep their own copies under their own terms; deleting your data with us does not delete theirs. Our database host may keep backups until they expire.</p>
+        <p style="margin-top:18px"><a class="btn line" href="https://gram-saathi-staging.onrender.com/privacy" rel="noopener" target="_blank">Read the full privacy page</a></p>
+        <p style="font-size:13.5px">Opens the privacy page on the staging prototype. Route checked 15 Dec 2026.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Team -->
+<section id="team">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="num">10 · Team and contact</p><h2>Who builds Gram Saathi.</h2></div>
+      <p>A student hackathon project, built in the open.</p>
+    </div>
+    <div class="grid g2">
+      <div class="placeholder" role="note">
+        <b>Team names and roles: to be added by the team.</b>
+        <p style="margin-top:6px">Placeholder in this preview. No names have been filled in.</p>
+      </div>
+      <div class="card">
+        <h3>Contact</h3>
+        <p>Source code and issues: <a href="https://github.com/Monishkshyp/gram-saathi" rel="noopener" target="_blank">github.com/Monishkshyp/gram-saathi</a></p>
+        <p>Security problems: please use GitHub’s private “Report a vulnerability” on the repository, not a public issue.</p>
+        <p class="placeholder" style="margin-top:12px;padding:12px 14px;font-size:14.5px"><b>General contact address:</b> to be confirmed by the team.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b style="color:var(--on-forest)">Gram Saathi</b> · About page preview · Evidence last checked 15 Dec 2026 (partial)</span>
+    <span><a href="#top">Back to top</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const B = {live:['b-live','In release'], test:['b-test','Tested'], plan:['b-plan','In progress'], pend:['b-pend','Pending']};
+  const badge = k => `<span class="badge ${B[k][0]}">${B[k][1]}</span>`;
+
+  // Feature status. "live" = present in the deployed release's code (web bundle verified = staging 59029ff).
+  // Each item's second badge says what testing exists; none is a fresh live re-check of this release.
+  const features = [
+    {t:'Read a land record on the website', s:['live','test'], d:'Upload a photo or PDF; the AI proposes fields; nothing is saved until you confirm. Live-tested with invented papers on 29 Nov 2026 (earlier release).'},
+    {t:'Review, correct and keep corrections', s:['live','test'], d:'Field-by-field confirmation; record numbers with “/” always flagged. Same live tests, 29 Nov 2026.'},
+    {t:'Family details and problems found', s:['live','test'], d:'Add family members; flags such as a deceased owner still on record, with plain next steps.'},
+    {t:'Record check for inheritance shares', s:['live','test'], d:'Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven.'},
+    {t:'WhatsApp: photo to next step', s:['live','pend'], d:'In the release code and tested on a real phone (12 Dec). Not yet confirmed: that the deployed server runs this version and that the WhatsApp number is connected today. Release verification pending.'},
+    {t:'Delete a case or your whole account', s:['live','test'], d:'Account deletion was checked live on 29 Nov 2026: sign-in record, case, documents and stored file removed.'},
+    {t:'Housing-scheme screening (PMAY-G)', s:['live','test'], d:'Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI.'},
+    {t:'Better WhatsApp corrections and an evaluation method', s:['plan'], d:'In review on a separate branch; not merged or deployed. Tested with mocks and invented examples only.'},
+  ];
+  document.getElementById('features').innerHTML = features.map(f =>
+    `<li><div class="row"><h3>${esc(f.t)}</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${f.s.map(badge).join('')}</span></div><p>${esc(f.d)}</p></li>`).join('');
+
+  const sources = [
+    {t:'Haryana State Legal Services Authority guide', st:['test','Link checked 15 Dec 2026'], url:'https://cdnbbsr.s3waas.gov.in/s3100d9f30ca54b18d14821dc88fea0631/uploads/2022/06/2022062983.pdf#page=126',
+     lbl:'Older official guidance, not an exhaustive current checklist.',
+     more:['A Hindi guide to public services for paralegal volunteers. Page 126 is the application form for getting a mutation (intkal) sanctioned, with a checklist of papers by type of mutation.',
+           'For inheritance it lists a copy of the will and the death certificate, or the death certificate with an application listing the heirs. Page 127 is the form to request a copy of the Jamabandi or a mutation.',
+           'The file dates from 2015 (last modified 2017). Current requirements may differ; check with the tehsil.']},
+    {t:'Haryana mutation-status service', st:['pend','Link check pending'], url:'https://revenueharyana.gov.in/Home/CheckMutationAndRegistry/?tab=status',
+     lbl:'Official service for checking the status of a mutation.',
+     more:['The revenue department’s website did not respond from our checking environment on 15 Dec 2026, so we could not confirm this page. Open it from India and confirm before publication.']},
+    {t:'Certified-copy SOP', st:['pend','Link check pending'], url:'https://revenueharyana.gov.in/User_Manual/Certified%20Copies_SOP.pdf',
+     lbl:'Official procedure for requesting certified copies of land records.',
+     more:['Same website as above; it did not respond from our checking environment on 15 Dec 2026. Confirm the link and summarise its contents before publication.']},
+  ];
+  document.getElementById('sources-list').innerHTML = sources.map((s,i) => `
+    <article class="card src">
+      <div class="row"><h3>${esc(s.t)}</h3><span class="badge ${B[s.st[0]][0]}">${esc(s.st[1])}</span></div>
+      <p style="margin:0">${esc(s.lbl)}</p>
+      <a href="${esc(s.url)}" rel="noopener" target="_blank">Open the source<span style="position:absolute;left:-9999px"> (${esc(s.t)}, opens in a new tab)</span></a>
+      <span class="url">${esc(s.url.replace('https://',''))}</span>
+      <details><summary>What this source covers</summary><div class="body">${s.more.map(m=>`<p>${esc(m)}</p>`).join('')}</div></details>
+    </article>`).join('');
+
+  const warn = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>';
+  const limits = [
+    ['AI can misread', 'Record numbers, names and unclear or damaged pages can be read wrongly, even when the AI seems sure. Always compare with the paper.'],
+    ['Shares depend on facts', 'Inheritance shares are conditional: they are only as good as the family facts given and the assumptions stated with them.'],
+    ['We don’t decide anything', 'Gram Saathi does not certify ownership, validate wills or approve mutations. Those decisions belong to the revenue office and courts.'],
+    ['Unfinished priorities', 'A real-document evaluation, review by a practising expert, and a formal legal and privacy review have not been completed.'],
+  ];
+  document.getElementById('limits-list').innerHTML = limits.map(([h,p]) => `<div class="card"><h3>${warn}${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const privacy = [
+    'AI reads your papers only after you agree to the AI notice, and only when you ask.',
+    'Website documents are kept in a private store that only our server opens, after checking they are yours.',
+    'You can delete one case, or your whole account, from inside the app.',
+    'WhatsApp chats are held in server memory only, removed about 24 hours after the last message, or at once when you type “delete”.',
+  ];
+  document.getElementById('privacy-list').innerHTML = privacy.map(p => `<li>${tick}<span>${esc(p)}</span></li>`).join('');
+}
+</script>
+</body>
+</html>
