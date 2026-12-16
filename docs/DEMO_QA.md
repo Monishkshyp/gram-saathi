@@ -14,7 +14,7 @@ A family member, or a helper at a panchayat office, common service centre or leg
 
 ## Trust, accuracy and AI
 **Q: What if the AI misreads a document?**
-Nothing reaches the land record until the person confirms each field, and shaky fields are flagged. In our three staging runs with invented documents, 9 of 9 checked fields were read correctly, including from a photo-style image; an unreadable page was refused as data. Limit: invented documents are easier than real ones, so we do not claim a real-world accuracy figure.
+Nothing reaches the land record until the person confirms each field, and shaky fields are flagged. In our three staging runs with invented documents, 9 of 9 checked fields were read correctly, including from a photo-style image; an unreadable page was refused as data. On WhatsApp, the person checks every record number one at a time, whatever the AI's confidence. A typed correction is kept exactly and never overwritten. We traced a real misreading (`112//5/2` read as `112/5/2`): no step in our code changes numbers, so it was most likely the model. Limit: invented documents are easier than real ones, so we do not claim a real-world accuracy figure; a consented real-document evaluation is prepared but not run.
 
 **Q: How do you stop the AI from making up rules?**
 The assistant answers only from a verified knowledge pack with source links; with no source it says "I don't have a verified source" (we show this in the demo). A recorded evaluation of 20 cases passed after review (`docs/evaluation/sahayak-2026-11-29.json`). Limit: checks for wrong or removed rules are keyword-based, so unusual wording could slip through; the evaluation covers those 20 cases, not all questions.
@@ -30,13 +30,16 @@ A hosted OpenAI model, only after the user's consent and only when they ask. Dai
 
 ## Privacy and security
 **Q: Where does the data go?**
-Cases and readings are in a Supabase database, documents in a private store only the server can open after an ownership check. Document pages and questions go to the AI provider only after consent. Details: `docs/PRIVACY.md`.
+Cases and readings are in a Supabase database, documents in a private store only the server can open after an ownership check. Document pages and questions go to the AI provider only after consent. WhatsApp conversations are kept encrypted for 24 hours after the last message, then deleted; `delete` removes them at once. Details: `docs/PRIVACY.md`.
 
 **Q: Can I delete my data?**
 Yes: one case, or the whole account (password re-entered). We checked this live on staging: sign-in record, sessions, case, rows and the stored file were all gone. A background job retries any file that fails to delete. Supabase's own backups may keep data for a time we have not confirmed.
 
 **Q: Is signing out safe on a shared phone?**
 Signing out revokes the session on the server too; we tested this live after the login had expired, and the app tells you honestly if it could not confirm. Limit: access tokens are stateless and normally last up to an hour; revocation prevents renewal.
+
+**Q: Does it tell people who inherits, or how much?**
+No. It gives a Haryana preparation checklist from the published guide, and, only on request, a conditional share example for one simple case (a man who died after 9 Sep 2005, no will, his own land, a simple Class I family), labelled "not a verified entitlement or mutation order". Every other case gets no numbers, with the reason marked as a limit of the tool, never as a loss of rights. Revenue officers decide mutations, which only update the record; ownership, heir or will disputes go to a civil court.
 
 **Q: Anything you did not do?**
 No legal or privacy review yet (#67), no leaked-password check (Supabase does not offer it on the free plan; we require 10+ characters, email verification and rate limits instead), no real family has used it.
@@ -55,7 +58,7 @@ PMAY-G is fully screened. Other schemes need official sources verified first; Sa
 One small server and a managed database now; this is a prototype on free plans. Costs are dominated by AI calls, which are capped. We have not load-tested it.
 
 **Q: What would you build next?**
-(1) A supervised pilot with a legal-aid or panchayat partner on redacted real documents; (2) official sources for more schemes; (3) more languages reviewed by native speakers; (4) a legal and privacy review before any real launch.
+(1) the real-document evaluation with family consent (consent note and checklist ready) and a supervised pilot with a legal-aid or panchayat partner; (2) official sources for more schemes; (3) more languages reviewed by native speakers; (4) a legal and privacy review before any real launch.
 
 ## If you are asked something you cannot answer
 "We haven't measured that. Here's how we would: …". Never invent a number, a user, a partner or an accuracy figure.
