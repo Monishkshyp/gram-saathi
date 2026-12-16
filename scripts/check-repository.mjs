@@ -17,6 +17,8 @@ const BAD_NAME = [
   [/(^|\/)\.env(\.(?!example$)[^/]*)?$/, 'environment file'], [/\.(pem|key|p12|pfx|jks)$/i, 'key material'], [/(^|\/)id_(rsa|ed25519|ecdsa)/, 'ssh key'],
   [/\.(dump|backup|bak)$/i, 'database dump'], [/\.(sqlite3?|db)$/i, 'database file'], [/\.(pdf|docx?|xlsx?|jpe?g|png|heic|tiff?)$/i, 'document/image (only allowed under test-fixtures/synthetic or docs/)'],
   [/(^|\/)\.local\//, 'local dev data'], [/pg_dump|\.sql\.gz$/i, 'database dump'],
+  [/(^|\/)eval-private\//, 'private evaluation data (real documents, annotations or model output)'],
+  [/(^|\/)(predictions\.jsonl|heldout-log\.jsonl)$/, 'evaluation run output (keep it in eval-private/)'],
 ];
 const ALLOW_BINARY = [/^test-fixtures\/synthetic\//, /^docs\//, /^apps\/web\/(public|src)\//];
 const SECRET = [

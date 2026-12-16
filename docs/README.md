@@ -13,6 +13,7 @@
 - [PILOT_PLAN.md](PILOT_PLAN.md) — proposed (not started) supervised pilot
 - [evidence/](evidence/) — timestamped live runs, test coverage, production baseline
 - [evaluation/](evaluation/) — recorded assistant evaluation
+- [evaluation/whatsapp/](evaluation/whatsapp/README.md) — WhatsApp reading / correction / checklist evaluation (identifier trace, checklist statements): tools, data rules, annotation guide, expert review, results so far (synthetic only), failures, claim-to-evidence register
 - [inventory/PMAY_FACTS.md](inventory/PMAY_FACTS.md) — PMAY-G rules with official sources
 
 **Project management**

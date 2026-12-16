@@ -21,3 +21,7 @@ const fake = {
 for (const [name, content] of Object.entries(fake)) test(`planted ${name} is detected`, () => { const r = scan({ 'src/x.ts': `const v = "${content}"` }); assert.equal(r.status, 1); assert.match(r.stderr, /FAILED/); assert.doesNotMatch(r.stderr, new RegExp(content.slice(8, 30))); });
 test('.env, dumps, PDFs and key files are refused', () => { for (const f of ['.env', '.env.production', 'backup.dump', 'prod.sql.gz', 'land.pdf', 'server.key', '.local/pgdata/x']) assert.equal(scan({ [f]: 'x' }).status, 1, f); });
 test('.env.example and synthetic fixtures are allowed', () => assert.equal(scan({ '.env.example': 'A=', 'test-fixtures/synthetic/sample.pdf': 'x' }).status, 0));
+test('private evaluation data and run outputs are refused even if force-added', () => {
+  for (const f of ['eval-private/whatsapp-jamabandi/manifest.json', 'eval-private/x/documents/HR-JB-0001.jpg', 'runs/x/predictions.jsonl', 'heldout-log.jsonl']) assert.equal(scan({ [f]: 'x' }).status, 1, f);
+  assert.equal(scan({ 'test-fixtures/synthetic/eval-jamabandi/documents/SY-JB-0001.jpg': 'x' }).status, 0, 'the synthetic evaluation fixture is allowed');
+});

@@ -1,16 +1,15 @@
 import crypto from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
-import { buildDocumentScanPrompt, normalizeDocumentScan, parseModelJson } from '../../ai/prompts.ts';
 import type { AiProvider } from '../../ai/provider.ts';
 import { handle, newSession, readingMessage, type Incoming, type Session } from './bot.ts';
+import { readWithProvider, WA_ID_RULE, WA_SCAN_MIMES } from './extract.ts';
 import { BSUID_RE, PHONE_RE, WhatsAppClient, validSignature, type Recipient, type WhatsAppConfig } from './cloud.ts';
 
-const SCAN_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 const TTL_MS = 24 * 60 * 60 * 1000;
 /** How often old chats are cleared even when no new message arrives (before, they were only cleared when someone wrote). */
 export const SWEEP_EVERY_MS = 10 * 60 * 1000;
-/** WhatsApp-only addition to the shared reading prompt: record numbers are shown back to the family exactly as returned. */
-export const WA_ID_RULE = '10. Khewat, khatauni and khasra numbers often contain both "//" and "/" (for example 112//5/2), which mean different things. Copy every slash, dash and letter exactly; never merge "//" into "/". If you cannot see every character clearly, lower that field\'s confidence below 0.9.';
+/** Kept here as well for existing imports; defined in extract.ts. */
+export { WA_ID_RULE };
 
 export interface WhatsAppDeps {
   wa: WhatsAppConfig; provider: AiProvider; secret: string; maxBytes: number;
@@ -52,10 +51,9 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
     const today = now().toISOString().slice(0, 10);
     if (today !== day) { day = today; scansToday = 0; }
     if (scansToday >= d.globalScanDailyLimit) throw new Error('global scan budget reached');
-    if (!SCAN_MIMES.has(mime)) throw new Error('unsupported media type');
+    if (!WA_SCAN_MIMES.has(mime)) throw new Error('unsupported media type');
     scansToday += 1;
-    const text = await d.provider.scan({ prompt: `${buildDocumentScanPrompt(state)}\n${WA_ID_RULE}`, mime, bytes });
-    return normalizeDocumentScan(parseModelJson(text));
+    return (await readWithProvider(d.provider, bytes, mime, state)).scan;
   };
 
   async function processMessage(k: string, to: Recipient, msg: Incoming, log: { warn: (o: object, m: string) => void }) {
