@@ -80,7 +80,7 @@ export const PRIVACY: [string, string][] = [
   ["Website documents are kept in a private store that only our server opens, after checking they are yours.", "Automated tests; a live upload and download on staging, 29 Nov 2026 (earlier release)."],
   ["You can delete one case, or your whole account, from inside the app.", "Account deletion checked once on staging, 29 Nov 2026 (earlier release). Case deletion: automated tests only."],
   ["Activity logs are kept up to 400 days and AI-usage counters up to 180 days.", "Automated tests only; the clean-up has not been run against live data."],
-  ["WhatsApp chats are held in server memory, removed about 24 hours after the last message, or at once when you type “delete”.", "Automated tests; “delete” team-reported on a real phone, 12 Dec 2026. The 24-hour removal has not been observed live."],
+  ["WhatsApp chats are kept encrypted in the database so they survive a server restart; they are not used after 24 hours from the last message and are deleted at the next check, or at once when you type “delete”.", "Automated tests (incl. a restart and the 24-hour expiry). The restart case was reported on staging, 16 Dec 2026; the 24-hour removal has not been observed live."],
 ];
 
 export const CONTACT_EMAIL = "grahmsathi@gmail.com";
