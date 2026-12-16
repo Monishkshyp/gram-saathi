@@ -2,7 +2,8 @@ import { detectIssues } from "./issues.ts";
 import { planMoney } from "./money.ts";
 import { screenPmayG } from "./pmay.ts";
 import { buildRoadmap } from "./roadmap.ts";
-import { fmt, illustrateShares } from "./shares.ts";
+import { KIND_TEXT, NO_NUMBERS_NOTE, REASON_TEXT } from "./hsa-illustration.ts";
+import { illustrateShares, SHARE_CAVEAT, SHARE_CONDITIONS, SHARE_LABEL } from "./shares.ts";
 import { STATES, labelFor } from "./states.ts";
 import { formatINR } from "./text.ts";
 import { RECORD_KEYS, type CaseState } from "./types.ts";
@@ -29,11 +30,19 @@ export function buildPacket(c: CaseState, now: Date = new Date()): string {
   lines.push("FAMILY / HEIRS");
   c.heirs.forEach((h) => lines.push(`- ${h.name} — ${h.relation}${h.alive ? "" : " (deceased)"}${h.away ? " (lives away)" : ""}${h.docStatus ? ` · papers: ${h.docStatus}` : ""}${c.consents[h.id] ? " ✓ consent" : ""}`));
   const sh = illustrateShares(c);
-  if (sh?.lines.length) {
+  if (sh) {
     lines.push("");
-    lines.push(`ILLUSTRATIVE SHARES (not a decision) — ${sh.basis}`);
-    sh.lines.forEach((l) => lines.push(`- ${l.name}: ${fmt(l.fromDeceased)} from the deceased · ${fmt(l.total)} of the parcel in total`));
-    lines.push(`  ${sh.caveat}`);
+    if (sh.status === "illustration") {
+      lines.push(`SHARE EXAMPLE — ${SHARE_LABEL[1]}`);
+      lines.push(`  ${SHARE_CONDITIONS[1]}`);
+      lines.push(`  ${c.deceasedName}'s share of the khewat, from the record as checked by the family: ${sh.interest}`);
+      sh.lines.forEach((l) => lines.push(`- ${l.name || "(mother, name not given)"} (${l.relation.toLowerCase()}): ${l.ofInterest} of ${c.deceasedName}'s share = ${l.ofHolding} of the whole khewat`));
+      lines.push(`  ${SHARE_CAVEAT[1]}`);
+    } else {
+      lines.push("SHARE EXAMPLE — not given");
+      sh.reasons.forEach((r) => lines.push(`- ${REASON_TEXT[r.code]?.[1] ?? r.code} (${KIND_TEXT[r.kind][1]})`));
+      lines.push(`  ${NO_NUMBERS_NOTE[1]}`);
+    }
   }
   lines.push("");
   lines.push("ISSUES TO RESOLVE");

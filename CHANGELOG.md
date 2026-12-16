@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (branch `fix/web-share-calculator`, depends on `feat/wa-inheritance-guidance`)
+- Website share calculator now uses the same guarded rules as WhatsApp. No numbers unless the one supported case is established; reasons labelled "not known yet" or "a limit of this tool". Fixes: each wife given a full share, whole khewat assumed when no share was written, a pre-deceased son's branch, an unlisted mother left out, and no checks for sex, will, date, ancestral land, applicability or state. Three extra answers on the Family tree screen (saved with the record check) are set aside when the deceased or family changes. The packet and Sahayak use the same result. Evidence: docs/evaluation/WEB_SHARES.md.
+
 ## Unreleased (branch `feat/wa-inheritance-guidance`, depends on `eval/whatsapp-real-docs`)
 - WhatsApp inheritance journey (design preview, not legally approved): a will question; a Haryana checklist split into the published guide (HSLSA, older), preparation advice and what to confirm with the office, with the route chosen by the stated will status; existing-case advice without claiming any lookup; a `sources` command; an optional conditional Class I illustration (`shares`) for one narrow stated case, computed fresh and withdrawn when answers change, with reasons otherwise, labelled "not known yet" or "a limit of this tool" (never a finding about anyone's rights); changed family, record share or owner, or any share answer withdraws an earlier example; a `family` command replaces the family list. Website unchanged.
 
