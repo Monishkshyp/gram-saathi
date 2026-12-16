@@ -16,6 +16,7 @@ import { MODULES } from "@/lib/case/progress";
 import type { Tab } from "@/components/nav";
 import { EarthHome } from "@/components/home/earth/EarthHome";
 import { Privacy } from "@/components/site/Privacy";
+import { About } from "@/components/site/About";
 import { AccountDeleted } from "@/components/site/AccountDeleted";
 import { AuthResult } from "@/components/auth/AuthResult";
 import { LoginScreen } from "@/components/auth/LoginScreen";
@@ -96,9 +97,10 @@ const authRoute = createRoute({
 const helperRoute = createRoute({ getParentRoute: () => rootRoute, path: "/helper", component: FamiliesPage });
 const proofRoute = createRoute({ getParentRoute: () => rootRoute, path: "/check", component: ProofCheck });
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: Privacy });
+const aboutRoute = createRoute({ getParentRoute: () => rootRoute, path: "/about", component: About });
 const deletedRoute = createRoute({ getParentRoute: () => rootRoute, path: "/account-deleted", component: AccountDeleted });
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, deletedRoute, helperRoute, proofRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, appRoute, authRoute, privacyRoute, aboutRoute, deletedRoute, helperRoute, proofRoute]);
 const router = createRouter({
   routeTree,
   history: createBrowserHistory(),
