@@ -206,8 +206,6 @@ details .body{font-size:15px;color:var(--muted);padding:2px 0 8px;display:grid;g
 .pv li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
 .pv li svg{flex:none;margin-top:4px;color:var(--primary)}
 .pv .ev{display:block;font-size:13.5px;color:var(--muted);margin-top:3px}
-.placeholder{border:2px dashed #cdbf8e;background:#fbf7e8;border-radius:var(--radius);padding:20px;color:#5c4d22}
-.placeholder b{color:var(--ink)}
 
 footer{background:var(--forest);color:var(--on-forest-muted);padding:36px 0;font-size:14.5px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;align-items:center}
@@ -217,13 +215,13 @@ footer a{color:var(--on-forest)}
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<div class="preview" role="note" aria-label="Preview notice">
+<aside class="preview" aria-label="Preview notice">
   <div class="wrap">
     <b>Preview only.</b>
     <span>Not linked from the live website. Static content; nothing here uploads, signs in or sends messages.</span>
     <span>Items marked <span class="badge b-pend">Pending</span> must be confirmed before publication.</span>
   </div>
-</div>
+</aside>
 
 <header class="top">
   <div class="wrap">
@@ -361,11 +359,11 @@ footer a{color:var(--on-forest)}
     <dl class="status-bar" aria-label="Release and evidence summary">
       <div><dt>Deployed release</dt><dd><span class="mono">staging @ 59029ff</span><small>Staging service, working prototype, not production. Live since 13 Dec 2026.</small></dd></div>
       <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record lists 59029ff as live for the one service that builds both, and the served web files match a rebuild of it.</small></dd></div>
-      <div><dt>WhatsApp connection</dt><dd><span class="badge b-team">Team-confirmed</span><small>The bot code is in this release. The team reports the number answering on 16 Dec 2026; not independently checked.</small></dd></div>
+      <div><dt>WhatsApp connection</dt><dd><span class="badge b-team">Team-confirmed</span><small>The bot code is in this release. The team reports the number answering on 16 Dec 2026. That confirms availability only, not a full photo-to-checklist journey, and was not independently checked.</small></dd></div>
       <div><dt>Evidence last checked</dt><dd>16 Dec 2026 · <span class="badge b-pend">Partial</span><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
     </dl>
 
-    <p class="callout warn" role="note" style="margin:0 0 18px"><span><b>This page describes release 59029ff only.</b> Work in open pull requests #97 and #98 (WhatsApp evaluation and corrections; a Haryana inheritance checklist and share illustration) is not deployed and is not described as available. If a different release is deployed before publication, every status on this page must be re-checked.</span></p>
+    <p class="callout warn" role="note" style="margin:0 0 18px"><span><b>This page describes release 59029ff only.</b> Work in open pull requests #97, #98 and #99 (WhatsApp evaluation and corrections; a Haryana inheritance checklist and share illustration; guarded share calculations on the website) is not deployed and is not described as available. If a different release is deployed before publication, every status on this page must be re-checked.</span></p>
     <ul class="legend" aria-label="Status labels">
       <li><span class="badge b-live">In release</span> in deployed release 59029ff</li>
       <li><span class="badge b-test">Tested</span> with environment and date</li>
@@ -505,11 +503,12 @@ footer a{color:var(--on-forest)}
     {t:'Review, correct and keep corrections', s:['live','test'], d:'Field-by-field confirmation; record numbers with “/” always flagged. Same live tests, 29 Nov 2026.'},
     {t:'Family details and problems found', s:['live','test'], d:'Add family members; flags such as a deceased owner still on record, with plain next steps.'},
     {t:'Record check for inheritance shares', s:['live','test'], d:'Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven.'},
-    {t:'WhatsApp: photo to next step', s:['live','team'], d:'The bot code is in deployed release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). The team reports the number answering on 16 Dec 2026; not independently checked.'},
+    {t:'WhatsApp: photo to next step', s:['live','team'], d:'The bot code is in deployed release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). The team reports the number answering on 16 Dec 2026: availability only, not a fresh full journey, and not independently checked.'},
     {t:'Delete a case or your whole account', s:['live','test'], d:'Account deletion was checked live on 29 Nov 2026: sign-in record, case, documents and stored file removed.'},
     {t:'Housing-scheme screening (PMAY-G)', s:['live','test'], d:'Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI.'},
     {t:'WhatsApp evaluation and better corrections', s:['plan'], d:'Open pull request #97; not merged or deployed. Tested with mocks and invented examples only.'},
     {t:'Haryana inheritance checklist and share illustration', s:['plan'], d:'Open pull request #98 (builds on #97); not merged or deployed.'},
+    {t:'Website share calculator using the guarded rules', s:['plan'], d:'Open pull request #99 (builds on #98): shows no share numbers unless the facts support them. Not merged or deployed.'},
   ];
   document.getElementById('features').innerHTML = features.map(f =>
     `<li><div class="row"><h3>${esc(f.t)}</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${f.s.map(badge).join('')}</span></div><p>${esc(f.d)}</p></li>`).join('');
@@ -517,8 +516,8 @@ footer a{color:var(--on-forest)}
   const sources = [
     {t:'Haryana State Legal Services Authority guide', st:['test','Link checked 16 Dec 2026'], url:'https://cdnbbsr.s3waas.gov.in/s3100d9f30ca54b18d14821dc88fea0631/uploads/2022/06/2022062983.pdf#page=126',
      lbl:'Older official guidance, not an exhaustive current checklist.',
-     more:['A Hindi guide to public services for paralegal volunteers. Page 126 is the application form for getting a mutation (intkal) sanctioned, with a checklist of papers by type of mutation.',
-           'For inheritance it lists a copy of the will and the death certificate, or the death certificate with an application listing the heirs. Page 127 is the form to request a copy of the Jamabandi or a mutation.',
+     more:['A Hindi guide to public services for paralegal volunteers. PDF page 126 (printed page 123) is the application form for getting a mutation (intkal) sanctioned, with a checklist of papers by type of mutation.',
+           'For inheritance it lists a copy of the will and the death certificate, or the death certificate with an application listing the heirs. PDF page 127 is the form to request a copy of the Jamabandi or a mutation.',
            'The file dates from 2015 (last modified 2017). Current requirements may differ; check with the tehsil.']},
     {t:'Haryana mutation-status service', st:['team','Checked in team research'], url:'https://revenueharyana.gov.in/Home/CheckMutationAndRegistry/?tab=status',
      lbl:'A Haryana lookup for the status of a mutation. The page itself says the information shown is not a certified document for legal, judicial or official proceedings.',
