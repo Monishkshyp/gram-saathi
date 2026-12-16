@@ -33,7 +33,7 @@ export const HOME_COPY = {
     facts: [["36", "States and union territories to choose from. Haryana researched in depth, the rest marked beta."], ["10", "Land and housing schemes checked, five central and five from Haryana."], ["2", "Languages, Hindi and English, with every step read aloud."], ["0", "Aadhaar, bank or OTP numbers asked for, anywhere."]],
     note: "Gram Saathi prepares and explains. It does not decide ownership, approve a scheme or replace the Patwari, the tehsil or a lawyer.",
     cH: "Start with one photo.", cP: "No app to install. Works in any phone browser, or ask your village Saathi Mitra to sit with you.",
-    tryDemo: "Try the sample case", privacy: "Privacy", footLine: "Land, family and home papers, explained for rural India.",
+    tryDemo: "Try the sample case", privacy: "Privacy", about: "About", footLine: "Land, family and home papers, explained for rural India.",
     credits: "Guidance, not a legal decision. Revenue officers decide mutations, which only update the record; ownership disputes are decided by a civil court. Earth imagery: NASA Visible Earth (Blue Marble Next Generation). Clouds after turban/webgl-earth. India and state boundaries: DataMeet, CC BY 4.0. Farmland: DP Singh Bhullar (Bhullargraphic), Punjab aerial photograph, CC BY-SA 4.0; colour-graded and resized. Sample parcel overlays are illustrative.",
   },
   hi: {
@@ -57,7 +57,7 @@ export const HOME_COPY = {
     facts: [["36", "राज्य और केंद्र शासित प्रदेश। हरियाणा गहराई से, बाकी बीटा।"], ["10", "ज़मीन और आवास योजनाएँ, पाँच केंद्र की और पाँच हरियाणा की।"], ["2", "भाषाएँ, हिंदी और अंग्रेज़ी, हर क़दम बोलकर।"], ["0", "आधार, बैंक या OTP नंबर, कहीं नहीं माँगे जाते।"]],
     note: "ग्राम साथी तैयारी कराता है और समझाता है। मालिकाना हक़ तय नहीं करता, योजना मंज़ूर नहीं करता, न पटवारी, तहसील या वकील की जगह लेता है।",
     cH: "एक फ़ोटो से शुरुआत करें।", cP: "कोई ऐप नहीं डाउनलोड करना। किसी भी फ़ोन के ब्राउज़र में चलता है, या गाँव के साथी मित्र के साथ बैठें।",
-    tryDemo: "नमूना केस आज़माएँ", privacy: "गोपनीयता", footLine: "ज़मीन, परिवार और घर के काग़ज़, ग्रामीण भारत के लिए आसान भाषा में।",
+    tryDemo: "नमूना केस आज़माएँ", privacy: "गोपनीयता", about: "परिचय", footLine: "ज़मीन, परिवार और घर के काग़ज़, ग्रामीण भारत के लिए आसान भाषा में।",
     credits: "यह सलाह है, क़ानूनी फ़ैसला नहीं। इंतक़ाल राजस्व अधिकारी दर्ज करते हैं और वह सिर्फ़ रिकॉर्ड बदलता है; मालिकाना हक़ का विवाद दीवानी अदालत तय करती है। पृथ्वी की तस्वीरें: NASA Visible Earth। बादल: turban/webgl-earth से। भारत और राज्यों की सीमाएँ: DataMeet, CC BY 4.0। खेतों की तस्वीर: डी. पी. सिंह भुल्लर, पंजाब, CC BY-SA 4.0; रंग व आकार बदले गए। नमूना सीमाएँ केवल समझाने के लिए हैं।",
   },
 };

@@ -201,7 +201,7 @@ export function EarthHome() {
           <div className="footband"><div className="wrap">
             <footer className="foot">
               <div><a className="brand" href="#top">Gram Saathi <span className="hi">ग्राम साथी</span></a><p>{c.footLine}</p></div>
-              <nav aria-label="Footer"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a><a href="/privacy">{c.privacy}</a></nav>
+              <nav aria-label="Footer"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a><a href="/about">{c.about}</a><a href="/privacy">{c.privacy}</a></nav>
               <small>{c.credits}{" "}
                 <a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_agricultural_fields_in_Punjab,_India.jpg">{hi ? "फ़ोटो का स्रोत" : "Photograph source"}</a>{" · "}
                 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
