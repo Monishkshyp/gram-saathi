@@ -204,6 +204,7 @@ details .body{font-size:15px;color:var(--muted);padding:2px 0 8px;display:grid;g
 .pv{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .pv li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
 .pv li svg{flex:none;margin-top:4px;color:var(--primary)}
+.pv .ev{display:block;font-size:13.5px;color:var(--muted);margin-top:3px}
 .placeholder{border:2px dashed #cdbf8e;background:#fbf7e8;border-radius:var(--radius);padding:20px;color:#5c4d22}
 .placeholder b{color:var(--ink)}
 
@@ -357,14 +358,15 @@ footer a{color:var(--on-forest)}
     </div>
 
     <dl class="status-bar" aria-label="Release and evidence summary">
-      <div><dt>Deployed release</dt><dd>Staging service, working prototype<small>Not a production service</small></dd></div>
-      <div><dt>Web app version</dt><dd><span class="mono">staging @ 59029ff</span><small>Served files match a rebuild of this commit</small></dd></div>
-      <div><dt>Server (API) version</dt><dd><span class="badge b-pend">Pending</span><small>Not exposed by the service; confirm with the deploy log</small></dd></div>
-      <div><dt>Evidence last checked</dt><dd>15 Dec 2026 · <span class="badge b-pend">Partial</span><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
+      <div><dt>Deployed release</dt><dd><span class="mono">staging @ 59029ff</span><small>Staging service, working prototype, not production. Live since 13 Dec 2026.</small></dd></div>
+      <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record lists 59029ff as live for the one service that builds both, and the served web files match a rebuild of it.</small></dd></div>
+      <div><dt>WhatsApp connection</dt><dd><span class="badge b-pend">Pending</span><small>The bot code is in this release. Whether the WhatsApp number answers today has not been checked.</small></dd></div>
+      <div><dt>Evidence last checked</dt><dd>16 Dec 2026 · <span class="badge b-pend">Partial</span><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
     </dl>
 
+    <p class="callout warn" role="note" style="margin:0 0 18px"><span><b>This page describes release 59029ff only.</b> Work in open pull requests #97 and #98 (WhatsApp evaluation and corrections; a Haryana inheritance checklist and share illustration) is not deployed and is not described as available. If a different release is deployed before publication, every status on this page must be re-checked.</span></p>
     <ul class="legend" aria-label="Status labels">
-      <li><span class="badge b-live">In release</span> in the release code (staging @ 59029ff); server version still pending</li>
+      <li><span class="badge b-live">In release</span> in deployed release 59029ff</li>
       <li><span class="badge b-test">Tested</span> with environment and date</li>
       <li><span class="badge b-plan">In progress</span> planned or being built</li>
       <li><span class="badge b-pend">Pending</span> confirm before publication</li>
@@ -441,17 +443,18 @@ footer a{color:var(--on-forest)}
   <div class="wrap">
     <div class="head">
       <div><p class="num">9 · Privacy</p><h2>Land and family records are sensitive.</h2></div>
-      <p>A short summary of our privacy page, which describes what the app does today. It is not legal advice, and Gram Saathi has not yet had a formal legal or privacy review.</p>
+      <p>These are statements from our privacy page, not independent proof. Each one is marked with what has actually checked it so far. Gram Saathi has not had a formal legal or privacy review.</p>
     </div>
     <div class="grid g2">
       <div class="card">
-        <ul class="pv" id="privacy-list"></ul>
+        <h3>What our privacy page says</h3>
+        <ul class="pv" id="privacy-list" style="margin-top:12px"></ul>
       </div>
       <div class="card">
         <h3>What we can’t control</h3>
         <p>WhatsApp (Meta) and the AI provider keep their own copies under their own terms; deleting your data with us does not delete theirs. Our database host may keep backups until they expire.</p>
         <p style="margin-top:18px"><a class="btn line" href="https://gram-saathi-staging.onrender.com/privacy" rel="noopener" target="_blank">Read the full privacy page</a></p>
-        <p style="font-size:13.5px">Opens the privacy page on the staging prototype. Route checked 15 Dec 2026.</p>
+        <p style="font-size:13.5px">Opens the privacy page on the staging prototype. Page loads, checked 16 Dec 2026.</p>
       </div>
     </div>
   </div>
@@ -462,18 +465,18 @@ footer a{color:var(--on-forest)}
   <div class="wrap">
     <div class="head">
       <div><p class="num">10 · Team and contact</p><h2>Who builds Gram Saathi.</h2></div>
-      <p>A student hackathon project, built in the open.</p>
+      <p>A student hackathon project by Team All Is Well, built in the open.</p>
     </div>
     <div class="grid g2">
-      <div class="placeholder" role="note">
-        <b>Team names and roles: to be added by the team.</b>
-        <p style="margin-top:6px">Placeholder in this preview. No names have been filled in.</p>
+      <div class="card">
+        <h3>Team All Is Well</h3>
+        <p>We design, build and test Gram Saathi, and we are responsible for what this page claims.</p>
       </div>
       <div class="card">
         <h3>Contact</h3>
         <p>Source code and issues: <a href="https://github.com/Monishkshyp/gram-saathi" rel="noopener" target="_blank">github.com/Monishkshyp/gram-saathi</a></p>
         <p>Security problems: please use GitHub’s private “Report a vulnerability” on the repository, not a public issue.</p>
-        <p class="placeholder" style="margin-top:12px;padding:12px 14px;font-size:14.5px"><b>General contact address:</b> to be confirmed by the team.</p>
+        <p class="placeholder" style="margin-top:12px;padding:12px 14px;font-size:14.5px"><b>Email:</b> address not yet supplied. Publication is blocked until it is added.</p>
       </div>
     </div>
   </div>
@@ -482,7 +485,7 @@ footer a{color:var(--on-forest)}
 
 <footer>
   <div class="wrap">
-    <span><b style="color:var(--on-forest)">Gram Saathi</b> · About page preview · Evidence last checked 15 Dec 2026 (partial)</span>
+    <span><b style="color:var(--on-forest)">Gram Saathi</b> · About page preview · Release 59029ff · Evidence last checked 16 Dec 2026 (partial)</span>
     <span><a href="#top">Back to top</a></span>
   </div>
 </footer>
@@ -500,26 +503,27 @@ footer a{color:var(--on-forest)}
     {t:'Review, correct and keep corrections', s:['live','test'], d:'Field-by-field confirmation; record numbers with “/” always flagged. Same live tests, 29 Nov 2026.'},
     {t:'Family details and problems found', s:['live','test'], d:'Add family members; flags such as a deceased owner still on record, with plain next steps.'},
     {t:'Record check for inheritance shares', s:['live','test'], d:'Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven.'},
-    {t:'WhatsApp: photo to next step', s:['live','pend'], d:'In the release code and tested on a real phone (12 Dec). Not yet confirmed: that the deployed server runs this version and that the WhatsApp number is connected today. Release verification pending.'},
+    {t:'WhatsApp: photo to next step', s:['live','pend'], d:'The bot code is in deployed release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). Not confirmed: that the WhatsApp number answers today. Release verification pending.'},
     {t:'Delete a case or your whole account', s:['live','test'], d:'Account deletion was checked live on 29 Nov 2026: sign-in record, case, documents and stored file removed.'},
     {t:'Housing-scheme screening (PMAY-G)', s:['live','test'], d:'Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI.'},
-    {t:'Better WhatsApp corrections and an evaluation method', s:['plan'], d:'In review on a separate branch; not merged or deployed. Tested with mocks and invented examples only.'},
+    {t:'WhatsApp evaluation and better corrections', s:['plan'], d:'Open pull request #97; not merged or deployed. Tested with mocks and invented examples only.'},
+    {t:'Haryana inheritance checklist and share illustration', s:['plan'], d:'Open pull request #98 (builds on #97); not merged or deployed.'},
   ];
   document.getElementById('features').innerHTML = features.map(f =>
     `<li><div class="row"><h3>${esc(f.t)}</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${f.s.map(badge).join('')}</span></div><p>${esc(f.d)}</p></li>`).join('');
 
   const sources = [
-    {t:'Haryana State Legal Services Authority guide', st:['test','Link checked 15 Dec 2026'], url:'https://cdnbbsr.s3waas.gov.in/s3100d9f30ca54b18d14821dc88fea0631/uploads/2022/06/2022062983.pdf#page=126',
+    {t:'Haryana State Legal Services Authority guide', st:['test','Link checked 16 Dec 2026'], url:'https://cdnbbsr.s3waas.gov.in/s3100d9f30ca54b18d14821dc88fea0631/uploads/2022/06/2022062983.pdf#page=126',
      lbl:'Older official guidance, not an exhaustive current checklist.',
      more:['A Hindi guide to public services for paralegal volunteers. Page 126 is the application form for getting a mutation (intkal) sanctioned, with a checklist of papers by type of mutation.',
            'For inheritance it lists a copy of the will and the death certificate, or the death certificate with an application listing the heirs. Page 127 is the form to request a copy of the Jamabandi or a mutation.',
            'The file dates from 2015 (last modified 2017). Current requirements may differ; check with the tehsil.']},
-    {t:'Haryana mutation-status service', st:['pend','Link check pending'], url:'https://revenueharyana.gov.in/Home/CheckMutationAndRegistry/?tab=status',
-     lbl:'Official service for checking the status of a mutation.',
-     more:['The revenue department’s website did not respond from our checking environment on 15 Dec 2026, so we could not confirm this page. Open it from India and confirm before publication.']},
-    {t:'Certified-copy SOP', st:['pend','Link check pending'], url:'https://revenueharyana.gov.in/User_Manual/Certified%20Copies_SOP.pdf',
-     lbl:'Official procedure for requesting certified copies of land records.',
-     more:['Same website as above; it did not respond from our checking environment on 15 Dec 2026. Confirm the link and summarise its contents before publication.']},
+    {t:'Haryana mutation-status service', st:['pend','Not checked from our environment'], url:'https://revenueharyana.gov.in/Home/CheckMutationAndRegistry/?tab=status',
+     lbl:'Described by its address as the revenue department’s mutation-status check. Contents not yet reviewed by us.',
+     more:['Our checking environment could not connect to revenueharyana.gov.in on 15 and 16 Dec 2026. That is a limit of where we checked from; it says nothing about whether the source is valid. The team should open it and confirm what it says before publication.']},
+    {t:'Certified-copy SOP', st:['pend','Not checked from our environment'], url:'https://revenueharyana.gov.in/User_Manual/Certified%20Copies_SOP.pdf',
+     lbl:'Described by its file name as the procedure for certified copies. Contents not yet reviewed by us.',
+     more:['Same website as above, so it was not checked from our environment either. The team should open it, confirm its contents and summarise them here before publication.']},
   ];
   document.getElementById('sources-list').innerHTML = sources.map((s,i) => `
     <article class="card src">
@@ -539,14 +543,16 @@ footer a{color:var(--on-forest)}
   ];
   document.getElementById('limits-list').innerHTML = limits.map(([h,p]) => `<div class="card"><h3>${warn}${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
 
-  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5"/></svg>';
+  // [statement as written on /privacy, what has checked it]
   const privacy = [
-    'AI reads your papers only after you agree to the AI notice, and only when you ask.',
-    'Website documents are kept in a private store that only our server opens, after checking they are yours.',
-    'You can delete one case, or your whole account, from inside the app.',
-    'WhatsApp chats are held in server memory only, removed about 24 hours after the last message, or at once when you type “delete”.',
+    ['AI reads your papers only after you agree to the AI notice, and only when you ask.', 'Checked by automated tests only.'],
+    ['Website documents are kept in a private store that only our server opens, after checking they are yours.', 'Automated tests; a live upload and download on staging, 29 Nov 2026 (earlier release).'],
+    ['You can delete one case, or your whole account, from inside the app.', 'Account deletion checked once on staging, 29 Nov 2026 (earlier release). Case deletion: automated tests only.'],
+    ['Activity logs are kept up to 400 days and AI-usage counters up to 180 days.', 'Automated tests only; the clean-up has not been run against live data.'],
+    ['WhatsApp chats are held in server memory, removed about 24 hours after the last message, or at once when you type “delete”.', 'Automated tests; “delete” team-reported on a real phone, 12 Dec 2026. The 24-hour removal has not been observed live.'],
   ];
-  document.getElementById('privacy-list').innerHTML = privacy.map(p => `<li>${tick}<span>${esc(p)}</span></li>`).join('');
+  document.getElementById('privacy-list').innerHTML = privacy.map(([p,e]) => `<li>${tick}<span>${esc(p)}<span class="ev">${esc(e)}</span></span></li>`).join('');
 }
 </script>
 </body>
