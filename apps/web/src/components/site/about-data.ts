@@ -1,13 +1,13 @@
 /**
  * Static facts shown on the About page (/about).
  *
- * Every status here was checked against release `staging @ 73c06cc` (live from 16 Dec 2026, 03:20 UTC; it includes
- * PRs #97-#99) on 16 Dec 2026; the evidence for each line is recorded in docs/evidence/ABOUT_PAGE.md. When a different
+ * Every status here was checked against release `staging @ 98fc3ed` (live from 16 Dec 2026, 13:26 UTC; it includes
+ * PRs #97-#101) on 16 Dec 2026; the evidence for each line is recorded in docs/evidence/ABOUT_PAGE.md. When a different
  * release is deployed, re-check and update this file, RELEASE and the test counts in About.tsx together.
  */
 
 export const RELEASE = {
-  commit: "73c06cc",
+  commit: "98fc3ed",
   liveSince: "16 Dec 2026",
   checked: "16 Dec 2026",
 } as const;
@@ -29,8 +29,8 @@ export const FEATURES: { t: string; s: Status[]; d: string }[] = [
   { t: "Review, correct and keep corrections", s: ["live", "test"], d: "Field-by-field confirmation on the website; record numbers with “/” always flagged. Same live tests, 29 Nov 2026 (earlier release)." },
   { t: "Family details and problems found", s: ["live", "test"], d: "Add family members; flags such as a deceased owner still on record, with plain next steps." },
   { t: "Record check for inheritance shares", s: ["live", "test"], d: "Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven." },
-  { t: "Website share example, only when the facts support it", s: ["live", "test"], d: "Shows a conditional share example for one narrow stated case only; otherwise no numbers, with the reason. Checked on 12 invented cases and in a local browser walk-through. " + NOT_LIVE },
-  { t: "WhatsApp: photo to next step", s: ["live", "test", "pend"], d: "Every record number is put to you to check, one at a time; you can correct numbers, names, area, village and share by typing; the checklist shows what it is based on. Automated tests with invented readings. " + NOT_LIVE + " The team reported the number answering earlier on 16 Dec, before this release went live." },
+  { t: "Website share example, only when the facts support it", s: ["live", "test"], d: "Shows a conditional share example for one narrow stated case only; otherwise no numbers, with the reason. Checked on 12 invented cases, then live on staging on 16 Dec 2026 with the sample family (guest mode, nothing saved): numbers appeared only once every condition was answered, and a will, ancestral land, a woman’s property, a death before 9 Sep 2005, an incomplete family list or the Act not applying each removed them." },
+  { t: "WhatsApp: photo to next step", s: ["live", "test", "pend"], d: "Every record number is put to you to check, one at a time; you can correct numbers, names, area, village and share by typing; the checklist shows what it is based on. Chats are now kept encrypted in our database, so a chat can continue after the server sleeps or restarts. Automated tests with invented readings. " + NOT_LIVE + " The team reported the number answering earlier on 16 Dec, before this release went live." },
   { t: "WhatsApp: Haryana inheritance checklist", s: ["live", "test"], d: "Separates what Haryana’s published guide lists, what is useful to keep ready, and what to confirm with the office; type “sources” to see them. Wording is a design preview, not reviewed by a legal or revenue expert. " + NOT_LIVE },
   { t: "Delete a case or your whole account", s: ["live", "test"], d: "Account deletion was checked live on 29 Nov 2026 (earlier release): sign-in record, case, documents and stored file removed." },
   { t: "Housing-scheme screening (PMAY-G)", s: ["live", "test"], d: "Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI." },
