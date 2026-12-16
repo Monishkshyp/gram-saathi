@@ -14,6 +14,10 @@
 | 6 | Haryana press releases (prms.prharyana.gov.in) 3094 (22 Jun 2026) and 4991 (2 Sep 2026) | 3094: inheritance, family partition and decree mutations "within a maximum of 10 days". 4991: patwari 5 days, kanungo 3 days, CRO 3 days | Not used | Official press releases | They disagree with each other and with the 30 days in the services table. **No timeline is shown** |
 | 7 | Hindu Succession Act, 1956, current text on India Code (indiacode.gov.in/act/3371dabc…, opened in a browser) | ss. 2, 4 (sub-s. (2) "Omitted by Act 39 of 2005, s. 2 (w.e.f. 9-9-2005)"), 5, 6(3), 8, 9, 10 Rules 1–4, 15, 16, 20, 30, and the Class I Schedule | The conditional illustration only | Official law (consolidated text) | The India Code PDF link in the brief now redirects to the site's home page. The Act was read on its new item page instead |
 | 8 | PIB, 9 Sep 2005, Hindu Succession (Amendment) Act 2005 | Comes into force 9 Sep 2005; s. 6 daughters as coparceners | Date guard (deaths on or after 9 Sep 2005) | Official explanation, not statutory text | The release does not mention s. 4(2); the omission was confirmed from the Act text (source 7) |
+| 9 | Punjab Land Revenue Act, 1887, s. 45 (India Code; P&H High Court judgments applying it) | s. 45: a person aggrieved by an entry in the record of rights or annual record may sue in a civil court for a declaration of their right | "If anyone disputes ownership, the heirs or a will, a civil court decides" | Official law | Civil courts declare rights; they do not themselves correct revenue entries. We do not say how to file, the time limits, or the costs |
+| 10 | Supreme Court of India: Suraj Bhan v. Financial Commissioner (2007) 6 SCC 186; Jitendra Singh v. State of M.P., SLP (C) 13146/2021, order of 6 Sep 2021 (sci.gov.in) | "mutation entry does not confer any right, title or interest"; it is for fiscal purposes; a person claiming title "has to approach the appropriate civil court" | "A mutation only updates the record for land revenue: it does not decide who owns the land" | Case law | Read: the 2021 order (official PDF) and summaries of Suraj Bhan. Not a complete survey of case law |
+
+**Who decides what (wording used everywhere since 16 Dec 2026).** "Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides." (Sources 1, 3, 9, 10.) It replaces the earlier "the revenue office or a court decides", which lumped the two together.
 
 ## 2. What the checklist shows (Haryana only)
 
@@ -60,6 +64,18 @@ The rule: s. 9 (Class I take together) and s. 10 Rules 1–2 (the widow one shar
 | Another state | Haryana only | a limit of this tool |
 
 **Changed facts withdraw an example.** The numbers are computed fresh from the answers and never stored. When the share questions are finished, the bot notes the case facts they were answered against: the deceased, the family list (names, relations, alive), the record's owner and share, and the state. Anything that changes these withdraws the answers and the example, leaving only the will answer (the checklist uses it), and the next result says so. This covers:
+
+**The withdrawal is announced, once, and the old figures never come back.** Every example with numbers is numbered in the chat ("share example 1"). When it is withdrawn, the first message is an explicit notice: "⚠️ *Share example 1 is withdrawn* — <reason>. Its numbers no longer apply: do not use or forward them. They will not appear in any later message." It comes before any new summary. The reason is one of:
+
+- the family list changed;
+- the record's owner or share changed;
+- the person who died changed;
+- the state changed;
+- you are answering the share questions again;
+- you are changing the family list;
+- you started a new case.
+
+No notice is sent when the earlier result had no numbers. The tests check every path, followed by the later messages: the repeated result (summary and checklist), sources, other text, corrections, another photo, and WhatsApp re-delivering earlier messages. None shows the old figures or repeats the notice.
 
 - a typed correction of the share or owner;
 - the `family` / `परिवार` command, which replaces the list, withdraws every share answer and asks about the will again;

@@ -240,7 +240,7 @@ Unresolved questions:
 >
 > 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
 > • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
-> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
+> • Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides. The Jamabandi is not final proof of ownership either.
 > 
 > 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
 > • Death certificate
@@ -399,7 +399,7 @@ Unresolved questions:
 >
 > 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
 > • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
-> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
+> • Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides. The Jamabandi is not final proof of ownership either.
 > 
 > 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
 > You have not told me whether there is a will, so both routes:
@@ -839,7 +839,7 @@ Unresolved questions:
 >
 > 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Ramesh Kumar.
 > • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
-> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
+> • Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides. The Jamabandi is not final proof of ownership either.
 > 
 > 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
 > • Death certificate
@@ -1012,7 +1012,7 @@ Unresolved questions:
 >
 > 👣 *Your next step:* talk to the patwari / tehsil about the inheritance (virasat intkal) for Meera Kumar.
 > • First ask whether someone in the family has already applied, or a mutation is already entered or pending — if so, follow that case before applying again. _I have not checked any government record. The online mutation status is for information only and is not a certified document._
-> • Uncontested mutations are attested by the Circle Revenue Officer. Neither a mutation nor the Jamabandi is final proof of ownership.
+> • Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides. The Jamabandi is not final proof of ownership either.
 > 
 > 📗 *Listed in Haryana's published guide* (Haryana State Legal Services Authority; an older guide that may not include every current requirement):
 > You have not told me whether there is a will, so both routes:
@@ -1174,7 +1174,7 @@ Unresolved questions:
 >
 > 👣 *आपका अगला क़दम:* Ramesh Kumar की विरासत (विरासत इंतक़ाल) के बारे में पटवारी / तहसील से बात करें।
 > • पहले पूछें कि क्या परिवार में किसी ने पहले ही आवेदन किया है, या इंतक़ाल पहले से दर्ज या लंबित है — अगर हाँ, तो दोबारा आवेदन से पहले उसी केस को आगे बढ़ाएँ। _मैंने कोई सरकारी रिकॉर्ड नहीं देखा। ऑनलाइन इंतक़ाल-स्थिति सिर्फ़ जानकारी है, प्रमाणित दस्तावेज़ नहीं।_
-> • निर्विवाद इंतक़ाल का सत्यापन सर्कल राजस्व अधिकारी करते हैं। न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है।
+> • इंतक़ाल (रिकॉर्ड में नाम चढ़ाना) दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं; बिना विवाद वाले इंतक़ाल को सर्किल राजस्व अधिकारी तसदीक़ करते हैं। इंतक़ाल सिर्फ़ लगान के लिए रिकॉर्ड बदलता है, इससे यह तय नहीं होता कि ज़मीन का मालिक कौन है। अगर कोई इस पर विवाद करे कि ज़मीन किसकी है, वारिस कौन हैं या वसीयत वैध है या नहीं, तो यह दीवानी (सिविल) अदालत तय करती है। जमाबंदी भी मालिकाना हक़ का अंतिम सबूत नहीं है।
 > 
 > 📗 *हरियाणा की प्रकाशित पुस्तिका में दिए काग़ज़* (हरियाणा राज्य विधिक सेवा प्राधिकरण; पुरानी पुस्तिका — आज की हर ज़रूरत इसमें न हो, यह संभव है):
 > • मृत्यु प्रमाण पत्र
