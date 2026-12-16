@@ -155,6 +155,7 @@ section.deep{background:var(--forest);color:var(--on-forest)}
 .b-test{background:var(--secondary);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
 .b-plan{background:#fff;color:#5a4a2a;box-shadow:inset 0 0 0 1.5px #b9a978}
 .b-pend{background:repeating-linear-gradient(-45deg,var(--warn-bg) 0 6px,#f6e4b8 6px 12px);color:var(--warn-ink);box-shadow:inset 0 0 0 1.5px #d9b75c}
+.b-team{background:#fff;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
 .b-none{background:#f6e1d8;color:#7a2e17}
 .features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.features{grid-template-columns:minmax(0,1fr)}}
@@ -360,7 +361,7 @@ footer a{color:var(--on-forest)}
     <dl class="status-bar" aria-label="Release and evidence summary">
       <div><dt>Deployed release</dt><dd><span class="mono">staging @ 59029ff</span><small>Staging service, working prototype, not production. Live since 13 Dec 2026.</small></dd></div>
       <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record lists 59029ff as live for the one service that builds both, and the served web files match a rebuild of it.</small></dd></div>
-      <div><dt>WhatsApp connection</dt><dd><span class="badge b-pend">Pending</span><small>The bot code is in this release. Whether the WhatsApp number answers today has not been checked.</small></dd></div>
+      <div><dt>WhatsApp connection</dt><dd><span class="badge b-team">Team-confirmed</span><small>The bot code is in this release. The team reports the number answering on 16 Dec 2026; not independently checked.</small></dd></div>
       <div><dt>Evidence last checked</dt><dd>16 Dec 2026 · <span class="badge b-pend">Partial</span><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
     </dl>
 
@@ -368,6 +369,7 @@ footer a{color:var(--on-forest)}
     <ul class="legend" aria-label="Status labels">
       <li><span class="badge b-live">In release</span> in deployed release 59029ff</li>
       <li><span class="badge b-test">Tested</span> with environment and date</li>
+      <li><span class="badge b-team">Team-confirmed</span> reported by the team, not independently checked</li>
       <li><span class="badge b-plan">In progress</span> planned or being built</li>
       <li><span class="badge b-pend">Pending</span> confirm before publication</li>
     </ul>
@@ -476,7 +478,7 @@ footer a{color:var(--on-forest)}
         <h3>Contact</h3>
         <p>Source code and issues: <a href="https://github.com/Monishkshyp/gram-saathi" rel="noopener" target="_blank">github.com/Monishkshyp/gram-saathi</a></p>
         <p>Security problems: please use GitHub’s private “Report a vulnerability” on the repository, not a public issue.</p>
-        <p class="placeholder" style="margin-top:12px;padding:12px 14px;font-size:14.5px"><b>Email:</b> address not yet supplied. Publication is blocked until it is added.</p>
+        <p>Email: <a href="mailto:grahmsathi@gmail.com">grahmsathi@gmail.com</a></p>
       </div>
     </div>
   </div>
@@ -493,7 +495,7 @@ footer a{color:var(--on-forest)}
 <script>
 {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const B = {live:['b-live','In release'], test:['b-test','Tested'], plan:['b-plan','In progress'], pend:['b-pend','Pending']};
+  const B = {live:['b-live','In release'], team:['b-team','Team-confirmed'], test:['b-test','Tested'], plan:['b-plan','In progress'], pend:['b-pend','Pending']};
   const badge = k => `<span class="badge ${B[k][0]}">${B[k][1]}</span>`;
 
   // Feature status. "live" = present in the deployed release's code (web bundle verified = staging 59029ff).
@@ -503,7 +505,7 @@ footer a{color:var(--on-forest)}
     {t:'Review, correct and keep corrections', s:['live','test'], d:'Field-by-field confirmation; record numbers with “/” always flagged. Same live tests, 29 Nov 2026.'},
     {t:'Family details and problems found', s:['live','test'], d:'Add family members; flags such as a deceased owner still on record, with plain next steps.'},
     {t:'Record check for inheritance shares', s:['live','test'], d:'Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven.'},
-    {t:'WhatsApp: photo to next step', s:['live','pend'], d:'The bot code is in deployed release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). Not confirmed: that the WhatsApp number answers today. Release verification pending.'},
+    {t:'WhatsApp: photo to next step', s:['live','team'], d:'The bot code is in deployed release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). The team reports the number answering on 16 Dec 2026; not independently checked.'},
     {t:'Delete a case or your whole account', s:['live','test'], d:'Account deletion was checked live on 29 Nov 2026: sign-in record, case, documents and stored file removed.'},
     {t:'Housing-scheme screening (PMAY-G)', s:['live','test'], d:'Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI.'},
     {t:'WhatsApp evaluation and better corrections', s:['plan'], d:'Open pull request #97; not merged or deployed. Tested with mocks and invented examples only.'},

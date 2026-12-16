@@ -14,7 +14,7 @@ Fonts load from Google Fonts (same families as `apps/web`); without a network co
 | Claim on the page | How it was checked |
 |---|---|
 | Deployed release = 59029ff (web and server) | See above. |
-| WhatsApp connection today | **Pending.** The bot code is in 59029ff, but whether the Meta number and webhook answer today was not checked. |
+| WhatsApp connection today | **Team-confirmed** (team reported the number answering on 16 Dec 2026); not independently checked from this environment. |
 | 305 software tests passed, 0 failed | Local `npm test` on 59029ff, 15 Dec 2026: domain 107, API 159 passed and 6 skipped (need Postgres), web 39. |
 | CI passed | GitHub Actions `CI`: success on 59029ff (staging, 13 Dec) and d5b2c2e (main, 12 Dec). |
 | Three synthetic live journeys, 29 Nov | `docs/evidence/JOURNEYS.md` (earlier release; commit not recorded there). |
@@ -25,9 +25,10 @@ Fonts load from Google Fonts (same families as `apps/web`); without a network co
 | HSLSA guide, page 126 | PDF downloaded and read (15 Dec; link re-checked 16 Dec): page 126 is the mutation (intkal) application with "Check List for Intkal"; page 127 is the Jamabandi/intkal copy request. File metadata: created 2015, modified 2017. |
 | Mutation-status service, Certified-copy SOP | **Not checked from our environment.** revenueharyana.gov.in could not be reached from the cloud checking environment (15 and 16 Dec). This says nothing about the sources themselves; the team must open them and confirm their contents. |
 
+## Contact shown
+Email `grahmsathi@gmail.com`, supplied by the team on 16 Dec 2026.
+
 ## Must be resolved before publication
-- **Contact email:** not yet supplied. The page shows a blocker in its place.
 - **Team:** shown as "Team All Is Well". Add member names and roles if you want them listed.
-- WhatsApp connection today.
 - The two revenueharyana.gov.in sources: open them, confirm, and summarise.
 - A feature-by-feature live re-check of the deployed release (the live journeys date from 29 Nov, on an earlier release).
