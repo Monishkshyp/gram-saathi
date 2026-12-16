@@ -23,12 +23,12 @@ Fonts load from Google Fonts (same families as `apps/web`); without a network co
 | Real-document evaluation: no results | PR #97 states no real documents have been collected. |
 | Privacy | The page quotes statements from `/privacy` and labels each with what has actually checked it (automated tests, or the one live deletion check on 29 Nov 2026). Repeating the policy is not presented as verification. The retention clean-up and the WhatsApp 24-hour removal have not been observed live. |
 | HSLSA guide, page 126 | PDF downloaded and read (15 Dec; link re-checked 16 Dec): page 126 is the mutation (intkal) application with "Check List for Intkal"; page 127 is the Jamabandi/intkal copy request. File metadata: created 2015, modified 2017. |
-| Mutation-status service, Certified-copy SOP | **Not checked from our environment.** revenueharyana.gov.in could not be reached from the cloud checking environment (15 and 16 Dec). This says nothing about the sources themselves; the team must open them and confirm their contents. |
+| Mutation-status service | **Checked in team research** (reported by the team, 16 Dec 2026): a Haryana lookup; the page says displayed information is not a certified document for legal, judicial or official proceedings. Not rechecked from the cloud environment, which could not connect to revenueharyana.gov.in. |
+| Certified-copy SOP | **Checked in team research**: describes obtaining certified Jamabandi, mutation, deed and Fard Badar copies; not an inheritance-application SOP. Not rechecked from the cloud environment (same reason). |
 
 ## Contact shown
 Email `grahmsathi@gmail.com`, supplied by the team on 16 Dec 2026.
 
 ## Must be resolved before publication
 - **Team:** shown as "Team All Is Well". Add member names and roles if you want them listed.
-- The two revenueharyana.gov.in sources: open them, confirm, and summarise.
 - A feature-by-feature live re-check of the deployed release (the live journeys date from 29 Nov, on an earlier release).
