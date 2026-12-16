@@ -1,51 +1,61 @@
 import crypto from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import type { AiProvider } from '../../ai/provider.ts';
-import { handle, newSession, readingMessage, type Incoming, type Session } from './bot.ts';
+import { handle, newSession, readingMessage, type Incoming } from './bot.ts';
 import { readWithProvider, WA_ID_RULE, WA_SCAN_MIMES } from './extract.ts';
 import { BSUID_RE, PHONE_RE, WhatsAppClient, validSignature, type Recipient, type WhatsAppConfig } from './cloud.ts';
+import { memoryStore, type SessionStore } from './store.ts';
 
-const TTL_MS = 24 * 60 * 60 * 1000;
 /** How often old chats are cleared even when no new message arrives (before, they were only cleared when someone wrote). */
 export const SWEEP_EVERY_MS = 10 * 60 * 1000;
 /** Kept here as well for existing imports; defined in extract.ts. */
 export { WA_ID_RULE };
 
+/** A reply that only makes sense inside a chat ("1", "yes", "हाँ"). */
+const SHORT_ANSWER = /^\s*([0-9]|yes|no|haan|han|nahi|nahin|हाँ|हां|नहीं|ok)\s*$/i;
+export const LOST_CHAT = 'ℹ️ मुझे आपकी पिछली बातचीत नहीं मिली — बातचीत आख़िरी संदेश के 24 घंटे बाद, या *मिटाओ* लिखने पर, मिट जाती है। चलिए फिर से शुरू करते हैं।\n'
+  + "I don't have an earlier chat with you: chats are cleared 24 hours after the last message, or when you type *delete*. Let's start again.";
+
 export interface WhatsAppDeps {
   wa: WhatsAppConfig; provider: AiProvider; secret: string; maxBytes: number;
   globalScanDailyLimit: number; maxScansPerSession?: number;
   fetchImpl?: typeof fetch; now?: () => Date;
+  /** Where chats are kept between messages. The app passes the database store; without one, chats live in memory (tests). */
+  store?: SessionStore;
   /** Test hook: filled in with a function that waits until every queued message has been handled. */
-  hooks?: { idle?: () => Promise<void>; sweep?: () => void; size?: () => number };
+  hooks?: { idle?: () => Promise<void>; sweep?: () => Promise<void>; size?: () => Promise<number> };
 }
 
 /**
  * Meta's webhook for the WhatsApp bot. Mounted at /api/whatsapp only when all WHATSAPP_* settings are present.
- * Conversation state lives in memory for 24 hours, keyed by a keyed hash of the sender's number (the number itself is not stored or logged).
- * It is lost on restart; that is acceptable for the demo and stated to users as "kept only for this chat".
+ * Each chat is kept for 24 hours after its last message, keyed by a keyed hash of the sender (the number itself is not stored or logged).
+ * The app keeps chats in the database (encrypted, see store.ts), so they survive the server sleeping, restarting or being redeployed.
  * Logs never contain the phone number, the message text or the token: only message types, counts and Graph error codes.
  */
 export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (app) => {
   const client = new WhatsAppClient(d.wa, d.fetchImpl, d.maxBytes);
   const now = d.now ?? (() => new Date());
-  const sessions = new Map<string, Session>();
+  const store = d.store ?? memoryStore();
   const queues = new Map<string, Promise<void>>();
-  const seen = new Set<string>();
   const perMinute = new Map<string, { n: number; t: number }>();
   let day = '', scansToday = 0;
 
   const keyOf = (phone: string) => crypto.createHmac('sha256', d.secret).update(`wa:${phone}`).digest('hex');
-  const sweep = () => {
+  /** Message ids are hashed too before they are stored. */
+  const msgKeyOf = (id: string) => crypto.createHmac('sha256', d.secret).update(`wamid:${id}`).digest('hex');
+  const sweep = async () => {
     const t = now().getTime();
-    for (const [k, s] of sessions) if (s.updatedAt < t - TTL_MS) sessions.delete(k);
     for (const [k, pm] of perMinute) if (t - pm.t >= 60_000) perMinute.delete(k);
+    await store.sweep(t);
   };
 
-  const timer = setInterval(() => sweep(), SWEEP_EVERY_MS); timer.unref?.();
-  app.addHook('onClose', async () => { clearInterval(timer); sessions.clear(); });
+  // Also on start-up: a server that slept through the 24 hours removes expired chats as soon as it wakes.
+  void sweep().catch(e => app.log.warn({ err: (e as Error).message }, 'whatsapp sweep failed'));
+  const timer = setInterval(() => { void sweep().catch(e => app.log.warn({ err: (e as Error).message }, 'whatsapp sweep failed')); }, SWEEP_EVERY_MS); timer.unref?.();
+  app.addHook('onClose', async () => { clearInterval(timer); });
   if (d.hooks) d.hooks.sweep = sweep;
-  /** Test hook: how many chats are held in memory. */
-  if (d.hooks) d.hooks.size = () => sessions.size;
+  /** Test hook: how many chats are held. */
+  if (d.hooks) d.hooks.size = () => store.size();
 
   const scan = async (bytes: Buffer, mime: string, state: string) => {
     const today = now().toISOString().slice(0, 10);
@@ -57,9 +67,10 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
   };
 
   async function processMessage(k: string, to: Recipient, msg: Incoming, log: { warn: (o: object, m: string) => void }) {
-    sweep();
-    const s = sessions.get(k) ?? newSession(now().getTime());
-    sessions.set(k, s);
+    const kept = await store.load(k, now().getTime());
+    const s = kept ?? newSession(now().getTime());
+    // An answer like "1" with no chat on record means an earlier chat ended (24 hours passed, or "delete"): say so before starting again.
+    const lost = !kept && msg.kind === 'text' && SHORT_ANSWER.test(msg.text);
     const replies = await handle(s, msg, {
       readMedia: id => client.download(id).catch(e => { log.warn({ err: (e as Error).message }, 'whatsapp media download failed'); throw e; }),
       scan: (b, m, st) => scan(b, m, st).catch(e => { log.warn({ err: (e as Error).message }, 'whatsapp scan failed'); throw e; }),
@@ -68,8 +79,8 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
       now, maxScansPerSession: d.maxScansPerSession ?? 8,
     });
     // After "delete" (or declining), nothing is left to keep: drop the entry itself, not just its contents.
-    if (s.step === 'new' && s.scans === 0) sessions.delete(k);
-    for (const r of replies) await client.sendText(to, r);
+    if (s.step === 'new' && s.scans === 0) await store.remove(k); else await store.save(k, s);
+    for (const r of lost ? [LOST_CHAT, ...replies] : replies) await client.sendText(to, r);
   }
 
   // Raw body for signature checking; scoped to this plugin only. One POST can batch up to 1000 updates, hence the larger limit.
@@ -111,8 +122,7 @@ export const whatsappRoutes = (d: WhatsAppDeps): FastifyPluginAsync => async (ap
           const phone = typeof m.from === 'string' && PHONE_RE.test(m.from) ? m.from : undefined;
           const userId = typeof m.from_user_id === 'string' && BSUID_RE.test(m.from_user_id) ? m.from_user_id : undefined;
           if (!phone && !userId) continue;
-          if (seen.has(m.id)) continue; // Meta retries deliveries; handle each message once
-          seen.add(m.id); if (seen.size > 5000) seen.delete(seen.values().next().value!);
+          if (!(await store.firstSeen(msgKeyOf(m.id), now().getTime()))) continue; // Meta retries deliveries (also after a restart); handle each message once
           // Reactions, and system notices (e.g. "user changed number"), are not something to answer.
           if (m.type === 'reaction' || m.type === 'system') continue;
           const msg: Incoming =

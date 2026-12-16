@@ -394,7 +394,7 @@ async function waApp(scanText = JSON.stringify(TWO_OWNERS)) {
     if (url.startsWith('https://lookaside.fbsbx.com/')) return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
     return new Response('', { status: 404 });
   }) as typeof fetch;
-  const hooks: { idle?: () => Promise<void>; sweep?: () => void; size?: () => number } = {};
+  const hooks: { idle?: () => Promise<void>; sweep?: () => Promise<void>; size?: () => Promise<number> } = {};
   const app = Fastify();
   await app.register(whatsappRoutes({ wa: { token: 'EAAtesttoken', phoneNumberId: '1111', appSecret: 'app-secret', verifyToken: 'verify-token-123456', graphVersion: 'v23.0' },
     provider: { name: 'fake', model: 'fake', chat: async () => 'x', scan: async (a: { prompt: string }) => { prompts.push(a.prompt); return scanText; } } as any,
@@ -413,23 +413,23 @@ test('chats are cleared about 24 hours after the last message even if nobody wri
   const w = await waApp();
   await w.say('919000000001', { type: 'text', text: { body: 'English' } });
   await w.say('919000000001', { type: 'text', text: { body: 'yes' } });
-  assert.equal(w.hooks.size!(), 1);
-  w.advance(23 * 3600_000); w.hooks.sweep!(); assert.equal(w.hooks.size!(), 1, 'kept within 24 hours');
-  w.advance(3600_000 + SWEEP_EVERY_MS); w.hooks.sweep!(); assert.equal(w.hooks.size!(), 0, 'gone after 24 hours, with no new message');
+  assert.equal(await w.hooks.size!(), 1);
+  w.advance(23 * 3600_000); await w.hooks.sweep!(); assert.equal(await w.hooks.size!(), 1, 'kept within 24 hours');
+  w.advance(3600_000 + SWEEP_EVERY_MS); await w.hooks.sweep!(); assert.equal(await w.hooks.size!(), 0, 'gone after 24 hours, with no new message');
   assert.ok(SWEEP_EVERY_MS <= 10 * 60_000, 'the timer runs at least every 10 minutes');
   await w.app.close();
 });
 
-test('"delete" removes the chat from server memory at once; the reading prompt insists on exact record numbers', async () => {
+test('"delete" removes the stored chat at once; the reading prompt insists on exact record numbers', async () => {
   const w = await waApp();
   await w.say('919000000002', { type: 'text', text: { body: 'English' } });
   await w.say('919000000002', { type: 'text', text: { body: 'yes' } });
   await w.say('919000000002', { type: 'image', image: { id: '555', mime_type: 'image/jpeg' } });
   assert.ok(w.sent.join('\n').includes('`112//5/2`'), 'the Cloud API body carries the identifier unchanged');
   assert.match(w.prompts[0]!, /never merge "\/\/" into "\/"/);
-  assert.equal(w.hooks.size!(), 1);
+  assert.equal(await w.hooks.size!(), 1);
   await w.say('919000000002', { type: 'text', text: { body: 'delete' } });
-  assert.equal(w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /deleted/);
+  assert.equal(await w.hooks.size!(), 0); assert.match(w.sent.at(-1)!, /deleted/);
   await w.app.close();
 });
 

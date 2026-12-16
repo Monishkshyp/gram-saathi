@@ -12,7 +12,7 @@ import { migrate } from '../src/db/migrate.ts';
 const q = async (db: any, sql: string, p?: unknown[]) => (await db.lite.query(sql, p)).rows as any[];
 
 const TABLES = ['ai_usage', 'audit_log', 'case_inputs', 'case_members', 'cases', 'consents', 'conversations', 'document_extractions', 'documents', 'extraction_fields', 'family_consents', 'family_members',
-  'land_record_fields', 'land_records', 'messages', 'pending_blob_deletions', 'profiles', 'rate_limits', 'schema_migrations'];
+  'land_record_fields', 'land_records', 'messages', 'pending_blob_deletions', 'profiles', 'rate_limits', 'schema_migrations', 'wa_seen_messages', 'wa_sessions'];
 /** table -> role -> privileges. `anon` and PUBLIC have nothing anywhere. schema_migrations is not user-reachable. */
 const GRANTS: Record<string, Record<string, string>> = {
   ai_usage: { authenticated: 'SELECT', gs_api: 'INSERT' }, audit_log: { gs_api: 'INSERT' },
@@ -21,12 +21,14 @@ const GRANTS: Record<string, Record<string, string>> = {
   documents: { authenticated: 'DELETE,INSERT,SELECT,UPDATE' }, extraction_fields: { authenticated: 'INSERT,SELECT,UPDATE' }, family_consents: { authenticated: 'INSERT,SELECT' }, family_members: { authenticated: 'DELETE,INSERT,SELECT,UPDATE' },
   land_record_fields: { authenticated: 'DELETE,INSERT,SELECT,UPDATE' }, land_records: { authenticated: 'SELECT' }, messages: { authenticated: 'INSERT,SELECT' },
   pending_blob_deletions: { gs_api: 'DELETE,INSERT,SELECT,UPDATE' }, profiles: { authenticated: 'SELECT,UPDATE' }, rate_limits: { gs_api: 'DELETE,INSERT,SELECT,UPDATE' },
+  // WhatsApp chats (0010): only the API's service role, never a signed-in user
+  wa_seen_messages: { gs_api: 'DELETE,INSERT,SELECT,UPDATE' }, wa_sessions: { gs_api: 'DELETE,INSERT,SELECT,UPDATE' },
 };
 const POLICIES: Record<string, string> = {
   ai_usage: 'INSERT,SELECT', audit_log: 'INSERT', case_inputs: 'DELETE,INSERT,SELECT,UPDATE', case_members: 'SELECT', cases: 'DELETE,INSERT,SELECT,UPDATE', consents: 'INSERT,SELECT',
   conversations: 'DELETE,INSERT,SELECT', document_extractions: 'DELETE,INSERT,SELECT,UPDATE', documents: 'DELETE,INSERT,SELECT,UPDATE', extraction_fields: 'INSERT,SELECT,UPDATE',
   family_consents: 'INSERT,SELECT,UPDATE', family_members: 'DELETE,INSERT,SELECT,UPDATE', land_record_fields: 'DELETE,INSERT,SELECT,UPDATE', land_records: 'SELECT', messages: 'INSERT,SELECT', pending_blob_deletions: 'ALL',
-  profiles: 'SELECT,UPDATE', rate_limits: 'ALL',
+  profiles: 'SELECT,UPDATE', rate_limits: 'ALL', wa_seen_messages: 'ALL', wa_sessions: 'ALL',
 };
 
 test('migrations: a second run applies nothing and changes nothing; every file is recorded with its checksum', async () => {
@@ -73,7 +75,7 @@ test('policy inventory: the policy count and the commands covered per table equa
   const db = await sharedDb();
   const rows = await q(db, `select tablename, count(*)::int n, string_agg(cmd, ',' order by cmd) c from pg_policies where schemaname='public' group by 1 order by 1`);
   assert.deepEqual(Object.fromEntries(rows.map(r => [r.tablename, r.c])), POLICIES);
-  assert.equal(rows.reduce((a, r) => a + r.n, 0), 46, 'total policy count');
+  assert.equal(rows.reduce((a, r) => a + r.n, 0), 48, 'total policy count (46, plus one each for the two WhatsApp tables in 0010)');
   // every grant a user-facing role holds is matched by a policy for that command: no privilege without a policy (which would be deny-all, or worse after a refactor)
   const uncovered: string[] = [];
   for (const [t, g] of Object.entries(GRANTS)) for (const [role, privs] of Object.entries(g)) for (const p of privs.split(',')) {

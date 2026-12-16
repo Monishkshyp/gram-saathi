@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (branch `fix/wa-persistent-sessions`)
+- WhatsApp chats survive the server sleeping, restarting or being redeployed: kept in the database (`wa_sessions`, migration 0010), AES-256-GCM encrypted and keyed by an HMAC of the sender, for 24 hours after the last message; handled message ids kept (hashed) for 7 days so a repeated delivery after a restart is not answered twice. Falls back to memory if the database fails. A short answer with no chat on record gets an explicit "I don't have an earlier chat" note. Reported on staging 16 Dec 2026 (a reply after 17 minutes got the welcome again because the free server had slept). Privacy page, About page and docs updated.
+
 ## Unreleased (branch `fix/web-share-calculator`, depends on `feat/wa-inheritance-guidance`)
 - Website share calculator now uses the same guarded rules as WhatsApp. No numbers unless the one supported case is established; reasons labelled "not known yet" or "a limit of this tool". Fixes: each wife given a full share, whole khewat assumed when no share was written, a pre-deceased son's branch, an unlisted mother left out, and no checks for sex, will, date, ancestral land, applicability or state. Three extra answers on the Family tree screen (saved with the record check) are set aside when the deceased or family changes. The packet and Sahayak use the same result. Evidence: docs/evaluation/WEB_SHARES.md. Homepage sample aligned with the rules: stated facts and conditions, "¼ each of his share, on paper, not plots", no required consent, affidavit or family ID, one-tint parcel; tested against the engine. Website wording separates mutation (revenue officers, a record entry) from ownership disputes (a civil court).
 

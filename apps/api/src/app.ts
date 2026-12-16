@@ -19,6 +19,7 @@ import { chatRoutes, confirmRoutes, consentRoutes, extractionRoutes } from './mo
 import { LocalStorage, SupabaseStorage, type BlobStorage } from './storage/storage.ts';
 import { healthRoutes } from './modules/health/routes.ts';
 import { whatsappRoutes } from './modules/whatsapp/routes.ts';
+import { databaseStore } from './modules/whatsapp/store.ts';
 import type { JSONWebKeySet } from 'jose';
 
 /** Private bucket in production (Supabase Storage); a local directory otherwise. */
@@ -74,7 +75,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await s.register(confirmRoutes(ai), { prefix: '/cases/:id/extractions' });
     await s.register(chatRoutes(ai), { prefix: '/cases/:id' });
     await s.register(documentRoutes({ db, session, storage, limiter, maxBytes: config.uploadMaxBytes }), { prefix: '/cases/:id/documents' });
-    if (config.whatsapp) await s.register(whatsappRoutes({ wa: config.whatsapp, provider: ai.provider, secret: config.secret, maxBytes: config.uploadMaxBytes, globalScanDailyLimit: config.aiGlobalScanDailyLimit, fetchImpl: deps.whatsappFetch, hooks: deps.whatsappHooks }), { prefix: '/whatsapp' });
+    if (config.whatsapp) await s.register(whatsappRoutes({ wa: config.whatsapp, provider: ai.provider, secret: config.secret, maxBytes: config.uploadMaxBytes, globalScanDailyLimit: config.aiGlobalScanDailyLimit, fetchImpl: deps.whatsappFetch, hooks: deps.whatsappHooks,
+      // Chats are kept in the database so they survive the server sleeping, restarting or being redeployed.
+      store: databaseStore(db, config.secret, (msg, err) => s.log.warn({ err: (err as Error)?.message }, msg)) }), { prefix: '/whatsapp' });
   }, { prefix: '/api' });
 
   deps.extend?.(app);
