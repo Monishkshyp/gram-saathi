@@ -21,3 +21,4 @@ export * from "./proof-demos.ts";
 export * from "./proof-text.ts";
 export * from "./proof-case.ts";
 export * from "./proof-area.ts";
+export * from "./hsa-illustration.ts";

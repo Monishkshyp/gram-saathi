@@ -1,6 +1,7 @@
 import { planMoney } from "./money.ts";
 import { screenPmayG } from "./pmay.ts";
-import { fmt, illustrateShares } from "./shares.ts";
+import { KIND_TEXT, NO_NUMBERS_NOTE, REASON_TEXT } from "./hsa-illustration.ts";
+import { illustrateShares, SHARE_CAVEAT, SHARE_CONDITIONS, SHARE_LABEL } from "./shares.ts";
 import { STATES } from "./states.ts";
 import type { CaseState } from "./types.ts";
 import { valueLand } from "./value.ts";
@@ -11,7 +12,7 @@ export type CalcTopic = "shares" | "money" | "value" | "pmay";
 export type Kind = "illustration" | "estimate" | "rule-check" | "user-entered";
 
 export type CalcReport = {
-  shares?: { available: false; reason: string } | { available: true; kind: Kind; deceasedShare: string; lines: { name: string; fromDeceased: string; total: string }[]; basis: string; caveat: string };
+  shares?: { available: false; reason: string } | { available: true; kind: "conditional-illustration"; label: string; conditions: string; deceasedShare: string; lines: { name: string; relation: string; ofDeceasedShare: string; ofWholeKhewat: string }[]; basis: string; caveat: string };
   money?: { available: false; reason: string } | {
     available: true; kind: Kind; totalCostInr: number; pmayAssistanceInr: number; instalmentInr: number; mgnregaInr: number; toiletInr: number; savingsInr: number; otherSupportInr: number;
     totalSupportInr: number; gapInr: number; peakShortfallInr: number; peakMonth: number; bridgeInterestInr: number; assumptions: string[];
@@ -41,11 +42,13 @@ export function calculationReport(c: CaseState, topics: readonly CalcTopic[]): C
   if (want.has("shares")) {
     if (!c.ownerDeceased || !c.deceasedName) out.shares = { available: false, reason: "The case does not say the recorded owner has died, or the owner's name is missing. Ask the user to complete the Family screen." };
     else {
-      const s = illustrateShares(c);
-      if (!s || !s.lines.length) out.shares = { available: false, reason: "No eligible Class I heirs are entered yet. Ask the user to add family members on the Heirs screen." };
+      const s = illustrateShares(c)!;
+      if (s.status === "unavailable") out.shares = { available: false, reason: `No share example for this case. Say why in these words and give no share numbers or fractions of your own: ${s.reasons.map((r) => `${REASON_TEXT[r.code]?.[1] ?? r.code} (${KIND_TEXT[r.kind][1]})`).join(" ")} ${NO_NUMBERS_NOTE[1]} The person can answer the open questions on the Family tree screen.` };
       else {
-        out.shares = { available: true, kind: "illustration", deceasedShare: fmt(s.deceasedShare), lines: s.lines.map((l) => ({ name: l.name, fromDeceased: fmt(l.fromDeceased), total: fmt(l.total) })), basis: s.basis, caveat: s.caveat };
-        out.figures.push(fmt(s.deceasedShare), ...s.lines.flatMap((l) => [fmt(l.fromDeceased), fmt(l.total)]));
+        out.shares = { available: true, kind: "conditional-illustration", label: SHARE_LABEL[1], conditions: SHARE_CONDITIONS[1], deceasedShare: s.interest,
+          lines: s.lines.map((l) => ({ name: l.name || "(mother, name not given)", relation: l.relation, ofDeceasedShare: l.ofInterest, ofWholeKhewat: l.ofHolding })),
+          basis: "Hindu Succession Act, 1956, ss. 8–10 (Class I heirs take together; the widow one share; each son, daughter and the mother one share)", caveat: `${SHARE_CAVEAT[1]} Always give the label and the conditions with any of these figures.` };
+        out.figures.push(s.interest, ...s.lines.flatMap((l) => [l.ofInterest, l.ofHolding]));
       }
     }
   }

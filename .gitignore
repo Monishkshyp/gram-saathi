@@ -22,3 +22,6 @@ apps/web/dist
 # python
 __pycache__/
 *.pyc
+
+# private evaluation data: real documents, annotations, model outputs and reports (see docs/evaluation/whatsapp/DATA_GOVERNANCE.md)
+eval-private/

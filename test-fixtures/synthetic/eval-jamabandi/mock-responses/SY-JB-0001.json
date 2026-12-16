@@ -1,0 +1,65 @@
+{
+  "kind": "record_of_rights",
+  "language": "Hindi (Devanagari)",
+  "summary": "Synthetic sample Jamabandi page.",
+  "synthetic": true,
+  "quality": {
+    "readable": true,
+    "note": ""
+  },
+  "fields": {
+    "village": {
+      "value": "डेमो नगर",
+      "confidence": 0.95
+    },
+    "tehsil": {
+      "value": "नमूना तहसील",
+      "confidence": 0.95
+    },
+    "district": {
+      "value": "नमूना ज़िला",
+      "confidence": 0.95
+    },
+    "year": {
+      "value": "2024-25",
+      "confidence": 0.95
+    },
+    "khewat": {
+      "value": "K-014",
+      "confidence": 0.95
+    },
+    "khatauni": {
+      "value": "KH-022",
+      "confidence": 0.95
+    },
+    "khasra": {
+      "value": "45//12",
+      "confidence": 0.95
+    },
+    "area": {
+      "value": "16",
+      "confidence": 0.95
+    },
+    "unit": {
+      "value": "कनाल",
+      "confidence": 0.95
+    },
+    "owner": {
+      "value": "रमेश कुमार पुत्र हरि सिंह",
+      "confidence": 0.95
+    },
+    "share": {
+      "value": "1/1",
+      "confidence": 0.95
+    },
+    "landUse": {
+      "value": "चाही",
+      "confidence": 0.95
+    },
+    "remarks": {
+      "value": null,
+      "confidence": 0
+    }
+  },
+  "facts": {}
+}

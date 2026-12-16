@@ -118,7 +118,7 @@ export function FamilyModule() {
       <div className="flex flex-wrap items-center gap-3">
         <Btn variant="outline" onClick={() => askSaathi("Who in my family counts as a legal heir for this land, and what papers does each person need?")}>{L("Ask Saathi who counts as an heir", "साथी से पूछें: वारिस कौन?")}</Btn>
       </div>
-      <Disclaimer>{L("Gram Saathi records who the family says the heirs are. Who is a legal heir is decided by the revenue office or a court.", "वारिस कौन है, यह राजस्व कार्यालय या अदालत तय करती है।")}</Disclaimer>
+      <Disclaimer>{L("Gram Saathi records who the family says the heirs are; it does not decide who the legal heirs are. Revenue officers decide whether to record a mutation, which only updates the record. If anyone disputes who the heirs are, a civil court decides.", "ग्राम साथी सिर्फ़ यह लिखता है कि परिवार किसे वारिस बताता है; क़ानूनी वारिस कौन है, यह तय नहीं करता। इंतक़ाल दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं, और इंतक़ाल सिर्फ़ रिकॉर्ड बदलता है। अगर कोई इस पर विवाद करे कि वारिस कौन हैं, तो दीवानी (सिविल) अदालत तय करती है।")}</Disclaimer>
     </div>
   );
 }
