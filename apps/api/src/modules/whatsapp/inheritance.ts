@@ -1,4 +1,4 @@
-import { classIIllustration, parseQ, qFmt, type Answer, type InheritanceFacts, type Reason } from '@gram-saathi/domain';
+import { classIIllustration, KIND_TEXT, NO_NUMBERS_NOTE, parseQ, qFmt, REASON_TEXT, type Answer, type InheritanceFacts } from '@gram-saathi/domain';
 
 /**
  * Haryana inheritance preparation (WhatsApp): the checklist, the optional conditional share illustration, and the
@@ -119,31 +119,6 @@ export function factsOf(a: InheritAnswers, family: { name: string; relation: str
   };
 }
 
-const REASON: Record<string, [string, string]> = {
-  jurisdiction: ['सिर्फ़ हरियाणा शामिल है।', 'Only Haryana is covered.'],
-  'hsa-not-applicable': ['आपने बताया कि हिंदू उत्तराधिकार अधिनियम लागू नहीं होता; तब दूसरा क़ानून तय करता है, जिसके नियम मेरे पास नहीं हैं।', 'You said the Hindu Succession Act does not apply; other law then decides, and I have no rules for it.'],
-  'hsa-unknown': ['यह पता नहीं कि हिंदू उत्तराधिकार अधिनियम लागू होता है या नहीं।', 'It is not known whether the Hindu Succession Act applies.'],
-  female: ['महिला की संपत्ति के नियम अलग हैं (धारा 15–16); यह टूल उनका हिसाब नहीं करता।', "A woman's property follows different rules (ss. 15–16); this tool does not calculate them."],
-  'sex-unknown': ['पुरुष या महिला — यह पता नहीं, और दोनों के नियम अलग हैं।', 'Whether the deceased was a man or a woman is not known, and the rules differ.'],
-  'before-2005': ['9 सितंबर 2005 से पहले हुई मृत्यु में खेती की ज़मीन पर दूसरे नियम लागू हो सकते थे; यह टूल उसका हिसाब नहीं करता।', 'For a death before 9 Sep 2005, other rules could apply to agricultural land; this tool does not calculate that.'],
-  'date-unknown': ['मृत्यु 9 सितंबर 2005 से पहले हुई या बाद में, यह पता नहीं।', 'Whether the death was before or after 9 Sep 2005 is not known.'],
-  will: ['वसीयत (या विवादित वसीयत) से यह ज़मीन तय हो सकती है (धारा 30)। मैं बिना-वसीयत वाला हिसाब नहीं करता, और वसीयत वैध है या नहीं, यह नहीं कह सकता।', 'A will (or a disputed will) may decide this land (s. 30). I do not calculate a no-will distribution, and I cannot say whether the will is valid.'],
-  'will-unknown': ['वसीयत है या नहीं, यह पता नहीं। "पता नहीं" को "वसीयत नहीं" नहीं माना जाता।', 'Whether there is a will is not known. "Not sure" is not treated as "no will".'],
-  coparcenary: ['पुश्तैनी / संयुक्त परिवार की ज़मीन में पहले काल्पनिक बँटवारा माना जाता है (धारा 6(3)); यह टूल उसका हिसाब नहीं करता।', 'Ancestral / joint-family land first needs a notional partition (s. 6(3)); this tool does not calculate that.'],
-  'property-unknown': ['ज़मीन उनकी अपनी थी या पुश्तैनी, यह पता नहीं।', 'Whether the land was their own or ancestral is not known.'],
-  'interest-unknown': ['खेवट में उनका हिस्सा पता नहीं।', 'Their share of the khewat is not known.'],
-  'interest-invalid': ['खेवट में उनका हिस्सा पता नहीं।', 'Their share of the khewat is not known.'],
-  'complex-family': ['पहले गुज़री संतान, बाद में हुई मृत्यु, गोद लेना, होने वाला बच्चा, एक से ज़्यादा या अनिश्चित पति/पत्नी, या विवादित रिश्ते के नियम यह टूल शामिल नहीं करता।', 'A pre-deceased child, a later death, adoption, an expected child, more than one or an uncertain spouse, or a disputed relationship needs rules this tool does not cover.'],
-  'family-unsure': ['परिवार की सूची पूरी है या नहीं, यह पता नहीं।', 'Whether the family list is complete is not known.'],
-  'mother-unknown': ['उनकी माँ जीवित हैं या नहीं, यह पता नहीं (माँ पहली श्रेणी की वारिस हैं)।', 'Whether their mother is alive is not known (a mother is a Class I heir).'],
-  'several-spouses': ['सूची में एक से ज़्यादा पति/पत्नी हैं; यह टूल यह स्थिति शामिल नहीं करता।', 'The list has more than one spouse; this tool does not cover that.'],
-  branch: ['सूची में पोते/पोती हैं, यानी कोई संतान पहले गुज़र गई; यह टूल वह शाखा शामिल नहीं करता।', 'Grandchildren in the list mean a child died earlier; this tool does not cover that branch.'],
-  'other-relation': ['सूची में कोई ऐसा रिश्ता है जो यह टूल शामिल नहीं करता।', 'Someone in the list has a relationship this tool does not cover.'],
-  'no-class1': ['सूची में पहली श्रेणी का कोई वारिस (पत्नी, बेटा, बेटी, माँ) नहीं है; दूसरी श्रेणियाँ यह टूल शामिल नहीं करता।', 'No Class I heir (wife, son, daughter, mother) is in the list; other classes are not covered by this tool.'],
-};
-const KIND: Record<Reason['kind'], [string, string]> = {
-  unknown: ['पता नहीं', 'not known'], legal: ['क़ानूनी कारण', 'legal reason'], coverage: ['इस टूल की सीमा, क़ानूनी रोक नहीं', 'a limit of this tool, not a legal bar'],
-};
 const REL: Record<string, [string, string]> = { Spouse: ['पत्नी', 'wife'], Son: ['बेटा', 'son'], Daughter: ['बेटी', 'daughter'], Mother: ['माँ', 'mother'] };
 
 /** The illustration (or why there is none), computed fresh from the answers every time: nothing derived is stored, so a changed answer can never leave a stale number. */
@@ -151,14 +126,15 @@ export function illustrationMessage(a: InheritAnswers | undefined, complete: boo
   if (!a || !complete) return say(lang, `🧮 शर्तों के साथ हिस्सों का उदाहरण (हिंदू उत्तराधिकार अधिनियम) देखने के लिए *हिस्से* लिखें। कुछ छोटे सवाल पूछूँगा; हर सवाल में "पता नहीं" चुन सकते हैं।`, `🧮 For a conditional illustration of shares under the Hindu Succession Act, type *shares*. I will ask a few short questions; each has a "not sure" option.`);
   const r = classIIllustration(factsOf(a, family), jurisdiction);
   if (r.status === 'unavailable') {
-    const lines = r.reasons.slice(0, 4).map(x => `• ${REASON[x.code]?.[lang === 'hi' ? 0 : 1] ?? x.code} _(${KIND[x.kind][lang === 'hi' ? 0 : 1]})_`).join('\n');
+    const i = lang === 'hi' ? 0 : 1;
+    const lines = r.reasons.slice(0, 4).map(x => `• ${REASON_TEXT[x.code]?.[i] ?? x.code} _(${KIND_TEXT[x.kind][i]})_`).join('\n');
     return say(lang,
-      `🧮 *हिस्सों का कोई अंक नहीं दे रहा*, क्योंकि:\n${lines}\nऊपर दी गई तैयारी की सूची फिर भी काम की है; पटवारी / तहसील या किसी योग्य वकील से पूछें। जवाब बदलने हों तो फिर से *हिस्से* लिखें।`,
-      `🧮 *No share numbers*, because:\n${lines}\nThe preparation checklist above still applies; ask the patwari / tehsil or a qualified lawyer. To change your answers, type *shares* again.`);
+      `🧮 *हिस्सों का कोई अंक नहीं दे रहा*, क्योंकि:\n${lines}\n_${NO_NUMBERS_NOTE[0]}_\nऊपर दी गई तैयारी की सूची फिर भी काम की है; पटवारी / तहसील या किसी योग्य वकील से पूछें। जवाब बदलने हों तो फिर से *हिस्से* लिखें; परिवार की सूची बदलनी हो तो *परिवार* लिखें।`,
+      `🧮 *No share numbers*, because:\n${lines}\n_${NO_NUMBERS_NOTE[1]}_\nThe preparation checklist above still applies; ask the patwari / tehsil or a qualified lawyer. To change your answers, type *shares* again; to change the family list, type *family*.`);
   }
   const hi = lang === 'hi';
   const rows = r.lines.map(l => `• ${l.name ? `${l.name} ` : ''}(${REL[l.relation]![hi ? 0 : 1]}${l.name ? '' : hi ? ', नाम नहीं दिया' : ', name not given'}): ${hi ? `उनके हिस्से का ${qFmt(l.ofInterest)} = पूरे खेवट का ${qFmt(l.ofHolding)}` : `${qFmt(l.ofInterest)} of their interest = ${qFmt(l.ofHolding)} of the whole khewat`}`).join('\n');
   return say(lang,
-    `🧮 *शर्तों के साथ उदाहरण — यह सत्यापित हक़ या इंतक़ाल का आदेश नहीं है।*\nअगर हिंदू उत्तराधिकार अधिनियम लागू होता है, इस ज़मीन की कोई प्रभावी वसीयत नहीं है, बताई गई परिवार की सूची पूरी है, और यह ${deceased} का अपना (अलग) हिस्सा है, तो ${deceased} के हिस्से (\`${a.interest}\` खेवट का, जैसा आपने लिखा) का उदाहरण के तौर पर बँटवारा:\n${rows}\nहिसाब: पहली श्रेणी के वारिस साथ में पाते हैं (धारा 9)। विधवा का एक हिस्सा, और हर बेटे, हर बेटी और माँ का एक-एक हिस्सा (धारा 10, नियम 1–2): ${r.shares} हिस्से, इसलिए हर एक को 1/${r.shares}। बेटी का हिस्सा उतना ही है चाहे वह शादीशुदा हो या कहीं और रहती हो।\nये सब शर्तें आपकी बताई बातें हैं; आपके "हाँ" कहने से वे सत्यापित नहीं होतीं। यह काग़ज़ पर हिस्सा है — इससे यह तय नहीं होता कि कौन-सा खेत किसे मिलेगा। ज़मीन का बँटवारा और इंतक़ाल अलग क़दम हैं, और न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है।`,
-    `🧮 *Conditional illustration — not a verified entitlement or mutation order.*\nIf the Hindu Succession Act applies, there is no effective will for this property, the stated family list is complete, and this is the deceased's separate property interest, the illustrative distribution of ${deceased}'s interest (\`${a.interest}\` of the khewat, as you typed it) is:\n${rows}\nWorking: Class I heirs take together (s. 9). The widow takes one share, and each son, each daughter and the mother take one share each (s. 10, Rules 1–2): ${r.shares} shares, so 1/${r.shares} each. A daughter's share is the same whether she is married or lives elsewhere.\nAll of these conditions are things you told me; confirming them does not make them verified. This is a share on paper — it does not say which plot anyone gets. Dividing the land (partition) and recording a mutation are separate steps, and neither a mutation nor the Jamabandi is final proof of ownership.`);
+    `🧮 *शर्तों के साथ उदाहरण — यह सत्यापित हक़ या इंतक़ाल का आदेश नहीं है।*\nअगर हिंदू उत्तराधिकार अधिनियम लागू होता है, इस ज़मीन की कोई प्रभावी वसीयत नहीं है, बताई गई परिवार की सूची पूरी है, और यह ${deceased} का अपना (अलग) हिस्सा है, तो ${deceased} के हिस्से (\`${a.interest}\` खेवट का, जैसा आपने लिखा) का उदाहरण के तौर पर बँटवारा:\n${rows}\nहिसाब: पहली श्रेणी के वारिस साथ में पाते हैं (धारा 9)। विधवा का एक हिस्सा, और हर बेटे, हर बेटी और माँ का एक-एक हिस्सा (धारा 10, नियम 1–2): ${r.shares} हिस्से, इसलिए हर एक को 1/${r.shares}। बेटी का हिस्सा उतना ही है चाहे वह शादीशुदा हो या कहीं और रहती हो।\nये सब शर्तें आपकी बताई बातें हैं; आपके "हाँ" कहने से वे सत्यापित नहीं होतीं। यह काग़ज़ पर हिस्सा है — इससे यह तय नहीं होता कि कौन-सा खेत किसे मिलेगा। ज़मीन का बँटवारा और इंतक़ाल अलग क़दम हैं, और न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है।\nकोई बात बदले तो फिर से *हिस्से* लिखें; परिवार की सूची बदलनी हो तो *परिवार*। कुछ भी बदलते ही यह उदाहरण हट जाता है।`,
+    `🧮 *Conditional illustration — not a verified entitlement or mutation order.*\nIf the Hindu Succession Act applies, there is no effective will for this property, the stated family list is complete, and this is the deceased's separate property interest, the illustrative distribution of ${deceased}'s interest (\`${a.interest}\` of the khewat, as you typed it) is:\n${rows}\nWorking: Class I heirs take together (s. 9). The widow takes one share, and each son, each daughter and the mother take one share each (s. 10, Rules 1–2): ${r.shares} shares, so 1/${r.shares} each. A daughter's share is the same whether she is married or lives elsewhere.\nAll of these conditions are things you told me; confirming them does not make them verified. This is a share on paper — it does not say which plot anyone gets. Dividing the land (partition) and recording a mutation are separate steps, and neither a mutation nor the Jamabandi is final proof of ownership.\nIf anything changes, type *shares* again, or *family* to change the family list; this example is withdrawn as soon as a fact it relies on changes.`);
 }

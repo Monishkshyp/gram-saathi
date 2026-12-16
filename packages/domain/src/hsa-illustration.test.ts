@@ -34,8 +34,8 @@ describe("conditional Class I illustration (HSA ss. 8-10)", () => {
   });
   const reasons = (f: Partial<InheritanceFacts>, j = "HR") => { const r = classIIllustration(base(f), j); return r.status === "unavailable" ? r.reasons : []; };
   it.each([
-    [{ hsaApplies: "unsure" }, "hsa-unknown", "unknown"], [{ hsaApplies: "no" }, "hsa-not-applicable", "legal"],
-    [{ will: "unsure" }, "will-unknown", "unknown"], [{ will: "exists" }, "will", "legal"], [{ will: "disputed" }, "will", "legal"],
+    [{ hsaApplies: "unsure" }, "hsa-unknown", "unknown"], [{ hsaApplies: "no" }, "hsa-not-applicable", "coverage"],
+    [{ will: "unsure" }, "will-unknown", "unknown"], [{ will: "exists" }, "will", "coverage"], [{ will: "disputed" }, "will", "coverage"],
     [{ deceasedSex: "female" }, "female", "coverage"], [{ property: "ancestral" }, "coparcenary", "coverage"], [{ property: "unsure" }, "property-unknown", "unknown"],
     [{ interest: null }, "interest-unknown", "unknown"], [{ complications: "yes" }, "complex-family", "coverage"], [{ complications: "unsure" }, "family-unsure", "unknown"],
     [{ diedOnOrAfter2005: "no" }, "before-2005", "coverage"], [{ motherAlive: "unsure", family: [{ name: "R", relation: "Son" }] }, "mother-unknown", "unknown"],

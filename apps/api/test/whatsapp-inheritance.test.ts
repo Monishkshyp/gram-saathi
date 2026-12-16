@@ -88,7 +88,7 @@ test('another state gets no Haryana guidance and no illustration', async () => {
   const t = last(c);
   assert.match(t, /I only have Haryana guidance/); assert.doesNotMatch(t, /Haryana State Legal Services|Circle Revenue Officer|published guide/);
   const s = await shares(c, ['1', '1', '1', '1', '1', '1', '1', '1']);
-  assert.doesNotMatch(s, NO_NUMBERS); assert.match(s, /Only Haryana is covered/);
+  assert.doesNotMatch(s, NO_NUMBERS); assert.match(s, /examples for Haryana only/);
 });
 
 test('Hindi keeps the same distinctions', async () => {
@@ -128,10 +128,10 @@ test('whole khewat in one name: shares of the interest equal shares of the holdi
 for (const [label, answers, why] of [
   ['applicability not sure', ['1', '3'], /not known whether the Hindu Succession Act applies/],
   ['will not sure', ['4'], /"Not sure" is not treated as "no will"/],
-  ['a will exists', ['2'], /A will \(or a disputed will\) may decide this land/],
+  ['a will exists', ['2'], /A will can decide how this land passes \(s\. 30\)/],
   ['a disputed will', ['3'], /cannot say whether the will is valid/],
-  ['female deceased', ['1', '1', '2'], /different rules \(ss\. 15–16\)[\s\S]*a limit of this tool, not a legal bar/],
-  ['died before 2005', ['1', '1', '1', '2'], /before 9 Sep 2005/],
+  ['female deceased', ['1', '1', '2'], /different rules \(ss\. 15–16\)[\s\S]*a limit of this tool/],
+  ['died before 2005', ['1', '1', '1', '2'], /before 9 Sep 2005[\s\S]*does not mean the heirs have no rights/],
   ['ancestral land', ['1', '1', '1', '1', '2'], /notional partition \(s\. 6\(3\)\)/],
   ['property not sure', ['1', '1', '1', '1', '3'], /their own or ancestral is not known/],
   ['interest not sure', ['1', '1', '1', '1', '1', '0'], /share of the khewat is not known/],
@@ -164,7 +164,7 @@ test('changing a material fact withdraws the earlier numbers from the result AND
   assert.match(basis(mid), /Khasra: `45\/\/13` — you typed it/, 'exact corrected identifier kept');
   // now say there is a will
   const r = await shares(c, ['2']);
-  assert.doesNotMatch(r, NO_NUMBERS); assert.match(r, /may decide this land/);
+  assert.doesNotMatch(r, NO_NUMBERS); assert.match(r, /A will can decide how this land passes/);
   assert.match(group(r, /📗/), /Copy of the will, and the death certificate/, 'the checklist switches to the will route');
   await c.text('new'); assert.equal(c.s.inherit, undefined); assert.equal(c.s.inheritDone, undefined);
   function basis(t: string) { const i = t.lastIndexOf('📋'); return t.slice(i, t.indexOf('🔎', i)); }
@@ -188,4 +188,118 @@ test('"shares" is refused before the end or when nobody has died; answers like "
   const d = await deceasedCase(); await d.text('shares'); for (const a of ['1', '1', '1', '1', '1']) await d.text(a);
   const r = (await d.text('1/2')).join('\n');
   assert.doesNotMatch(r, /Which number is this/); assert.equal(d.s.inherit?.interest, '1/2');
+});
+
+/* ---------- every material fact withdraws an earlier example ---------- */
+
+const BASE = ['1', '1', '1', '1', '1', '1/2', '1']; // will none, Act applies, man, after 2005, own land, 1/2, nothing complex
+const EIGHTH = /1\/8 of the whole khewat/;
+async function withExample(o: Parameters<typeof deceasedCase>[0] = {}, answers = BASE) {
+  const c = await deceasedCase(o); const r = await shares(c, answers);
+  assert.match(r, /Conditional illustration/, 'precondition: an example was shown'); return c;
+}
+
+for (const [fact, i, value, expect] of [
+  ['will status', 0, '2', /A will can decide how this land passes/],
+  ['applicability of the Act', 1, '2', /does not apply\. Another law then decides/],
+  ['sex of the deceased', 2, '2', /woman's property follows different rules/],
+  ['date of death', 3, '2', /before 9 Sep 2005/],
+  ['property classification', 4, '2', /notional partition/],
+  ['family completeness (a predeceased child, later death, adoption…)', 6, '2', /pre-deceased child, a later death/],
+  ['ownership fraction', 5, '1/3', /1\/12 of the whole khewat/],
+] as const) {
+  test(`changing the ${fact} replaces the earlier example everywhere`, async () => {
+    const c = await withExample();
+    await c.text('shares');
+    assert.deepEqual(c.s.inherit, {}, 'answers cleared the moment the questions restart'); assert.equal(c.s.inheritDone, false);
+    const answers = [...BASE]; answers[i] = value;
+    const asked = answers.slice(0, ['will', 'hsa', 'sex', 'date', 'property'].length > i && value === '2' ? i + 1 : answers.length);
+    let r = ''; for (const a of asked) r = (await c.text(a)).join('\n\n');
+    assert.doesNotMatch(r, EIGHTH, 'no stale 1/8 in the result or the checklist');
+    assert.match(r, expect);
+    assert.match(r, /📗 \*Listed in Haryana's published guide\*/, 'the checklist is still given');
+    if (fact === 'will status') assert.match(group(r, /📗/), /Copy of the will, and the death certificate/, 'and its route follows the new answer');
+  });
+}
+
+test('mother alive or not changes the count, and the old figures go', async () => {
+  const fam = 'Meera wife, Raju son, Sita daughter';
+  const c = await withExample({ family: fam }, ['1', '1', '1', '1', '1', '1/2', '2', '1']); // mother: no → 3 shares
+  assert.match(last(c), /Raju \(son\): 1\/3 of their interest = 1\/6 of the whole khewat/);
+  const r = await shares(c, ['1', '1', '1', '1', '1', '1/2', '1', '1']); // mother: yes → 4 shares
+  assert.match(r, /4 shares, so 1\/4 each/); assert.match(r, /\(mother, name not given\): 1\/4 of their interest = 1\/8/);
+  assert.doesNotMatch(r, /1\/6 of the whole/);
+});
+
+test('correcting the record share after an example withdraws it at once, keeping the will route', async () => {
+  const c = await withExample();
+  const r = (await c.text('share 1/3')).join('\n\n');
+  assert.match(r, /The earlier share example has been withdrawn/); assert.doesNotMatch(r, EIGHTH);
+  assert.match(r, /For a conditional illustration of shares under the Hindu Succession Act, type \*shares\*/);
+  assert.match(group(r, /📗/), /Death certificate\n• An application with the list of heirs/, 'the stated will answer still chooses the route');
+  assert.deepEqual(c.s.inherit, { will: 'none' }); assert.equal(c.s.inheritDone, false);
+  // later results do not bring the old example back
+  assert.doesNotMatch((await c.text('khasra 45//13')).join('\n'), /1\/8 of the whole|has been withdrawn/);
+});
+
+test('a new family list withdraws every share answer and asks about the will again', async () => {
+  const c = await withExample();
+  const r = await c.text('family');
+  assert.match(r[0]!, /new list will replace the old one\. Your share answers and any share example have been withdrawn/);
+  assert.equal(c.s.step, 'family'); assert.equal(c.s.inherit, undefined);
+  await c.text('Meera wife, Raju son');
+  const res = (await c.text('1')).join('\n\n');
+  assert.doesNotMatch(res, /of the whole khewat/); assert.match(res, /type \*shares\*/);
+  assert.deepEqual(c.s.c.heirs.map(h => h.name), ['Meera', 'Raju']);
+  const again = await shares(c, ['1', '1', '1', '1', '1', '1/2', '2', '1']);
+  assert.match(again, /Raju \(son\): 1\/2 of their interest = 1\/4 of the whole khewat/, 'recomputed from the new list only');
+  // "0" now really empties the list
+  await c.text('family'); await c.text('0'); assert.deepEqual(c.s.c.heirs, []);
+});
+
+test('"family" is refused before the end and when nobody has died', async () => {
+  const c = new Chat(); await c.start(); await c.photo(jamabandi());
+  assert.match((await c.text('family'))[0]!, /can be changed at the end/);
+  await c.confirm(); await c.text('1');
+  assert.match((await c.text('family'))[0]!, /can be changed at the end of a conversation where an owner has passed away/);
+});
+
+test('any change to the facts behind an example withdraws it, whatever path changed them', async () => {
+  const changes: [string, (c: Chat) => void][] = [
+    ['an heir marked as no longer alive', c => { c.s.c.heirs[1]!.alive = false; }],
+    ['an heir removed', c => { c.s.c.heirs.pop(); }],
+    ['a relation changed', c => { c.s.c.heirs[2]!.relation = 'Son'; }],
+    ['the deceased changed', c => { c.s.c.deceasedName = 'Someone Else'; }],
+    ['the owner field changed', c => { c.s.c.record.owner = { value: 'Ramesh Kumar — 1/3', source: 'self' }; }],
+    ['the state changed', c => { c.s.c.jurisdiction = 'UP'; }],
+  ];
+  for (const [what, change] of changes) {
+    const c = await withExample(); change(c);
+    const r = (await c.text('khasra 45//13')).join('\n\n'); // any message that shows the result again
+    assert.doesNotMatch(r, /of the whole khewat/, what); assert.equal(c.s.inheritDone, false, what);
+    if (r.includes('🧮')) assert.match(r, /has been withdrawn/, what); // shown wherever the share section appears
+  }
+});
+
+/* ---------- excluded cases are limits of this tool, never a finding about rights ---------- */
+
+const RIGHTS_CLAIM = /\b(not entitled|no entitlement|cannot inherit|can ?not claim|has no right|have no right(?!s\.)|no legal right|legal bar|legally barred|excluded from inheritance|disinherit)/i;
+test('every excluded case says "a limit of this tool" and that no numbers is not a finding about anyone\'s rights (both languages)', async () => {
+  const cases: [string, string[], string?][] = [
+    ['before 2005', ['1', '1', '1', '2']], ['a woman', ['1', '1', '2']], ['ancestral land', ['1', '1', '1', '1', '2']],
+    ['a will', ['2']], ['a disputed will', ['3']], ['the Act does not apply', ['1', '2']], ['complex family', [...BASE.slice(0, 6), '2']],
+    ['grandchildren', [...BASE, '1'], 'Raju son, Tinu grandson'], ['two spouses', [...BASE, '1'], 'Meera wife, Asha wife, Raju son'],
+  ];
+  for (const lang of ['en', 'hi'] as const) for (const [what, answers, fam] of cases) {
+    const c = await deceasedCase({ lang, ...(fam ? { family: fam } : {}) });
+    const r = await shares(c, answers);
+    const box = r.slice(r.indexOf('🧮'));
+    assert.doesNotMatch(box, /\d+\/\d+ (of the whole|पूरे)/, `${lang} ${what}: no numbers`);
+    assert.match(box, lang === 'en' ? /_\(a limit of this tool\)_/ : /_\(इस टूल की सीमा\)_/, `${lang} ${what}: labelled a tool limit`);
+    assert.match(box, lang === 'en' ? /No numbers does not mean that anyone has no right to inherit/ : /अंक न दिखाने का मतलब यह नहीं कि किसी का विरासत में हक़ नहीं है/, `${lang} ${what}`);
+    assert.doesNotMatch(box.replace(/No numbers does not mean that anyone has no right to inherit|does not mean the heirs have no rights/g, ''), RIGHTS_CLAIM, `${lang} ${what}`);
+    assert.doesNotMatch(box, /legal reason|क़ानूनी कारण|not a legal bar|क़ानूनी रोक/, `${lang} ${what}: no "legal reason" label`);
+  }
+  const hi = await shares(await deceasedCase({ lang: 'hi' }), ['1', '1', '1', '2']);
+  assert.match(hi, /इसका मतलब यह नहीं कि वारिसों का कोई हक़ नहीं है/, 'before 2005 says so explicitly in Hindi too');
 });

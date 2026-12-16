@@ -29,6 +29,8 @@ export interface Session {
   inherit?: InheritAnswers;
   /** Share questions still to ask; inheritDone once the share questions were finished (or stopped early). */
   sq?: ShareKey[]; inheritDone?: boolean;
+  /** The case facts the finished share answers were given against. If any of them changes, the answers and any example are withdrawn. */
+  inheritBasis?: string;
 }
 type IdKey = 'khewat' | 'khatauni' | 'khasra';
 export type Incoming =
@@ -96,7 +98,7 @@ export function parseOwners(value: string): string[] {
   return out.slice(0, 6);
 }
 
-export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined, idQueue: undefined, readings: undefined, inherit: undefined, sq: undefined, inheritDone: undefined }; }
+export function newSession(now = Date.now()): Session { return { step: 'new', lang: 'hi', c: emptyCase(), scans: 0, updatedAt: now, owners: undefined, seen: undefined, edits: undefined, conflicts: undefined, idQueue: undefined, readings: undefined, inherit: undefined, sq: undefined, inheritDone: undefined, inheritBasis: undefined }; }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/[।.!?]+$/u, '');
 const YES = new Set(['1', 'haan', 'han', 'ha', 'hā', 'yes', 'y', 'ok', 'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'ठीक', 'sahi', 'सही']);
@@ -175,6 +177,8 @@ const T = {
     en: '👣 *Not required, just so you know:* if a bank, court or office asks for this record, they usually want a *certified copy (fard)*, not a photo or a free online print. In Haryana, certified copies of the Jamabandi and mutations are issued at the tehsil fard centre (a service notified under the Haryana Right to Service Act).\nI am not suggesting any other step from this paper.',
   },
   disclaimer: { hi: '_यह सलाह है, क़ानूनी फ़ैसला नहीं। अंतिम निर्णय पटवारी / तहसील कार्यालय का है।_', en: '_This is guidance, not a legal decision. The Patwari / tehsil office decides._' },
+  sharesWithdrawn: { hi: '⚠️ *पहले वाला हिस्सों का उदाहरण हटा दिया गया है*, क्योंकि उसके बाद परिवार की सूची या रिकॉर्ड (मालिक या हिस्सा) बदला। पुराने अंक अब लागू नहीं हैं।', en: '⚠️ *The earlier share example has been withdrawn* because the family list or the record (owner or share) changed after it. Its numbers no longer apply.' },
+  familyAgain: { hi: '📝 नई सूची पुरानी की जगह लेगी। हिस्सों के आपके जवाब और कोई भी उदाहरण हटा दिया गया है; वसीयत के बारे में फिर से पूछूँगा।', en: '📝 The new list will replace the old one. Your share answers and any share example have been withdrawn; I will ask about the will again.' },
   after: { hi: 'और काग़ज़ (जैसे मृत्यु प्रमाण पत्र) है तो उसकी फ़ोटो भेजें। नया केस: *नया* लिखें। सब मिटाने के लिए: *मिटाओ*', en: 'Have another paper (like the death certificate)? Send its photo. New case: type *new*. To delete everything: *delete*' },
 };
 
@@ -311,7 +315,17 @@ function areaComparable(c: CaseState): boolean {
   return !LOCAL_UNIT.test(text) && METRIC_UNIT.test(text);
 }
 
+/** Every case fact a share example depends on, apart from the share answers themselves: the deceased, the family list, the record's owner and share, the state. */
+const basisOf = (s: Session) => JSON.stringify([s.c.jurisdiction, s.c.ownerDeceased, s.c.deceasedName, s.c.heirs.map(h => [h.name, h.relation, h.alive]), s.c.record.owner.value, s.c.record.share.value]);
+/** If a fact changed after the share questions were answered, withdraw the answers (keeping only the will answer, which the checklist uses). */
+function withdrawIfStale(s: Session): boolean {
+  if (!s.inheritDone || s.inheritBasis === basisOf(s)) return false;
+  s.inherit = s.inherit?.will ? { will: s.inherit.will } : {}; s.inheritDone = false; s.inheritBasis = undefined; s.sq = undefined;
+  return true;
+}
+
 function result(s: Session, now: Date): string[] {
+  const withdrawn = withdrawIfStale(s);
   const c = s.c, lang = s.lang;
   const hi = lang === 'hi';
   const comparable = areaComparable(c);
@@ -342,7 +356,7 @@ function result(s: Session, now: Date): string[] {
     const prov = (src: string) => (src === 'self' ? (hi ? 'आपने लिखा' : 'you typed it') : src === 'confirmed' ? (hi ? 'आपने मिलाया' : 'checked by you') : (hi ? 'आपने नहीं मिलाया' : 'not checked by you'));
     const identifiers = ID_ORDER.map(k => (c.record[k].value ? `${LABEL[k][lang]} \`${c.record[k].value}\` (${prov(c.record[k].source)})` : `${LABEL[k][lang]}: ${hi ? 'पढ़ा नहीं जा सका' : 'not read'}`));
     out.push(`${inheritanceChecklist({ lang, jurisdiction: c.jurisdiction, deceased: c.deceasedName, will: s.inherit?.will, identifiers })}\n\n${T.disclaimer[lang]}`);
-    out.push(illustrationMessage(s.inherit, !!s.inheritDone, c.deceasedName, c.heirs.map(h => ({ name: h.name, relation: h.relation })), c.jurisdiction, lang));
+    out.push((withdrawn ? `${T.sharesWithdrawn[lang]}\n\n` : '') + illustrationMessage(s.inherit, !!s.inheritDone, c.deceasedName, c.heirs.map(h => ({ name: h.name, relation: h.relation })), c.jurisdiction, lang));
   } else out.push(`${T.stepCopy[lang]}\n\n${T.disclaimer[lang]}`);
   out.push(T.after[lang]);
   return out;
@@ -414,6 +428,12 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
     s.sq = ['will', 'hsa', 'sex', 'date', 'property', 'interest', ...(s.c.heirs.some(h => h.relation === 'Mother') ? [] : ['mother' as const]), 'family'];
     return [shareQuestion(s.sq[0]!, s.c.deceasedName, L(), s.c.record.share.value)];
   }
+  if (m.kind === 'text' && ['family', 'परिवार'].includes(text)) {
+    if (s.step !== 'done' || !s.c.ownerDeceased) return [L() === 'hi' ? 'परिवार की सूची बदलना बातचीत पूरी होने के बाद ही, जब किसी मालिक का देहांत हुआ हो।' : 'The family list can be changed at the end of a conversation where an owner has passed away.', ...(s.step === 'new' || s.step === 'consent' ? [] : s.step === 'done' ? [T.after[L()]] : repeatQuestion(s, d.now()))];
+    // A new family list changes who would inherit, so every share answer and any example are withdrawn at once.
+    s.inherit = undefined; s.inheritDone = false; s.inheritBasis = undefined; s.sq = undefined; s.step = 'family';
+    return [T.familyAgain[L()], ...repeatQuestion(s, d.now())];
+  }
   // A typed correction ("khasra 112//5/2", "owner …", "area …") at any point after a reading. Unclear ones are asked about, never guessed.
   // Not during the share questions, whose answers are fractions such as "1/2".
   if (m.kind === 'text' && s.step !== 'new' && s.step !== 'consent' && s.step !== 'shares') {
@@ -479,7 +499,7 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
     }
     case 'family': {
       if (m.kind !== 'text') return [T.familyRetry[L()]];
-      if (text === '0') { s.step = 'will'; return [WILL_Q[L()]]; }
+      if (text === '0') { s.c.heirs = []; s.step = 'will'; return [WILL_Q[L()]]; }
       const fam = parseFamily(m.text);
       if (!fam) return [T.familyRetry[L()]];
       s.c.heirs = fam.map((h, i) => ({ id: `h${i + 1}`, name: h.name, relation: h.relation, alive: true, away: false }));
@@ -500,7 +520,7 @@ export async function handle(s: Session, m: Incoming, d: BotDeps): Promise<strin
       const v = m.kind === 'text' ? parseShareAnswer(k, m.text) : undefined;
       if (v === undefined) return [L() === 'hi' ? 'समझ नहीं पाया; दिए गए विकल्पों में से लिखें।' : 'I did not understand; please answer with one of the options.', shareQuestion(k, s.c.deceasedName, L(), s.c.record.share.value)];
       s.inherit = { ...(s.inherit ?? {}), [k]: v } as InheritAnswers; s.sq = s.sq!.slice(1);
-      if (stopsHere(k, v) || !s.sq.length) { s.sq = undefined; s.inheritDone = true; s.step = 'done'; return result(s, d.now()); }
+      if (stopsHere(k, v) || !s.sq.length) { s.sq = undefined; s.inheritDone = true; s.inheritBasis = basisOf(s); s.step = 'done'; return result(s, d.now()); }
       return [shareQuestion(s.sq[0]!, s.c.deceasedName, L(), s.c.record.share.value)];
     }
   }

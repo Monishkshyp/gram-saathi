@@ -46,18 +46,26 @@ Offered only after a result where an owner has died. It starts when the person t
 
 The rule: s. 9 (Class I take together) and s. 10 Rules 1–2 (the widow one share; each son, daughter and the mother one share each). Each heir gets 1/n of **his interest**, and 1/n × his interest of the whole khewat. Example: a wife, mother, son and daughter with a 1/2 interest gives 1/4 each of his interest, which is 1/8 each of the khewat.
 
-**Not calculated, with the reason and its kind shown:**
+**Not calculated.** The reason is shown with one of two labels. *Not known yet*: a fact is missing. *A limit of this tool*: the case is outside what the tool works out. Every "no numbers" answer also says: "No numbers does not mean that anyone has no right to inherit. It only means this tool cannot give an example for this case; the revenue office or a court decides." No exclusion is labelled as a legal bar or as a loss of rights.
 
-| Case | Reason given | Kind |
+| Case | Reason given | Label |
 |---|---|---|
-| Act applicability, will, property type, interest, mother or family completeness "not sure" | the fact is not known | not known |
-| The person says the Act does not apply | other law decides | legal reason |
-| A will exists, or is disputed | s. 30; no intestate calculation; validity not judged | legal reason |
-| Female deceased | ss. 15–16 differ | limit of this tool |
-| Death before 9 Sep 2005 | s. 4(2) applied to agricultural land until then | limit of this tool |
-| Ancestral or joint-family land | s. 6(3) notional partition first | limit of this tool |
-| Pre-deceased child, later death, adoption, child in womb, several or uncertain spouses, disputed relationship, grandchildren in the list, other relations, no Class I heir | rules not modelled (Rules 3–4, s. 20, Class II, and others) | limit of this tool |
-| Another state | Haryana only | limit of this tool |
+| Act applicability, sex, date, will, property type, interest, mother or family completeness "not sure" | the fact is not known | not known yet |
+| The person says the Act does not apply | another law decides, and this tool has no rules for it | a limit of this tool |
+| A will exists, or is disputed | a will can decide how the land passes (s. 30); the tool does not assess wills or say whether one is valid | a limit of this tool |
+| Female deceased | ss. 15–16 differ | a limit of this tool |
+| Death before 9 Sep 2005 | different rules may have applied to agricultural land then; "that does not mean the heirs have no rights" | a limit of this tool |
+| Ancestral or joint-family land | s. 6(3) notional partition first | a limit of this tool |
+| Pre-deceased child, later death, adoption, child in womb, several or uncertain spouses, disputed relationship, grandchildren in the list, other relations, no Class I heir | rules not modelled (Rules 3–4, s. 20, Class II, and others) | a limit of this tool |
+| Another state | Haryana only | a limit of this tool |
+
+**Changed facts withdraw an example.** The numbers are computed fresh from the answers and never stored. When the share questions are finished, the bot notes the case facts they were answered against: the deceased, the family list (names, relations, alive), the record's owner and share, and the state. Anything that changes these withdraws the answers and the example, leaving only the will answer (the checklist uses it), and the next result says so. This covers:
+
+- a typed correction of the share or owner;
+- the `family` / `परिवार` command, which replaces the list, withdraws every share answer and asks about the will again;
+- any other path.
+
+Re-answering `shares` clears all answers the moment it starts. So a changed applicability, sex, date, property, interest, mother or family-completeness answer replaces the earlier example everywhere it appeared, in the share section and in the will-dependent checklist route. Tests cover each fact (`whatsapp-inheritance.test.ts`).
 
 The output always reads "Conditional illustration — not a verified entitlement or mutation order", lists every condition, and says that confirming the conditions does not make them verified. It also says it does not allocate plots, that partition and mutation are separate steps, and that neither a mutation nor the Jamabandi is final proof of ownership.
 
