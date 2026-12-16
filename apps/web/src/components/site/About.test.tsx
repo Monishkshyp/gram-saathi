@@ -18,9 +18,9 @@ describe("About page", () => {
     for (const a of anchors) expect(html).toContain(`id="${a}"`);
   });
 
-  it("describes release 73c06cc and does not call untested-live features live-checked", () => {
-    expect(RELEASE.commit).toBe("73c06cc");
-    expect(text).toContain("staging @ 73c06cc");
+  it("describes release 98fc3ed and does not call untested-live features live-checked", () => {
+    expect(RELEASE.commit).toBe("98fc3ed");
+    expect(text).toContain("staging @ 98fc3ed");
     expect(text).not.toMatch(/59029ff|not merged or deployed/);
     for (const f of FEATURES.filter(f => f.d.includes("Not yet checked live"))) expect(f.d).not.toMatch(/checked live on/);
     expect(FEATURES.find(f => f.t === "Real-document evaluation method")?.s).toContain("plan");

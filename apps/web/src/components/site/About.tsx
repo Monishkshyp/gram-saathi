@@ -165,10 +165,10 @@ export function About() {
               <div><dt>Release checked</dt><dd><span className="mono">staging @ {RELEASE.commit}</span><small>Staging service, working prototype, not production. Live from {RELEASE.liveSince}.</small></dd></div>
               <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record listed {RELEASE.commit} as live for the one service that builds both, and the served web files matched a rebuild of it.</small></dd></div>
               <div><dt>WhatsApp connection</dt><dd><Badge s="team" /><small>The bot code is in this release. The team reported the number answering earlier on 16 Dec 2026, before this release went live. That confirms availability only, not a full photo-to-checklist journey, and was not independently checked.</small></dd></div>
-              <div><dt>Evidence last checked</dt><dd>{RELEASE.checked} · <Badge s="pend">Partial</Badge><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
+              <div><dt>Evidence last checked</dt><dd>{RELEASE.checked} · <Badge s="pend">Partial</Badge><small>Release identity, links, local tests, and the website share example checked live. WhatsApp features not yet checked live.</small></dd></div>
             </dl>
 
-            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> It went live on {RELEASE.liveSince} and includes the WhatsApp corrections, the Haryana inheritance checklist and the guarded website share example. Those new features passed automated tests before release but have not yet been checked live. This About page adds no features.</span></p>
+            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> It went live on {RELEASE.liveSince} and includes the WhatsApp corrections, the Haryana inheritance checklist, WhatsApp chats that survive a server restart, and the guarded website share example. All passed automated tests before release. The website share example has since been checked live; the WhatsApp features have not. This About page adds no features.</span></p>
             <ul className="legend" aria-label="Status labels">
               <li><Badge s="live" /> in release {RELEASE.commit}</li>
               <li><Badge s="test" /> with environment and date</li>
@@ -195,8 +195,8 @@ export function About() {
                 <article className="tier t1">
                   <header><Badge s="test" /><h3>Software tests</h3><p className="what">Show the application behaves as specified.</p></header>
                   <ul>
-                    <li><span className="big">464<small>passed, 0 failed</small></span><span className="meta">Local run, 16 Dec 2026, commit <span className="mono">73c06cc</span>: 164 rules (shares, area units, succession checks, housing), 257 server, 43 web. 6 server tests skipped locally because they need a database; CI runs them.</span></li>
-                    <li>GitHub Actions CI passed<span className="meta">CI, with real Postgres and browser checks: <span className="mono">73c06cc</span> (staging, 16 Dec).</span></li>
+                    <li><span className="big">482<small>passed, 0 failed</small></span><span className="meta">Local run, 16 Dec 2026, commit <span className="mono">98fc3ed</span>: 164 rules (shares, area units, succession checks, housing), 268 server, 50 web. 6 server tests skipped locally because they need a database; CI runs them.</span></li>
+                    <li>GitHub Actions CI passed<span className="meta">CI, with real Postgres and browser checks: <span className="mono">98fc3ed</span> (staging, 16 Dec).</span></li>
                   </ul>
                   <p className="not"><b>Does not show:</b> how accurately the AI reads real documents.</p>
                 </article>
@@ -205,7 +205,8 @@ export function About() {
                   <ul>
                     <li>Three end-to-end journeys on the live staging service<span className="meta">29 Nov 2026, real sign-in, storage and AI, invented papers. Included a photo-style image, an unreadable page (refused) and a planted instruction (ignored). Earlier release; commit not recorded in the evidence file.</span></li>
                     <li>WhatsApp bot on a real phone<span className="meta">12 Dec 2026, staging with a Meta test number, invented record. Team-reported; Hindi flow and delete reported checked after fixes; no recording.</span></li>
-                    <li>Corrections and checklist on invented readings<span className="meta">Before release <span className="mono">73c06cc</span>, automated: 39 of 39 checks pass when 5 invented readings are corrected by typing; 11 invented checklist scenarios pass; 12 invented family cases for the website share example. Not yet repeated live.</span></li>
+                    <li>Website share example on the live staging service<span className="meta">16 Dec 2026, release <span className="mono">{RELEASE.commit}</span>, the sample family in guest mode (nothing saved). Ten scenarios, plus a death before 9 Sep 2005: numbers only when every condition was answered; each exception removed them with its reason.</span></li>
+                    <li>Corrections and checklist on invented readings<span className="meta">Before release, automated: 39 of 39 checks pass when 5 invented readings are corrected by typing; 11 invented checklist scenarios pass; 12 invented family cases for the website share example. The WhatsApp ones have not yet been repeated live.</span></li>
                     <li>A known misreading<span className="meta">12 Dec 2026: the AI read <span className="mono">112//5/2</span> as <span className="mono">112/5/2</span> in 4 of 4 tries. That is why every record number with “/” is always shown for you to check.</span></li>
                   </ul>
                   <p className="not"><b>Does not show:</b> results on real records, which vary in handwriting, print and photo quality.</p>
