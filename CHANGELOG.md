@@ -1,7 +1,7 @@
 # Changelog
 
-## 2026-12-16 — Submission release (`staging` merged into `main`; PRs #97–#102)
-- About page at `/about` with feature statuses (#100). Real-document evaluation consent note and checklist prepared (not yet run). README and docs refreshed for the submission; repository made public after a secret and personal-data scan of files and history.
+## 2026-12-16 — Submission release (`staging` merged into `main`; PRs #97–#103)
+- About page at `/about` with feature statuses (#100), updated with the live web check of the share example (#103). Real-document evaluation consent note and checklist prepared (not yet run). README and docs refreshed for the submission; repository made public after a secret and personal-data scan of files and history.
 
 ### WhatsApp chats saved across restarts (#101)
 - WhatsApp chats survive the server sleeping, restarting or being redeployed: kept in the database (`wa_sessions`, migration 0010), AES-256-GCM encrypted and keyed by an HMAC of the sender, for 24 hours after the last message; handled message ids kept (hashed) for 7 days so a repeated delivery after a restart is not answered twice. Falls back to memory if the database fails. A short answer with no chat on record gets an explicit "I don't have an earlier chat" note. Reported on staging 16 Dec 2026 (a reply after 17 minutes got the welcome again because the free server had slept). Privacy page, About page and docs updated.
