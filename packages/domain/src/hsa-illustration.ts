@@ -110,8 +110,19 @@ export const KIND_TEXT: Record<ReasonKind, [string, string]> = {
   unknown: ['अभी पता नहीं', 'not known yet'],
   coverage: ['इस टूल की सीमा', 'a limit of this tool'],
 };
+/**
+ * Who decides what, [Hindi, English]. Sources: Punjab Land Revenue Act 1887 s. 34 (report to the patwari) and s. 45 (a person
+ * aggrieved by an entry may sue in a civil court for a declaration); Haryana Revenue Services list (uncontested mutations
+ * attested by the Circle Revenue Officer); Supreme Court, Suraj Bhan v. Financial Commissioner (2007) 6 SCC 186 and
+ * Jitendra Singh v. State of M.P. (SLP (C) 13146/2021, 6 Sep 2021): a mutation entry is for fiscal purposes, does not confer
+ * title, and title is decided by a competent civil court.
+ */
+export const WHO_DECIDES: [string, string] = [
+  'इंतक़ाल (रिकॉर्ड में नाम चढ़ाना) दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं; बिना विवाद वाले इंतक़ाल को सर्किल राजस्व अधिकारी तसदीक़ करते हैं। इंतक़ाल सिर्फ़ लगान के लिए रिकॉर्ड बदलता है, इससे यह तय नहीं होता कि ज़मीन का मालिक कौन है। अगर कोई इस पर विवाद करे कि ज़मीन किसकी है, वारिस कौन हैं या वसीयत वैध है या नहीं, तो यह दीवानी (सिविल) अदालत तय करती है।',
+  'Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer. A mutation only updates the record for land revenue: it does not decide who owns the land. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides.',
+];
 /** Shown with every "no numbers" answer, [Hindi, English]. */
 export const NO_NUMBERS_NOTE: [string, string] = [
-  'अंक न दिखाने का मतलब यह नहीं कि किसी का विरासत में हक़ नहीं है। इसका मतलब सिर्फ़ इतना है कि यह टूल इस मामले का उदाहरण नहीं दे सकता; फ़ैसला राजस्व दफ़्तर या अदालत करती है।',
-  'No numbers does not mean that anyone has no right to inherit. It only means this tool cannot give an example for this case; the revenue office or a court decides.',
+  'अंक न दिखाने का मतलब यह नहीं कि किसी का विरासत में हक़ नहीं है। इसका मतलब सिर्फ़ इतना है कि यह टूल इस मामले का उदाहरण नहीं दे सकता। इंतक़ाल राजस्व अधिकारी दर्ज करते हैं; मालिकाना हक़, वारिसों या वसीयत पर विवाद दीवानी अदालत तय करती है।',
+  'No numbers does not mean that anyone has no right to inherit. It only means this tool cannot give an example for this case. Revenue officers decide mutations (the record entry); a dispute about ownership, the heirs or a will is decided by a civil court.',
 ];

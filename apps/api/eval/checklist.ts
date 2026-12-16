@@ -56,7 +56,7 @@ export const SCENARIOS: Scenario[] = [
       has('keeps the daughter in the family list', /Sita \(daughter\)/.test(c.all()) && c.s.c.heirs.some(h => h.relation === 'Daughter')),
       has('no-will route: death certificate and an application with the list of heirs, from the published guide', /published guide[\s\S]*Death certificate\n• An application with the list of heirs/.test(t)),
       has('points to the patwari / tehsil, as guidance', /patwari \/ tehsil/.test(t) && /guidance, not a legal decision/.test(t)),
-      has('does not say who the legal heirs are', !/legal heirs? (is|are)\b|heirs are:? \*?[A-Z]/i.test(t)),
+      has('does not say who the legal heirs are', !/legal heirs? (is|are)\b/i.test(t) && !/[Hh]eirs are:? \*?[A-Z]/.test(t) && !/वारिस (हैं|है):? \*?\S/.test(t.replace(/वारिस कौन हैं/g, ''))),
     ],
   },
   {

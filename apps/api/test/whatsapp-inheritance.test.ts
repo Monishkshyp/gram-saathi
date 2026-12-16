@@ -36,7 +36,7 @@ test('will status chooses the published-guide route: no will, a will, a disputed
   const will = group(last(await deceasedCase({ will: '2' })), /📗/);
   assert.match(will, /Copy of the will, and the death certificate/); assert.match(will, /does not prove that the will is valid/);
   const disputed = group(last(await deceasedCase({ will: '3' })), /📗/);
-  assert.match(disputed, /disputed or uncertain/); assert.match(disputed, /revenue officer or a court; I cannot say/);
+  assert.match(disputed, /disputed or uncertain/); assert.match(disputed, /Whether a disputed will is valid is for a civil court; a mutation only changes the record entry\. I cannot say/);
   const unsure = group(last(await deceasedCase({ will: '4' })), /📗/);
   assert.match(unsure, /have not told me whether there is a will, so both routes/); assert.match(unsure, /If there is a will:/); assert.match(unsure, /If there is no will:/);
   assert.match(last(await deceasedCase({ will: '4' })), /older guide that may not include every current requirement/);
@@ -69,7 +69,7 @@ test('existing-application advice, without claiming any government lookup', asyn
   assert.match(t, /First ask whether someone in the family has already applied/);
   assert.match(t, /I have not checked any government record/); assert.match(t, /for information only and is not a certified document/);
   assert.doesNotMatch(t, /I (checked|looked up|verified) (the|your) (record|mutation|application)/i);
-  assert.match(t, /Uncontested mutations are attested by the Circle Revenue Officer/); assert.doesNotMatch(t, /patwari (approves|sanctions)/i);
+  assert.match(t, /Revenue officers decide whether to record a mutation; an uncontested mutation is attested by the Circle Revenue Officer\. A mutation only updates the record for land revenue: it does not decide who owns the land\. If anyone disputes who owns the land, who the heirs are or whether a will is valid, a civil court decides\./); assert.doesNotMatch(t, /patwari (approves|sanctions)/i);
 });
 
 test('the checklist carries the exact record numbers with their provenance; missing numbers and missing family stay visible', async () => {
@@ -116,7 +116,7 @@ test('supported simple case: wife, mother, son, daughter → four equal shares o
   assert.match(r, /If the Hindu Succession Act applies, there is no effective will for this property, the stated family list is complete, and this is the deceased's separate property interest/);
   for (const who of ['Meera (wife)', 'Raju (son)', 'Sita (daughter)', 'Kamla (mother)']) assert.ok(r.includes(`${who}: 1/4 of their interest = 1/8 of the whole khewat`), who);
   assert.match(r, /4 shares, so 1\/4 each/); assert.match(r, /same whether she is married or lives elsewhere/);
-  assert.match(r, /does not say which plot anyone gets/); assert.match(r, /neither a mutation nor the Jamabandi is final proof of ownership/);
+  assert.match(r, /does not say which plot anyone gets/); assert.match(r, /A mutation only updates the record and does not decide ownership; neither it nor the Jamabandi is final proof of ownership\. If anyone disputes ownership, the heirs or a will, a civil court decides\./);
   assert.match(r, /confirming them does not make them verified/);
 });
 
@@ -234,7 +234,7 @@ test('mother alive or not changes the count, and the old figures go', async () =
 test('correcting the record share after an example withdraws it at once, keeping the will route', async () => {
   const c = await withExample();
   const r = (await c.text('share 1/3')).join('\n\n');
-  assert.match(r, /The earlier share example has been withdrawn/); assert.doesNotMatch(r, EIGHTH);
+  assert.match(r, /Share example 1 is withdrawn/); assert.doesNotMatch(r, EIGHTH);
   assert.match(r, /For a conditional illustration of shares under the Hindu Succession Act, type \*shares\*/);
   assert.match(group(r, /📗/), /Death certificate\n• An application with the list of heirs/, 'the stated will answer still chooses the route');
   assert.deepEqual(c.s.inherit, { will: 'none' }); assert.equal(c.s.inheritDone, false);
@@ -245,7 +245,7 @@ test('correcting the record share after an example withdraws it at once, keeping
 test('a new family list withdraws every share answer and asks about the will again', async () => {
   const c = await withExample();
   const r = await c.text('family');
-  assert.match(r[0]!, /new list will replace the old one\. Your share answers and any share example have been withdrawn/);
+  assert.match(r.join('\n'), /new list will replace the old one\. Your share answers and any share example have been withdrawn/);
   assert.equal(c.s.step, 'family'); assert.equal(c.s.inherit, undefined);
   await c.text('Meera wife, Raju son');
   const res = (await c.text('1')).join('\n\n');
@@ -277,7 +277,7 @@ test('any change to the facts behind an example withdraws it, whatever path chan
     const c = await withExample(); change(c);
     const r = (await c.text('khasra 45//13')).join('\n\n'); // any message that shows the result again
     assert.doesNotMatch(r, /of the whole khewat/, what); assert.equal(c.s.inheritDone, false, what);
-    if (r.includes('🧮')) assert.match(r, /has been withdrawn/, what); // shown wherever the share section appears
+    if (r.includes('🧮')) assert.match(r, /is withdrawn/, what); // shown wherever the share section appears
   }
 });
 
@@ -302,4 +302,77 @@ test('every excluded case says "a limit of this tool" and that no numbers is not
   }
   const hi = await shares(await deceasedCase({ lang: 'hi' }), ['1', '1', '1', '2']);
   assert.match(hi, /इसका मतलब यह नहीं कि वारिसों का कोई हक़ नहीं है/, 'before 2005 says so explicitly in Hindi too');
+});
+
+/* ---------- a withdrawn example: an explicit notice once, then its figures never again ---------- */
+
+const NOTICE = /⚠️ \*Share example (\d+) is withdrawn\* — ([^.]+)\. Its numbers no longer apply: do not use or forward them\. They will not appear in any later message\./;
+const OLD_FIGURES = /1\/8 of the whole khewat|1\/4 of their interest|\(share example 1\)/;
+const FAMILY = 'Meera wife, Raju son, Sita daughter, Kamla mother';
+type Path = [string, (c: Chat) => Promise<string[]>, string, (c: Chat) => Promise<void>];
+const PATHS: Path[] = [
+  ['the record share is corrected', c => c.text('share 1/3'), "the record's owner or share changed after it was sent", async () => {}],
+  ['the share questions are answered again', c => c.text('shares'), 'you are answering the share questions again', async c => { await c.text('4'); }],
+  ['the family list is changed', c => c.text('family'), 'you are changing the family list', async c => { await c.text('Meera wife, Raju son'); await c.text('1'); }],
+  ['a new case is started', c => c.text('new'), 'you started a new case', async c => { await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text(FAMILY); await c.text('1'); }],
+  ['the family changed some other way', async c => { c.s.c.heirs.pop(); return c.text('khasra 45//13'); }, 'the family list changed after it was sent', async () => {}],
+  ['the person who died changed some other way', async c => { c.s.c.deceasedName = 'Someone Else'; c.s.c.ownerDeceased = true; return c.text('khasra 45//13'); }, 'the person who died changed after it was sent', async () => {}],
+  ['the state changed some other way', async c => { c.s.c.jurisdiction = 'UP'; return c.text('khasra 45//13'); }, 'the state changed after it was sent', async () => {}],
+];
+for (const [path, act, reason, backToEnd] of PATHS) {
+  test(`${path}: an explicit notice names example 1 and why; later summaries, checklists and repeats never show its figures`, async () => {
+    const c = await withExample();
+    assert.match(last(c), /Conditional illustration — not a verified entitlement or mutation order\.\* \(share example 1\)/, 'the example is numbered');
+    const r = (await act(c)).join('\n\n');
+    const m = r.match(NOTICE); assert.ok(m, `${path}: notice sent\n${r.slice(0, 300)}`);
+    assert.equal(m![1], '1'); assert.equal(m![2], reason);
+    assert.doesNotMatch(r.replace(NOTICE, ''), OLD_FIGURES, 'the message carrying the notice has no old figures');
+    assert.equal(c.s.liveExample, undefined);
+    // every later output: finishing the step in progress, then the repeated result (summary + checklist), sources, other text, a later photo
+    const before = c.turns.length;
+    await backToEnd(c);
+    for (const t of ['sources', 'khasra 45//13', 'hello', 'khewat K-014']) await c.text(t);
+    await c.photo(jamabandi());
+    const later = c.turns.slice(before).flatMap(t => t.replies).join('\n\n');
+    assert.doesNotMatch(later, OLD_FIGURES, `${path}: no stale figures later`);
+    assert.doesNotMatch(later, NOTICE, `${path}: the notice is sent once`);
+    if (path !== 'the person who died changed some other way' && path !== 'the state changed some other way') assert.match(later, /📗 \*Listed in Haryana's published guide\*/, 'the checklist itself is still given');
+  });
+}
+
+test('re-answering gives a new numbered example; withdrawing that one names example 2', async () => {
+  const c = await withExample();
+  const r1 = await shares(c, ['1', '1', '1', '1', '1', '1/3', '1']);
+  assert.match(r1, /\(share example 2\)/); assert.match(r1, /1\/4 of their interest = 1\/12 of the whole khewat/); assert.doesNotMatch(r1, /1\/8 of the whole khewat|\(share example 1\)/);
+  const r2 = (await c.text('family')).join('\n');
+  assert.equal(r2.match(NOTICE)![1], '2');
+});
+
+test('no notice when the earlier result had no numbers (nothing to withdraw)', async () => {
+  const c = await deceasedCase(); await shares(c, ['4']); // will not sure: no numbers
+  assert.equal(c.s.liveExample, undefined);
+  for (const t of ['shares', 'family', 'new']) assert.doesNotMatch((await c.text(t)).join('\n'), NOTICE, t);
+});
+
+test('the notice in Hindi', async () => {
+  const c = await deceasedCase({ lang: 'hi' }); await shares(c, BASE);
+  assert.match(last(c), /\(हिस्सों का उदाहरण 1\)/);
+  const r = (await c.text('हिस्से')).join('\n');
+  assert.match(r, /⚠️ \*हिस्सों का उदाहरण 1 वापस लिया गया\* — आप हिस्सों के सवालों के जवाब फिर से दे रहे हैं। उसके अंक अब लागू नहीं हैं: उनका इस्तेमाल न करें, न आगे भेजें। वे आगे किसी संदेश में नहीं दिखेंगे।/);
+});
+
+/* ---------- who decides: mutation vs ownership disputes ---------- */
+
+test('the wording separates mutation (revenue officers, a record entry) from ownership disputes (a civil court)', async () => {
+  const c = await deceasedCase(); await shares(c, BASE); const t = last(c);
+  assert.match(t, /Revenue officers decide whether to record a mutation/); assert.match(t, /it does not decide who owns the land/);
+  assert.match(t, /If anyone disputes ownership, the heirs or a will, a civil court decides/);
+  const no = await shares(await deceasedCase(), ['1', '1', '1', '2']);
+  assert.match(no, /Revenue officers decide mutations \(the record entry\); a dispute about ownership, the heirs or a will is decided by a civil court\./);
+  const src = (await c.text('sources'))[0]!;
+  assert.match(src, /s\. 45: a person aggrieved by an entry in the record may ask a civil court for a declaration/); assert.match(src, /Suraj Bhan, 2007; Jitendra Singh, 2021/);
+  // no sentence that lumps the two together any more
+  for (const x of [t, no, src]) assert.doesNotMatch(x, /revenue office(r)? or a court/i);
+  const hi = last(await deceasedCase({ lang: 'hi' }));
+  assert.match(hi, /दीवानी \(सिविल\) अदालत तय करती है/); assert.doesNotMatch(hi, /राजस्व अधिकारी या अदालत/);
 });
