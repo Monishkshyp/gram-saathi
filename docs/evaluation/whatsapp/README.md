@@ -19,6 +19,7 @@ This folder holds the evaluation setup for the three things the mentor asked us 
 | [FAILURES.md](FAILURES.md) | Observed failures, most serious first, with their evidence and status |
 | [CLAIMS.md](CLAIMS.md) | What we can and cannot say, and the evidence for each |
 | [IDENTIFIER_TRACE.md](IDENTIFIER_TRACE.md) | Where `112//5/2` could become `112/5/2`: stage-by-stage trace, what is established and what is not |
+| [INHERITANCE_SOURCES.md](INHERITANCE_SOURCES.md) | The inheritance checklist and conditional share illustration: sources read, what is shown, what is calculated and what is not |
 | [CHECKLIST_STATEMENTS.md](CHECKLIST_STATEMENTS.md) | The two checklist statements that needed review: before/after, triggers, sources |
 
 ## How the pieces fit

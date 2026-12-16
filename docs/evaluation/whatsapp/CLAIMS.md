@@ -26,6 +26,9 @@ Evidence types:
 | The checklist never states ownership, heirship, a completed mutation or eligibility | **Yes, for the scenarios tested** | Mocked tests check a list of forbidden phrasings in English and Hindi | More scenarios, and expert review |
 | The next steps (office, documents, order) are **correct** for Haryana | **No.** Not reviewed | — | A qualified local review (CHECKLIST_REVIEW_PACK.md), per district |
 | The bot tells you **who the legal heirs are**, or that a mutation is complete | **No, and it must never** | Design rule; forbidden-phrase checks | — |
+| The inheritance checklist separates the Haryana published guide, preparation advice and what to confirm with the office | **Yes, in tests.** Wording is a design preview, not legally approved | [INHERITANCE_SOURCES.md](INHERITANCE_SOURCES.md); `whatsapp-inheritance.test.ts` | Expert review |
+| The bot calculates inheritance shares | **Only a conditional illustration**, for one narrow stated case (male Hindu intestate after 9 Sep 2005, separate interest, complete simple Class I family), never stored, recomputed or withdrawn when answers change | `hsa-illustration.test.ts`, `whatsapp-inheritance.test.ts` | — |
+| The share illustration is a legal entitlement | **No** | — | Never |
 | It works on handwriting, faint, blurred, glare or damaged pages | **No.** Unmeasured | — | Results by image-quality tag from a real run |
 | Areas in kanal / marla are compared or converted | **No, deliberately.** They are shown exactly as written and never compared | Scenarios C9, C11 | — |
 | The bot refuses unreadable photos | **Partly.** It refuses when the AI says unreadable or reads fewer than two key fields; whether this matches people's judgement is unmeasured | Mocked tests | The readability table from a real run |

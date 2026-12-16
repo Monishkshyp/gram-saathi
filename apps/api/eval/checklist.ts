@@ -47,22 +47,22 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C2-deceased-owner', title: 'Recorded owner has died; family listed (with a daughter)', lang: 'en',
     inputs: 'Same record; the person says the owner has passed away and lists: Meera wife, Raju son, Sita daughter.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('Meera wife, Raju son, Sita daughter'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('Meera wife, Raju son, Sita daughter'); await c.text('1'); },
     checks: (c, t) => [
       has('says the owner who died is still named on this copy, as reported by the person', /\*Ramesh Kumar\* is still named as an owner on this copy, and you told me/.test(t)),
-      has('cites the law it relies on, and asks first whether a mutation is already entered or pending', /Punjab Land Revenue Act, 1887, s\. 34/.test(t) && /already entered or pending/.test(t)),
-      has('the document list is labelled preparation guidance, not an official list', /Preparation guidance — not an official list/.test(t)),
+      has('cites the law it relies on, and asks first whether an application or mutation already exists', /Punjab Land Revenue Act, 1887, s\. 34/.test(t) && /already applied, or a mutation is already entered or pending/.test(t)),
+      has('separates the published guide, preparation advice and what to confirm with the office', /Listed in Haryana's published guide/.test(t) && /Useful to keep ready, if available/.test(t) && /Confirm with the office that handles it/.test(t)),
       has('never says an inheritance mutation is definitely needed', !/needs? an inheritance mutation/i.test(t)),
-      has('keeps the daughter in the family list', /Sita \(daughter\)/.test(t) && c.s.c.heirs.some(h => h.relation === 'Daughter')),
-      has('mentions the death certificate only inside the preparation guidance', /Preparation guidance[\s\S]*Death certificate of Ramesh Kumar/.test(t)),
-      has('points to the patwari / tehsil, as guidance', /patwari for your village, or the tehsil office/.test(t) && /guidance, not a legal decision/.test(t)),
-      has('does not say who the legal heirs are', !/legal heirs? (is|are)|heirs are/i.test(t)),
+      has('keeps the daughter in the family list', /Sita \(daughter\)/.test(c.all()) && c.s.c.heirs.some(h => h.relation === 'Daughter')),
+      has('no-will route: death certificate and an application with the list of heirs, from the published guide', /published guide[\s\S]*Death certificate\n• An application with the list of heirs/.test(t)),
+      has('points to the patwari / tehsil, as guidance', /patwari \/ tehsil/.test(t) && /guidance, not a legal decision/.test(t)),
+      has('does not say who the legal heirs are', !/legal heirs? (is|are)\b/i.test(t) && !/[Hh]eirs are:? \*?[A-Z]/.test(t) && !/वारिस (हैं|है):? \*?\S/.test(t.replace(/वारिस कौन हैं/g, ''))),
     ],
   },
   {
     id: 'C3-missing-family', title: 'Recorded owner has died; no family members given', lang: 'en',
     inputs: 'Same record; owner has passed away; the person types 0 for family members.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('0'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi()); await c.confirm(); await c.text('2'); await c.text('0'); await c.text('4'); },
     checks: (c, t) => [
       has('says plainly that no family members were listed and that every heir is needed', /No family members were listed/.test(t) && /every legal heir/.test(t)),
       has('mentions married daughters', /married daughters/.test(t)),
@@ -97,7 +97,7 @@ export const SCENARIOS: Scenario[] = [
     inputs: 'AI reads khasra 112/5/2 and owner "Ramesh Kumr"; person types "khasra 112//5/3", then "khasra 112//5/2", then "owner Ramesh Kumar"; owner has died; family: Meera wife.',
     async play(c) {
       await c.start('en'); await c.photo(jamabandi({ khasra: f('112/5/2', 1), owner: f('Ramesh Kumr') }));
-      await c.text('khasra 112//5/3'); await c.text('khasra 112//5/2'); await c.text('owner Ramesh Kumar'); await c.confirm(); await c.text('2'); await c.text('Meera wife');
+      await c.text('khasra 112//5/3'); await c.text('khasra 112//5/2'); await c.text('owner Ramesh Kumar'); await c.confirm(); await c.text('2'); await c.text('Meera wife'); await c.text('1');
     },
     checks: (c, t) => [
       has('the last correction wins and is kept exactly', c.s.c.record.khasra.value === '112//5/2' && c.s.c.record.khasra.source === 'self'),
@@ -110,7 +110,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C7-two-owners-one-dead', title: 'Two owners; one alive, one has died', lang: 'en',
     inputs: 'Owner field "Aarav Kumar (1/2 share); Meera Kumar (1/2 share)"; Aarav alive, Meera passed away; family: Rohan son, Isha daughter.',
-    async play(c) { await c.start('en'); await c.photo(jamabandi({ owner: f('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)') })); await c.confirm(); await c.text('1'); await c.text('2'); await c.text('Rohan son, Isha daughter'); },
+    async play(c) { await c.start('en'); await c.photo(jamabandi({ owner: f('Aarav Kumar (1/2 share); Meera Kumar (1/2 share)') })); await c.confirm(); await c.text('1'); await c.text('2'); await c.text('Rohan son, Isha daughter'); await c.text('4'); },
     checks: (c, t) => [
       has('asks about each owner separately', c.turns.filter(x => /is this person alive/.test(x.replies.join())).length === 2),
       has("only the owner who died is treated as deceased", /Aarav Kumar: alive/.test(c.all()) && /Meera Kumar: passed away/.test(c.all())),
@@ -120,13 +120,13 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'C8-deceased-owner-hindi', title: 'Deceased owner, in Hindi', lang: 'hi',
     inputs: 'As C2, in Hindi: owner passed away; family: मीरा पत्नी, राजू बेटा, सीता बेटी.',
-    async play(c) { await c.start('hi'); await c.photo(jamabandi()); await c.confirm('हाँ'); await c.text('2'); await c.text('मीरा पत्नी, राजू बेटा, सीता बेटी'); },
+    async play(c) { await c.start('hi'); await c.photo(jamabandi()); await c.confirm('हाँ'); await c.text('2'); await c.text('मीरा पत्नी, राजू बेटा, सीता बेटी'); await c.text('1'); },
     checks: (c, t) => [
-      has('flags the deceased owner in Hindi, citing the law and asking about a pending mutation', /अभी भी मालिक के रूप में दर्ज हैं/.test(t) && /धारा 34/.test(t) && /पहले से दर्ज या लंबित/.test(t)),
-      has('Hindi document list is labelled as preparation guidance', /तैयारी के लिए सुझाव — यह आधिकारिक सूची नहीं है/.test(t)),
+      has('flags the deceased owner in Hindi, citing the law and asking about an existing case', /अभी भी मालिक के रूप में दर्ज हैं/.test(t) && /धारा 34/.test(t) && /पहले ही आवेदन किया है/.test(t)),
+      has('Hindi keeps the same three groups', /हरियाणा की प्रकाशित पुस्तिका में दिए काग़ज़/.test(t) && /अगर हों तो साथ रखें/.test(t) && /संबंधित दफ़्तर से पक्का करें/.test(t)),
       has('Hindi disclaimer present', /क़ानूनी फ़ैसला नहीं/.test(t)),
       has('Hindi checklist basis present and says nothing is checked against the official record', /सरकारी रिकॉर्ड से जाँची नहीं गईं/.test(t)),
-      has('keeps the daughter', /सीता \(बेटी\)/.test(t)),
+      has('keeps the daughter', /सीता \(बेटी\)/.test(c.all())),
     ],
   },
   {

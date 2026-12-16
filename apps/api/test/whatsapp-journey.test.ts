@@ -298,3 +298,21 @@ async function waApp(scanText: string) {
   };
   return { app, prompts, sent, say };
 }
+
+test('WhatsApp re-delivering earlier messages after a withdrawal does not resend the withdrawn example', async () => {
+  const w = await waApp(rawModel('112//5/2'));
+  const t = (id: string, body: string) => w.say(id, { type: 'text', text: { body } });
+  await t('a1', 'English'); await t('a2', 'yes'); await w.say('a3', { type: 'image', image: { id: '555', mime_type: 'image/jpeg' } });
+  let i = 0; for (const b of ['1', '1', '1', '2', 'Meera wife, Raju son, Sita daughter, Kamla mother', '1', 'shares', '1', '1', '1', '1', '1', '1/2']) await t(`b${++i}`, b);
+  await t('final', '1');
+  assert.match(w.sent.join('\n'), /\(share example 1\)[\s\S]*1\/4 of their interest = 1\/8 of the whole khewat/);
+  const m = w.sent.length; await t('fix', 'share 1/3');
+  const n = w.sent.length;
+  const replies = w.sent.slice(m); const k = replies.findIndex(x => /^⚠️ \*Share example 1 is withdrawn\* — the record's owner or share changed after it was sent/.test(x));
+  assert.ok(k >= 0, 'explicit notice sent'); assert.ok(k < replies.findIndex(x => /Listed in Haryana's published guide/.test(x)), 'before the new summary and checklist');
+  await t('final', '1'); await t('b7', 'shares'); await t('fix', 'share 1/3'); // the same message ids again
+  assert.equal(w.sent.length, n, 'nothing is sent for re-delivered messages');
+  await t('next', 'khasra 45//13');
+  const later = w.sent.slice(n).join('\n');
+  assert.doesNotMatch(later, /1\/8 of the whole khewat|\(share example 1\)|is withdrawn/); assert.match(later, /Listed in Haryana's published guide/);
+});
