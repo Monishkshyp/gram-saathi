@@ -19,14 +19,26 @@
 | 3:40 | "Ask Saathi only answers from official sources." | Ask a PMAY question (cited answer); ask about another scheme (refusal) | Grounding and refusal |
 | 4:00 | Close | Sign out; sign in as demo02: no data from demo01 | Isolation |
 
+### WhatsApp journey (the mentor's focus), about three minutes
+Warm the server first (send "hi" 2 minutes before). Use a synthetic Jamabandi photo from `test-fixtures/synthetic/eval-jamabandi/`.
+
+| Say | Do | Proves |
+|---|---|---|
+| "A family sends a photo on WhatsApp." | `hi`, English, `1` (consent), send the photo | Reading in about 30 s, read-back of every field |
+| "Every record number is checked by the person, whatever the AI's confidence." | Answer `1` for khewat; type `khasra 112//5/2` to correct one | Per-number check; a typed correction kept exactly ("you typed it") |
+| "The owner has died. What now?" | `2` (passed away), family `Meera wife, Raju son, Sita daughter, Kamla mother`, will `1` | Haryana checklist in three groups; "I have not checked any government record" |
+| "Can it tell shares?" | `shares`, answer the questions (1,1,1,1,1,`1/2`,1) | Numbered conditional example, 1/8 of the khewat each, every condition shown |
+| "If a fact changes, old numbers are withdrawn." | `share 1/3` | "Share example 1 is withdrawn", the old figures never shown again |
+| "Where does this come from?" | `sources` | Publisher, page and check date for each statement |
+
 Rehearse twice. Do not show: AI chat for non-PMAY schemes (refused by design), unsupported languages beyond Hindi (labels only).
 
 ## 3. Claims table (what we may say, and what backs it)
-Updated 2026-11-29 with the live staging evidence. "Live" means checked on the real staging service (Render + Supabase + OpenAI) with synthetic data; evidence files are in `docs/evidence/`.
+Updated 2026-11-29 with the live staging evidence; WhatsApp rows added 2026-12-16. "Live" means checked on the real staging service (Render + Supabase + OpenAI) with synthetic data; evidence files are in `docs/evidence/`.
 
 | Claim | Evidence | Safe wording |
 |---|---|---|
-| Accounts and data are private to each user | RLS plus cross-user and shared-device tests (`rls.test.ts`, `cases.test.ts`, `isolation.test.ts`); 43 policies, no excess privileges and no table without RLS, queried live on staging | "Each family's case is visible only to them." |
+| Accounts and data are private to each user | RLS plus cross-user and shared-device tests (`rls.test.ts`, `cases.test.ts`, `isolation.test.ts`); 48 policies, no excess privileges and no table without RLS, queried live on staging (16 Dec 2026) | "Each family's case is visible only to them." |
 | Documents are stored privately | Private bucket, ownership check before each file operation; live: uploaded, read by AI, downloaded only through the server, and removed on account deletion (`JOURNEYS.md`, deletion check 29 Nov) | "Stored privately." |
 | Deleting your account removes your data | Live on staging, 29 Nov: sign-in record, sessions, case, document rows and the stored file all gone; crash-safe by design (queue of files, daily retry). The retry of a failed file removal is tested in code only | "Delete my account removes your case and files." Do not claim the failed-removal retry is live-proven |
 | Signing out really ends the session | Live: logout after the access token expired returned revoked and left 0 sessions in Supabase (#27); the app tells you honestly if it could not confirm | "Signing out ends your session on our server too." |
@@ -40,6 +52,11 @@ Updated 2026-11-29 with the live staging evidence. "Live" means checked on the r
 | 12 languages | Only English and Hindi fully; others are navigation labels | "Hindi and English; more languages in progress" |
 | Accessibility | Automated axe scan passes on every screen in CI; no manual audit | "Automated accessibility checks pass" (not "accessible") |
 | Fast first load | NOT measured: Render's free plan sleeps and a true cold start has not been timed (the health check keeps it awake) | Do not give a number; use the warm-up procedure |
+| Every WhatsApp record number is checked by the person | Bot asks per number regardless of confidence; typed corrections kept exactly and never overwritten (`whatsapp-journey.test.ts`; the `112//5/2` trace in `docs/evaluation/whatsapp/IDENTIFIER_TRACE.md`) | "You check every number against your paper." Do not claim the AI reads numbers correctly |
+| WhatsApp inheritance checklist is from official Haryana sources | Sources, pages and check date in `INHERITANCE_SOURCES.md`; tests for every route | "Based on Haryana's published guide; not legally reviewed." Never "legally verified" or "complete" |
+| Share example | One narrow supported case under HSA ss. 8–10, exact fractions, withdrawn when facts change (`hsa-illustration.test.ts`, `shares.test.ts`, `whatsapp-inheritance.test.ts`) | "A conditional example, not an entitlement." Never "your share is…" |
+| WhatsApp chats survive a restart | Encrypted in the database for 24 h (`whatsapp-sessions.test.ts`); confirmed on a real phone after the server slept, 16 Dec | "Your chat continues if you come back later the same day." |
+| Reading accuracy on real documents | NOT measured: synthetic papers only; consent process ready | "Not measured yet; that is our next step, with family consent." |
 | Production-ready / launched | NO: staging only, no legal and privacy review (#67) | "Working prototype on a staging service" |
 
 ## 4. Cold-start / slow-network plan
