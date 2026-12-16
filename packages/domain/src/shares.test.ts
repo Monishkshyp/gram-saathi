@@ -139,3 +139,16 @@ describe("wording: limits of this tool, never a finding about rights", () => {
     expect(rep.shares).toMatchObject({ available: true, kind: "conditional-illustration", deceasedShare: "1/2" }); expect(rep.figures).toEqual(["1/2", "1/3", "1/6", "1/3", "1/6", "1/3", "1/6"]);
   });
 });
+
+describe("who decides: mutation (revenue officers, a record entry) vs ownership disputes (a civil court)", () => {
+  it("the example, the packet and Sahayak separate the two and never lump them together", () => {
+    const c = supported(); const packet = buildPacket(c); const rep = JSON.stringify(calculationReport(c, ["shares"]));
+    for (const t of [packet, rep]) {
+      expect(t).toMatch(/Revenue officers decide whether to record a mutation, which only updates the record and does not decide ownership/);
+      expect(t).toMatch(/A dispute about ownership, the heirs or the shares is decided by a civil court/);
+      expect(t).not.toMatch(/revenue office or a court|tehsil or a court/i);
+    }
+    const no = supported(); no.proof.will = "yes";
+    expect(buildPacket(no)).toMatch(/Revenue officers decide mutations \(the record entry\); a dispute about ownership, the heirs or a will is decided by a civil court\./);
+  });
+});

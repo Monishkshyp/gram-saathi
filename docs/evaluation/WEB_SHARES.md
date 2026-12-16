@@ -77,7 +77,42 @@ The tests are in `packages/domain/src/shares.test.ts`. They cover:
 
 The axe accessibility scan passes on the Family tree screen.
 
+## Homepage sample (aligned 16 Dec 2026)
+
+**Before:**
+- "His wife Meera, sons Raju and Vikram, and daughter Sita each get an illustrative quarter", with no conditions.
+- "Her consent is needed before the mutation can go ahead", and a next step of "Sita's consent affidavit first, then the death certificate, family ID and record copy".
+- The parcel drawn as four strips of land.
+- "The tehsil decides."
+
+**After:** the sample states its facts:
+- Ramesh owned the whole khewat;
+- he died in 2019;
+- his mother died before him;
+- wife, two sons and a daughter.
+
+It also states the conditions: the Act applies, no will, his own land, the list is complete. The result is shown as "¼ each of his share, on paper, not plots", with the label "not a verified entitlement or mutation order".
+
+The next step is the published-guide route: ask whether anyone has applied; the death certificate and an application with the heirs' list; confirm anything else with the office. Sita living in Delhi is "ask the office how she can take part", not a required consent or affidavit.
+
+The parcel is one tint (shares on paper, not strips). The "blocked" stage marks the whole parcel, because the blocker is the record.
+
+**Tests and checks:**
+- The text and the sample's facts now live in `apps/web/src/components/home/earth/copy.ts`.
+- `home-sample.test.ts` runs those facts through the same share engine and checks that it gives exactly the ¼ shown, for each person.
+- Changing any condition (will, ancestral land, a death before 2005, a living mother) changes or removes the numbers.
+- Both languages are checked for the conditions and for none of the removed claims.
+- Checked in a browser: stages 1–3, English and Hindi. The accessibility scan passes.
+
+## Who decides: wording
+
+Everywhere on the website (Family, Family tree, Record check, case packet, Sahayak figures and fallback, homepage), "the revenue office or a court decides" is replaced by the same distinction as WhatsApp:
+
+- Revenue officers decide whether to record a mutation, which only updates the record and does not decide ownership.
+- A dispute about ownership, the heirs, a will or the shares is decided by a civil court.
+
+Sources: Punjab Land Revenue Act s. 45; Suraj Bhan v. Financial Commissioner (2007) 6 SCC 186; Jitendra Singh v. State of M.P. (2021). See `whatsapp/INHERITANCE_SOURCES.md`.
+
 ## Not changed
 
-- The record check (Khewat Proof Engine) and its own questions.
-- The static sample shown on the home page ("each get an illustrative quarter").
+- The record check (Khewat Proof Engine) rules and its own questions (only its closing sentence was reworded).

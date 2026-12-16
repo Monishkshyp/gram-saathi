@@ -326,7 +326,7 @@ export function runProof(chain: Chain): ProofResult {
   }
   const outcome = steps.length ? worst(steps.map((s) => s.outcome)) : "insufficient";
   const SUM: Record<Outcome, string> = {
-    consistent: "Every mutation agrees with the rules we checked. This is not a legal opinion; only the revenue office or a court decides.",
+    consistent: "Every mutation agrees with the rules we checked. This is not a legal opinion. Revenue officers decide mutations (the record entry); a dispute about ownership, the heirs or a will is decided by a civil court.",
     inconsistent: "At least one mutation breaks a rule we checked. Take this report to the patwari or a lawyer.",
     expert_review: "Part of this chain falls outside the rules we model. A revenue expert or lawyer needs to look.",
     insufficient: "Some key values are missing or not yet confirmed. Confirm them to finish the check.",

@@ -128,6 +128,6 @@ export const SHARE_CONDITIONS: [string, string] = [
   "If the Hindu Succession Act applies, there is no effective will for this property, the stated family list is complete, and this is the deceased's separate property interest. All of these are your statements; none is verified.",
 ];
 export const SHARE_CAVEAT: [string, string] = [
-  "यह काग़ज़ पर हिस्सा है — इससे यह तय नहीं होता कि कौन-सा खेत किसे मिलेगा। बँटवारा और इंतक़ाल अलग क़दम हैं, और न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है। फ़ैसला राजस्व दफ़्तर या अदालत करती है।",
-  "This is a share on paper; it does not say which plot anyone gets. Partition and mutation are separate steps, and neither a mutation nor the Jamabandi is final proof of ownership. Only the revenue office or a court decides.",
+  "यह काग़ज़ पर हिस्सा है — इससे यह तय नहीं होता कि कौन-सा खेत किसे मिलेगा। बँटवारा और इंतक़ाल अलग क़दम हैं। इंतक़ाल राजस्व अधिकारी दर्ज करते हैं; वह सिर्फ़ रिकॉर्ड बदलता है, मालिकाना हक़ तय नहीं करता, और न इंतक़ाल, न जमाबंदी मालिकाना हक़ का अंतिम सबूत है। मालिकाना हक़, वारिसों या हिस्सों पर विवाद दीवानी अदालत तय करती है।",
+  "This is a share on paper; it does not say which plot anyone gets. Partition and mutation are separate steps. Revenue officers decide whether to record a mutation, which only updates the record and does not decide ownership; neither a mutation nor the Jamabandi is final proof of ownership. A dispute about ownership, the heirs or the shares is decided by a civil court.",
 ];

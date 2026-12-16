@@ -156,7 +156,7 @@ export function GraphModule() {
           {result && <SharePanel shares={result} />}
         </div>
       </div>
-      <Disclaimer>{result ? L("A share example is never a decision. Only the revenue office or a court decides who inherits and how much.", "हिस्सों का उदाहरण कभी फ़ैसला नहीं होता। कौन वारिस है और कितना हिस्सा, यह सिर्फ़ राजस्व दफ़्तर या अदालत तय करती है।") : L("A share example can be shown when the recorded owner has passed away.", "रिकॉर्ड वाले मालिक के निधन पर हिस्सों का उदाहरण दिख सकता है।")}</Disclaimer>
+      <Disclaimer>{result ? L("A share example is never a decision. Revenue officers decide whether to record a mutation, which only updates the record and does not decide ownership. If anyone disputes who owns the land, who the heirs are or the shares, a civil court decides.", "हिस्सों का उदाहरण कभी फ़ैसला नहीं होता। इंतक़ाल दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं; इंतक़ाल सिर्फ़ रिकॉर्ड बदलता है, मालिकाना हक़ तय नहीं करता। अगर कोई इस पर विवाद करे कि ज़मीन किसकी है, वारिस कौन हैं या हिस्से कितने हैं, तो दीवानी (सिविल) अदालत तय करती है।") : L("A share example can be shown when the recorded owner has passed away.", "रिकॉर्ड वाले मालिक के निधन पर हिस्सों का उदाहरण दिख सकता है।")}</Disclaimer>
     </div>
   );
 }
