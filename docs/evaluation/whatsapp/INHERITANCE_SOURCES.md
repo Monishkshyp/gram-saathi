@@ -87,11 +87,7 @@ The output always reads "Conditional illustration — not a verified entitlement
 
 ## 4. Website impact and remaining gaps
 
-- **The website is unchanged.** Its family graph still uses the older `illustrateShares` (`packages/domain/src/shares.ts`), which needs a follow-up. It:
-  - gives each widow a separate share (s. 10 Rule 1 says the widows share one);
-  - does not apply Rule 4 inside a pre-deceased son's branch;
-  - has no checks on applicability, will, sex, date or property type;
-  - assumes the whole holding when no share is written.
+- **The website** now uses the same engine (branch `fix/web-share-calculator`); see [../WEB_SHARES.md](../WEB_SHARES.md) for the old defects and the before/after evidence.
 - **Unresolved:**
   - which personal law applies is the person's statement only;
   - the Punjab/Haryana amendments to the Land Revenue Act were not each re-read for this pass;

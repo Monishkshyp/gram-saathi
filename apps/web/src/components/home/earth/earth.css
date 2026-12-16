@@ -77,6 +77,7 @@
 .eh .share i{height:8px;border-radius:99px;background:#e5e5de;position:relative;overflow:hidden}
 .eh .share i::after{content:"";position:absolute;inset:0 75% 0 0;background:#3a4a6e;border-radius:99px}
 .eh .share em{font-style:normal;font-weight:700;text-align:right}
+.eh .shares-note{font-size:12px;line-height:1.35;opacity:.82;margin:2px 0 6px}
 .eh .share.flag{color:#b42d1f}
 .eh .share.flag i::after{background:#e2493a}
 .eh .case .row{display:flex;gap:10px;align-items:start;margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
@@ -159,7 +160,7 @@
 .eh .parcel-shares{opacity:var(--split)}
 .eh .parcel-shares>path:not(.parcel-divisions){fill-opacity:.52}
 .eh .parcel-divisions{fill:none;stroke:#f1f5d9;stroke-width:2.2;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
-.eh .parcel-issue{fill:#7c2226;fill-opacity:.79;stroke:#ffc4b3;stroke-width:2.2;opacity:var(--issue);vector-effect:non-scaling-stroke}
+.eh .parcel-issue{fill:#7c2226;fill-opacity:.34;stroke:#ffc4b3;stroke-width:2.2;opacity:var(--issue);vector-effect:non-scaling-stroke}
 .eh .parcel-shadow,.eh .parcel-outline{fill:none;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:var(--outline-offset);vector-effect:non-scaling-stroke}
 .eh .parcel-shadow{stroke:#142a1c;stroke-width:4.5}
 .eh .parcel-outline{stroke:#f7f7e7;stroke-width:2.1}

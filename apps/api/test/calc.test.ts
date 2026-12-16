@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeApp, signup, type Client } from './helpers.ts';
 import { detectTopics } from '../src/ai/calc.ts';
 import { checkGrounding } from '../src/ai/knowledge.ts';
-import { caseFromRows, calculationReport, INPUT_MODULES, type CalcTopic } from '@gram-saathi/domain';
+import { caseFromRows, calculationReport, INPUT_MODULES, shareBasis, type CalcTopic } from '@gram-saathi/domain';
 import type { AiProvider } from '../src/ai/provider.ts';
 
 test('topic detection: calculation questions route to verified functions; others do not', () => {
@@ -28,6 +28,12 @@ async function seed(a: Client, caseId: string) {
   const put = async (m: string, data: unknown) => assert.equal((await a.put(`/api/cases/${caseId}/inputs/${m}`, { version: 0, data })).statusCode, 200, m);
   await put('housing', { currentHouse: 'kutcha', rooms: 1, hilly: false });
   await put('pmay', { onAwaasList: 'yes' });
+  // The share example's conditions, as the Family tree screen saves them (tied to the family list as the server holds it).
+  const v2 = ((await a.get(`/api/cases/${caseId}`)).json() as any).version as number;
+  assert.equal((await a.patch(`/api/cases/${caseId}`, { version: v2, deathDate: '2025-01-04' })).statusCode, 200);
+  const g = async (u: string) => (await a.get(u)).json() as any;
+  const now = caseFromRows(await g(`/api/cases/${caseId}`), (await g(`/api/cases/${caseId}/land`)).fields, (await g(`/api/cases/${caseId}/family`)).members, {});
+  await put('proof', { deceasedSex: 'male', religion: 'hindu', will: 'no', property: 'self', mutations: [], shareCheck: { hsa: 'yes', mother: 'no', family: 'no', basis: shareBasis(now) } });
   await put('money', { stages: [{ label: 'Foundation', spend: 100000, month: 1 }, { label: 'Walls', spend: 200000, month: 2 }, { label: 'Roof', spend: 100000, month: 4 }], instalmentMonths: [1, 3, 5], savings: 50000, otherSupport: 0, mgnregaDays: 90, mgnregaWage: 200, toiletSupport: true, bridgeRatePct: 12 });
   await put('value', { circleRatePerUnit: 500000, unit: 'acre', comparables: [] });
 }
@@ -44,8 +50,9 @@ test('Sahayak receives verified figures equal to HAND-COMPUTED values (not progr
   const r = await ask(s.a, s.caseId, 'How will the land be divided among heirs, what is the funding gap and what is the land worth?');
   assert.equal(r.statusCode, 200); assert.deepEqual((r.json() as any).calculated.sort(), ['money', 'shares', 'value']);
   const res = JSON.parse(calls[0].user).verifiedCalculations.results;
-  // Shares: Aarav's recorded share 1/2 split equally over 3 Class I branches (spouse, son, daughter) = 1/2 x 1/3 = 1/6 each; none of them owns a separate share.
-  assert.equal(res.shares.deceasedShare, '1/2'); assert.deepEqual(res.shares.lines.map((l: any) => [l.name, l.fromDeceased, l.total]), [['Meera Kumar', '1/6', '1/6'], ['Rohan Kumar', '1/6', '1/6'], ['Anaya Kumar', '1/6', '1/6']]); assert.equal(res.shares.kind, 'illustration');
+  // Shares: a conditional example. Aarav's recorded share 1/2; Class I heirs spouse, son, daughter (mother not alive) = 3 shares (s. 10 Rules 1–2): 1/3 of his share = 1/2 x 1/3 = 1/6 of the khewat each.
+  assert.equal(res.shares.deceasedShare, '1/2'); assert.deepEqual(res.shares.lines.map((l: any) => [l.name, l.ofDeceasedShare, l.ofWholeKhewat]), [['Meera Kumar', '1/3', '1/6'], ['Rohan Kumar', '1/3', '1/6'], ['Anaya Kumar', '1/3', '1/6']]);
+  assert.equal(res.shares.kind, 'conditional-illustration'); assert.match(res.shares.label, /not a verified entitlement or mutation order/); assert.match(res.shares.conditions, /If the Hindu Succession Act applies/);
   // Money: cost 100k+200k+100k = 4,00,000. Support = PMAY 1,20,000 (Haryana, plain rate) + MGNREGA 90x200 = 18,000 + toilet 12,000 + savings 50,000 = 2,00,000. Gap = 2,00,000.
   // Monthly balance: m1 -5,500; m2 -2,01,000; m3 -1,56,500; m4 -2,52,000 (peak); m5 -2,00,000. Bridge interest = 2,52,000 x 12% x 2 months / 12 = 5,040.
   assert.deepEqual([res.money.totalCostInr, res.money.pmayAssistanceInr, res.money.instalmentInr, res.money.mgnregaInr, res.money.toiletInr, res.money.totalSupportInr, res.money.gapInr, res.money.peakShortfallInr, res.money.peakMonth, res.money.bridgeInterestInr],
@@ -110,7 +117,7 @@ test('streaming path: same verified figures reach the provider, deltas still str
   const res = await fetch(`http://127.0.0.1:${port}/api/cases/${s.caseId}/chat/stream`, { method: 'POST', headers: { cookie, origin: 'http://localhost:3000', 'x-csrf-token': s.a.jar.get('gs_csrf')!, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'How will the heirs share the land?' }) });
   const text = await res.text(); const events = [...text.matchAll(/event: (\w+)\ndata: (.*)\n/g)].map(m => ({ event: m[1]!, data: JSON.parse(m[2]!) }));
   assert.deepEqual(events.map(e => e.event), ['meta', 'delta', 'delta', 'sources', 'done']);
-  assert.equal(JSON.parse(calls[0].user).verifiedCalculations.results.shares.lines[0].total, '1/6');
+  assert.equal(JSON.parse(calls[0].user).verifiedCalculations.results.shares.lines[0].ofWholeKhewat, '1/6');
   assert.deepEqual(events.find(e => e.event === 'sources')!.data.grounding.unverifiedFigures, ['1/4']);
   await s.ctx.app.close();
 });

@@ -1,7 +1,7 @@
 /**
  * CONDITIONAL ILLUSTRATION of how a deceased person's interest would be divided among Class I heirs under the
  * Hindu Succession Act, 1956 — for one narrow, explicitly supported case only. Used by the WhatsApp journey.
- * (The website's older `illustrateShares` in shares.ts is separate and unchanged.)
+ * The website's `illustrateShares` (shares.ts) uses this too.
  *
  * Source: Hindu Succession Act, 1956, current text on India Code (read 16 Dec 2026): s. 2 (application), s. 4 (sub-section (2)
  * omitted by Act 39 of 2005 w.e.f. 9-9-2005), s. 6(3) (coparcenary interest: deemed partition first), s. 8 (Class I first),
@@ -101,6 +101,8 @@ export const REASON_TEXT: Record<string, [string, string]> = {
   'several-spouses': ['सूची में एक से ज़्यादा पति/पत्नी हैं; यह टूल यह स्थिति शामिल नहीं करता।', 'The list has more than one spouse, and this tool does not cover that.'],
   branch: ['सूची में पोते/पोती हैं, यानी कोई संतान पहले गुज़र गई; यह टूल वह शाखा शामिल नहीं करता।', 'Grandchildren in the list mean a child died earlier, and this tool does not cover that branch.'],
   'other-relation': ['सूची में कोई ऐसा रिश्ता है जो यह टूल शामिल नहीं करता।', 'Someone in the list has a relationship this tool does not cover.'],
+  'deceased-child': ['सूची में कोई बेटा या बेटी गुज़र चुके हैं (पहले या बाद में); यह टूल वह शाखा शामिल नहीं करता।', 'A son or daughter in the list has died (before or after them), and this tool does not cover that branch.'],
+  'interest-unconfirmed': ['खेवट में उनका हिस्सा सिर्फ़ स्कैन से पढ़ा गया है; आपने अभी उसे जाँचा नहीं है।', 'Their share of the khewat was only read from a scan and has not been checked by you yet.'],
   'no-class1': ['सूची में पहली श्रेणी का कोई वारिस (पत्नी, बेटा, बेटी, माँ) नहीं है; बाकी श्रेणियाँ यह टूल शामिल नहीं करता।', 'No Class I heir (wife, son, daughter, mother) is in the list, and this tool does not cover the other classes.'],
 };
 /** How each kind of reason is labelled, [Hindi, English]. */
