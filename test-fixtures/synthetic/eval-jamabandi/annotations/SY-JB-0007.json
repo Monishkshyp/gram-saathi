@@ -1,0 +1,69 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "SY-JB-0007",
+  "document": {
+    "is_land_record": true,
+    "kind": "record_of_rights",
+    "human_readable": "yes",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "visible",
+      "value": "डेमो नगर"
+    },
+    "tehsil": {
+      "status": "visible",
+      "value": "नमूना तहसील"
+    },
+    "district": {
+      "status": "visible",
+      "value": "नमूना ज़िला"
+    },
+    "year": {
+      "status": "visible",
+      "value": "2024-25"
+    },
+    "khewat": {
+      "status": "visible",
+      "value": "K-200"
+    },
+    "khatauni": {
+      "status": "visible",
+      "value": "KH-201"
+    },
+    "khasra": {
+      "status": "visible",
+      "value": "5//7"
+    },
+    "area": {
+      "status": "visible",
+      "value": "10"
+    },
+    "unit": {
+      "status": "visible",
+      "value": "कनाल"
+    },
+    "owner": {
+      "status": "visible",
+      "value": "सुरेश कुमार"
+    },
+    "share": {
+      "status": "visible",
+      "value": "1/1"
+    },
+    "landUse": {
+      "status": "visible",
+      "value": "चाही"
+    },
+    "remarks": {
+      "status": "absent"
+    }
+  },
+  "review": {
+    "first": {
+      "reviewer": "S1",
+      "date": "2026-12-16"
+    }
+  }
+}

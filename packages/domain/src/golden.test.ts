@@ -2,16 +2,9 @@ import { describe, expect, it } from "vitest";
 import { emptyCase } from "./defaults.ts";
 import { planMoney } from "./money.ts";
 import { valueLand } from "./value.ts";
-import { illustrateShares, frac, fmt, deceasedShareOf } from "./shares.ts";
 import { toHectares } from "./issues.ts";
-import type { CaseState, Heir } from "./types.ts";
 
 // GOLDEN TESTS: every expected number below was worked out by hand (arithmetic shown in comments), NOT copied from program output.
-
-const heir = (id: string, name: string, relation: string, alive = true, parentId?: string): Heir => ({ id, name, relation, alive, away: false, ...(parentId ? { parentId } : {}) } as Heir);
-const withOwner = (owner: string, deceased: string, heirs: Heir[]): CaseState => {
-  const c = emptyCase(); c.ownerDeceased = true; c.deceasedName = deceased; c.record.owner = { value: owner, source: "self" }; c.heirs = heirs; return c;
-};
 
 describe("area conversion", () => {
   it("1 ha=1 ha; 1 acre=0.404686 ha; 10,000 sq m = 1 ha", () => {
@@ -42,32 +35,7 @@ describe("land valuation", () => {
   });
 });
 
-describe("ownership shares (Hindu Succession Act, equal Class I division — illustration)", () => {
-  it("owner of the whole: spouse + 2 sons + 1 daughter -> 4 equal parts of 1/4", () => {
-    const c = withOwner("Ram Lal", "Ram Lal", [heir("w", "Sita Devi", "wife"), heir("s1", "Mohan", "son"), heir("s2", "Sohan", "son"), heir("d", "Radha", "daughter")]);
-    const r = illustrateShares(c)!; expect(fmt(r.deceasedShare)).toBe("1"); expect(r.lines.map((l) => fmt(l.total))).toEqual(["1/4", "1/4", "1/4", "1/4"]);
-  });
-  it("owner of 1/2 with 3 heirs -> 1/2 x 1/3 = 1/6 each; heirs' totals add up to 1/2", () => {
-    const c = withOwner("Ram Lal — 1/2; Shyam — 1/2", "Ram Lal", [heir("w", "Sita Devi", "wife"), heir("s1", "Mohan", "son"), heir("d", "Radha", "daughter")]);
-    const r = illustrateShares(c)!; expect(fmt(r.deceasedShare)).toBe("1/2"); expect(r.lines.map((l) => fmt(l.fromDeceased))).toEqual(["1/6", "1/6", "1/6"]);
-    const sum = r.lines.map((l) => l.fromDeceased).reduce((a, b) => frac(a.n * b.d + b.n * a.d, a.d * b.d), frac(0, 1)); expect(fmt(sum)).toBe("1/2");
-  });
-  it("predeceased son's two children share his branch: spouse 1/3, living son 1/3, grandchildren 1/6 each (whole parcel)", () => {
-    const c = withOwner("Ram Lal", "Ram Lal", [heir("w", "Sita Devi", "wife"), heir("s1", "Mohan", "son"), heir("s2", "Sohan", "son", false), heir("g1", "Gita", "granddaughter", true, "s2"), heir("g2", "Geet", "grandson", true, "s2")]);
-    const r = illustrateShares(c)!; const by = Object.fromEntries(r.lines.map((l) => [l.name, fmt(l.total)]));
-    expect(by).toEqual({ "Sita Devi": "1/3", Mohan: "1/3", Gita: "1/6", Geet: "1/6" });
-  });
-  it("heir who already owns part adds the new share: widow already holds 1/4 and inherits 1/4 of the other half? (record: Ram 1/2, Sita 1/4, Shyam 1/4; heirs Sita + 1 son)", () => {
-    const c = withOwner("Ram Lal — 1/2; Sita Devi — 1/4; Shyam — 1/4", "Ram Lal", [heir("w", "Sita Devi", "wife"), heir("s1", "Mohan", "son")]);
-    const r = illustrateShares(c)!; const sita = r.lines.find((l) => l.name === "Sita Devi")!; expect(fmt(sita.fromDeceased)).toBe("1/4"); expect(fmt(sita.total)).toBe("1/2"); // 1/4 own + (1/2 x 1/2) = 1/2
-    expect(fmt(r.lines.find((l) => l.name === "Mohan")!.total)).toBe("1/4");
-  });
-  it("no illustration unless the owner is recorded as deceased; non-Class-I relatives (brother) get nothing", () => {
-    const c = withOwner("Ram Lal", "Ram Lal", [heir("w", "Sita Devi", "wife"), heir("b", "Shyam", "brother")]); expect(illustrateShares(c)!.lines.map((l) => l.name)).toEqual(["Sita Devi"]);
-    c.ownerDeceased = false; expect(illustrateShares(c)).toBeNull();
-  });
-  it("deceased share defaults to whole when the owner text has no fraction", () => { expect(fmt(deceasedShareOf(withOwner("Ram Lal", "Ram Lal", [])))).toBe("1"); });
-});
+// Share examples: see shares.test.ts (same guarded rules as WhatsApp).
 
 describe("construction funding plan (worked example)", () => {
   // stages: month1 ₹60,000; month3 ₹90,000; month5 ₹50,000 => cost ₹2,00,000.  Assistance ₹1,20,000 => instalments ₹40,000 in months 1,3,5.

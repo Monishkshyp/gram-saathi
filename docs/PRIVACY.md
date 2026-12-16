@@ -31,9 +31,9 @@ Every statement on the in-app privacy page (`/privacy`) and the code/tests that 
 | Statement on /privacy | Code |
 |---|---|
 | Photos are held in memory only and sent to the AI provider (OpenAI on staging) after the user replies 1 | `modules/whatsapp/routes.ts` `scan()`; `bot.ts` consent step |
-| Chat state only in server memory, keyed by an HMAC of the number; number and text not logged | `routes.ts` `sessions`, `keyOf`, log calls |
-| Removed about 24 h after the last message, checked every 10 minutes; lost on restart | `routes.ts` `sweep`, `SWEEP_EVERY_MS`, `TTL_MS`; test "chats are cleared about 24 hours…" |
+| Chat state kept in the database (`public.wa_sessions`), AES-256-GCM encrypted with a key derived from the app secret, keyed by an HMAC of the number; handled message ids kept as HMACs for 7 days (`wa_seen_messages`); only the API service role can reach either table; number and text not logged | `whatsapp/store.ts`, `routes.ts` `keyOf`/`msgKeyOf`, migration `0010_whatsapp_sessions.sql`; `test/whatsapp-sessions.test.ts` |
+| Never used after 24 h from the last message (checked on every read); deleted by the sweep every 10 minutes and at start-up (a server that slept deletes them when it wakes); survives restarts | `store.ts` `SESSION_TTL_MS`, `routes.ts` `sweep`, `SWEEP_EVERY_MS`; tests "chats are cleared about 24 hours…", "24 hours after the last message…" |
 | `delete` / `stop` / `mitao` / `मिटाओ` / `बंद` removes the chat at once | `bot.ts` delete branch; `routes.ts` drops the entry; test "delete removes the chat…" |
 | Meta and the AI provider keep their own copies; we cannot delete them | Not code: WhatsApp terms and the provider's API data terms |
 | Each document keeps its file fingerprint (SHA-256, already stored since 0001) to recognise the exact same file in the same case; never compared across cases or users; deleted with the document, case or account | `modules/documents/routes.ts` upload (case-scoped lookup under RLS); `documents.sha256` cascades; tests "same file …" in `documents.test.ts` / `ai.test.ts` |
-| WhatsApp keeps a fingerprint of each usable photo in chat memory; cleared by `new`, `delete`, the 24-hour cleanup and restarts | `whatsapp/bot.ts` `seen`; test "same photo again …" |
+| WhatsApp keeps a fingerprint of each usable photo in chat memory; cleared by `new`, `delete` and the 24-hour cleanup (inside the encrypted chat record) | `whatsapp/bot.ts` `seen`; test "same photo again …" |

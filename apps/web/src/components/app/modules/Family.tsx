@@ -38,7 +38,7 @@ export function FamilyModule() {
             <TextInput label={L("Your name", "आपका नाम")} value={c.applicant.name} onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, name: v } }))} />
             <TextInput label={L("Name as on your ID", "ID पर नाम")} value={c.applicant.idName} onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, idName: v } }))} hint={L("Spelling differences are flagged.", "वर्तनी का अंतर पकड़ा जाएगा।")} />
             <TextInput label={L("Relation to the land owner", "ज़मीन मालिक से रिश्ता")} value={c.applicant.relation} placeholder="Spouse / Son / Self" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, relation: v } }))} />
-            <TextInput label={L("Phone (optional, stays on this device)", "फ़ोन (वैकल्पिक)")} value={c.applicant.phone} type="tel" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, phone: v.replace(/[^\d+ ]/g, "").slice(0, 15) } }))} />
+            <TextInput label={L("Phone (optional)", "फ़ोन (वैकल्पिक)")} value={c.applicant.phone} type="tel" onChange={(v) => update((d) => ({ ...d, applicant: { ...d.applicant, phone: v.replace(/[^\d+ ]/g, "").slice(0, 15) } }))} />
           </div>
         </Panel>
         <Panel title={L("Owner on the record", "रिकॉर्ड में मालिक")}>
@@ -118,7 +118,7 @@ export function FamilyModule() {
       <div className="flex flex-wrap items-center gap-3">
         <Btn variant="outline" onClick={() => askSaathi("Who in my family counts as a legal heir for this land, and what papers does each person need?")}>{L("Ask Saathi who counts as an heir", "साथी से पूछें: वारिस कौन?")}</Btn>
       </div>
-      <Disclaimer>{L("Gram Saathi records who the family says the heirs are. Who is a legal heir is decided by the revenue office or a court.", "वारिस कौन है, यह राजस्व कार्यालय या अदालत तय करती है।")}</Disclaimer>
+      <Disclaimer>{L("Gram Saathi records who the family says the heirs are; it does not decide who the legal heirs are. Revenue officers decide whether to record a mutation, which only updates the record. If anyone disputes who the heirs are, a civil court decides.", "ग्राम साथी सिर्फ़ यह लिखता है कि परिवार किसे वारिस बताता है; क़ानूनी वारिस कौन है, यह तय नहीं करता। इंतक़ाल दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं, और इंतक़ाल सिर्फ़ रिकॉर्ड बदलता है। अगर कोई इस पर विवाद करे कि वारिस कौन हैं, तो दीवानी (सिविल) अदालत तय करती है।")}</Disclaimer>
     </div>
   );
 }

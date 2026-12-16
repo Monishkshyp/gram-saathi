@@ -1,20 +1,25 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GitBranch } from "lucide-react";
-import { fmt, illustrateShares } from "@/lib/case/shares";
+import { illustrateShares, SHARE_LABEL } from "@/lib/case/shares";
 import { useCase } from "@/lib/case/store";
 import type { Heir } from "@/lib/case/types";
 import { cn } from "@/lib/utils";
 import { AppLink } from "@/components/nav";
 import { Disclaimer, Panel, Pill, Toggle, useL } from "../ui";
+import { SharePanel } from "./SharePanel";
 
 type NodeData = { id: string; name: string; relation: string; alive: boolean; away?: boolean; owner?: boolean };
 
 export function GraphModule() {
   const { c, update } = useCase();
   const L = useL();
+  const treeViewport = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = treeViewport.current; if (el) el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2); }, [c.heirs.length]);
   const [sel, setSel] = useState<string | null>(null);
   const [showShares, setShowShares] = useState(true);
-  const shares = illustrateShares(c);
+  // The conditional example (or why there is none), worked out from the saved case on every render; nothing derived is stored.
+  const result = illustrateShares(c);
+  const shares = result?.status === "illustration" ? result : null;
   const shareOf = (id: string) => shares?.lines.find((l) => l.heirId === id);
   const rel = (h: Heir, ...r: string[]) => r.includes(h.relation.toLowerCase());
 
@@ -44,10 +49,10 @@ export function GraphModule() {
         <span className="block truncate font-display font-semibold">{n.name || "—"}</span>
         <span className={cn("block text-xs", n.owner ? "text-forest-foreground/75" : "text-muted-foreground")}>{n.relation}</span>
         <span className="mt-1.5 flex flex-wrap gap-1">
-          <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase", n.alive ? "bg-ok/20 text-primary" : "bg-foreground/10")}>{n.alive ? L("living", "जीवित") : L("deceased", "दिवंगत")}</span>
+          <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase", n.owner ? "bg-forest-foreground/15 text-forest-foreground" : n.alive ? "bg-ok/20 text-primary" : "bg-foreground/10")}>{n.alive ? L("living", "जीवित") : L("deceased", "दिवंगत")}</span>
           {n.away && <span className="rounded-full bg-warn/25 px-1.5 py-0.5 font-mono text-[9px] uppercase text-foreground">{L("away", "बाहर")}</span>}
         </span>
-        {showShares && s && <span className="absolute -right-2 -top-2 rounded-full bg-leaf px-2 py-0.5 font-mono text-[11px] font-semibold text-leaf-foreground">+{fmt(s.fromDeceased)}</span>}
+        {showShares && s && <span className="absolute -right-2 -top-2 rounded-full bg-leaf px-2 py-0.5 font-mono text-[11px] font-semibold text-leaf-foreground" title={SHARE_LABEL[L("1", "0") === "0" ? 0 : 1]}>{s.ofHolding}</span>}
       </button>
     );
   };
@@ -61,14 +66,16 @@ export function GraphModule() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-        <Panel title={L("Family tree", "वंश वृक्ष")} icon={<GitBranch className="h-4 w-4" />} action={shares && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showShares} onChange={(e) => setShowShares(e.target.checked)} className="accent-primary" /> {L("Show shares", "हिस्से दिखाएँ")}</label>}>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel className="min-w-0" title={L("Family tree", "वंश वृक्ष")} icon={<GitBranch className="h-4 w-4" />} action={shares && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showShares} onChange={(e) => setShowShares(e.target.checked)} className="accent-primary" /> {L("Show shares", "हिस्से दिखाएँ")}</label>}>
           {c.heirs.length === 0 && !c.deceasedName ? (
             <p className="text-sm text-muted-foreground">
               {L("Add family members first.", "पहले परिवार के सदस्य जोड़ें।")} <AppLink dest={{ to: "/app", tab: "family" }} className="font-semibold text-primary underline">{L("Open Family", "परिवार खोलें")}</AppLink>
             </p>
           ) : (
-            <div className="overflow-x-auto pb-2">
+            <div className="min-w-0 max-w-full">
+              <p className="mb-3 text-xs text-muted-foreground sm:hidden">{L("Swipe across the tree to see every family member. Tap a person for details.", "सभी सदस्यों को देखने के लिए वृक्ष को बाएँ-दाएँ खिसकाएँ। जानकारी के लिए व्यक्ति पर टैप करें।")}</p>
+              <div ref={treeViewport} className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-2" role="region" aria-label={L("Family tree diagram", "परिवार वृक्ष का चित्र")} tabIndex={0}>
               <div className="min-w-[560px] py-2">
                 {parents.length > 0 && (
                   <>
@@ -118,12 +125,13 @@ export function GraphModule() {
                   </div>
                 )}
               </div>
+              </div>
             </div>
           )}
           <div className="mt-4 flex flex-wrap gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded border-2 border-primary" /> {L("living", "जीवित")}</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded border-2 border-dashed border-muted-foreground/60" /> {L("deceased", "दिवंगत")}</span>
-            {shares && <span className="flex items-center gap-1.5"><span className="rounded-full bg-leaf px-1.5 font-mono text-[10px] text-leaf-foreground">+1/6</span> {L("illustrative share of the whole parcel", "पूरे खेत में अनुमानित हिस्सा")}</span>}
+            {shares && <span className="flex items-center gap-1.5"><span className="rounded-full bg-leaf px-1.5 font-mono text-[10px] text-leaf-foreground">{shares.lines[0]?.ofHolding}</span> {L("conditional example: share of the whole khewat (not a verified entitlement)", "शर्तों के साथ उदाहरण: पूरे खेवट में हिस्सा (सत्यापित हक़ नहीं)")}</span>}
           </div>
         </Panel>
 
@@ -137,7 +145,7 @@ export function GraphModule() {
                 <p>{L("Papers:", "काग़ज़:")} <Pill tone={selected.docStatus === "verified" ? "good" : selected.docStatus === "have" ? "low" : "medium"}>{selected.docStatus ?? "missing"}</Pill></p>
                 {shareOf(selected.id) && (
                   <p className="rounded-xl bg-secondary px-3 py-2">
-                    {L("Illustration:", "उदाहरण:")} <b>{fmt(shareOf(selected.id)!.fromDeceased)}</b> {L("from the deceased", "दिवंगत से")} · <b>{fmt(shareOf(selected.id)!.total)}</b> {L("of the parcel in total", "पूरे खेत का")}
+                    {L("Conditional example:", "शर्तों के साथ उदाहरण:")} <b>{shareOf(selected.id)!.ofInterest}</b> {L(`of ${c.deceasedName}'s share`, `${c.deceasedName} के हिस्से का`)} = <b>{shareOf(selected.id)!.ofHolding}</b> {L("of the whole khewat", "पूरे खेवट का")}
                   </p>
                 )}
               </div>
@@ -145,22 +153,10 @@ export function GraphModule() {
               <p className="text-sm text-muted-foreground">{L("See status, papers and consent for each person.", "हर व्यक्ति की स्थिति, काग़ज़ और सहमति देखें।")}</p>
             )}
           </Panel>
-          {shares && (
-            <Panel title={L("Illustrative shares", "अनुमानित हिस्से")}>
-              <p className="text-xs text-muted-foreground">{shares.basis}. {L("Deceased's share on record:", "रिकॉर्ड में दिवंगत का हिस्सा:")} <b className="text-foreground">{fmt(shares.deceasedShare)}</b></p>
-              <ul className="mt-3 divide-y divide-border text-sm">
-                {shares.lines.map((l) => (
-                  <li key={l.heirId} className="flex justify-between gap-2 py-2">
-                    <span className="truncate">{l.name}</span>
-                    <span className="font-mono">+{fmt(l.fromDeceased)} → {fmt(l.total)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
+          {result && <SharePanel shares={result} />}
         </div>
       </div>
-      <Disclaimer>{shares?.caveat ?? L("Shares appear when the recorded owner has passed away.", "रिकॉर्ड वाले मालिक के निधन पर हिस्से दिखेंगे।")}</Disclaimer>
+      <Disclaimer>{result ? L("A share example is never a decision. Revenue officers decide whether to record a mutation, which only updates the record and does not decide ownership. If anyone disputes who owns the land, who the heirs are or the shares, a civil court decides.", "हिस्सों का उदाहरण कभी फ़ैसला नहीं होता। इंतक़ाल दर्ज करना है या नहीं, यह राजस्व अधिकारी तय करते हैं; इंतक़ाल सिर्फ़ रिकॉर्ड बदलता है, मालिकाना हक़ तय नहीं करता। अगर कोई इस पर विवाद करे कि ज़मीन किसकी है, वारिस कौन हैं या हिस्से कितने हैं, तो दीवानी (सिविल) अदालत तय करती है।") : L("A share example can be shown when the recorded owner has passed away.", "रिकॉर्ड वाले मालिक के निधन पर हिस्सों का उदाहरण दिख सकता है।")}</Disclaimer>
     </div>
   );
 }

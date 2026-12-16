@@ -1,5 +1,6 @@
 import { nameSimilarity } from "./text.ts";
 import type { CaseState, Heir } from "./types.ts";
+import type { ShareCheck } from "./shares.ts";
 import type { Chain, ChainEntry, Member, ProofRelation, Val } from "./proof.ts";
 
 /** One mutation (intkal) as the family or helper typed it from the paper. */
@@ -29,6 +30,8 @@ export type CaseProof = {
   /** self-acquired or ancestral (joint-family) land; "unknown" counts as not answered */
   property?: "" | "self" | "ancestral" | "unknown";
   mutations: CaseMutation[];
+  /** Extra answers for the share example on the Family tree screen (see shares.ts). */
+  shareCheck?: ShareCheck;
 };
 export const emptyProof = (): CaseProof => ({ deceasedSex: "", religion: "", will: "", property: "", mutations: [] });
 

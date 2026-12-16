@@ -194,6 +194,7 @@ export function ScanModule() {
   const cur = p ? (p.busy ? 2 : p.result ? 3 : 1) : saved ? 4 : 1; // which of the three steps the person is on
   const r = p?.result;
   const isRecord = !!r && isRecordKind(r.kind);
+  const usableSelection = isRecord ? accept.filter(k => !!(edits[k] ?? r?.fields[k]?.value) && (!(c.record[k].source === "confirmed" || c.record[k].source === "self") || overwrite.includes(k))).length : 0;
 
   return (
     <div className="space-y-5">
@@ -380,7 +381,8 @@ export function ScanModule() {
                     </dl>
                   )}
                   <div className="flex flex-wrap items-center gap-3">
-                    <Btn onClick={() => void apply()}><Check className="h-4 w-4" /> {isRecord ? L(`Add ${accept.length} fields to my case`, `${accept.length} फ़ील्ड केस में जोड़ें`) : L("Add document to my case", "दस्तावेज़ केस में जोड़ें")}</Btn>
+                    <Btn onClick={() => void apply()} disabled={isRecord && usableSelection === 0}><Check className="h-4 w-4" /> {isRecord ? L(`Add ${usableSelection} fields to my case`, `${usableSelection} फ़ील्ड केस में जोड़ें`) : L("Add document to my case", "दस्तावेज़ केस में जोड़ें")}</Btn>
+                    {isRecord && usableSelection === 0 && <p className="text-sm text-muted-foreground" role="status">{L("No new fields selected. Your saved record stays unchanged.", "कोई नया फ़ील्ड नहीं चुना गया। आपका सहेजा रिकॉर्ड नहीं बदलेगा।")}</p>}
                     <span className="text-xs text-muted-foreground">{L("Fields you typed or confirmed are kept unless you tick “replace it”.", "आपके भरे या पुष्ट फ़ील्ड नहीं बदलेंगे।")}</span>
                   </div>
                 </div>

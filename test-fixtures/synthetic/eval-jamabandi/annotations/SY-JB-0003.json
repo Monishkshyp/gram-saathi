@@ -1,0 +1,85 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "SY-JB-0003",
+  "document": {
+    "is_land_record": true,
+    "kind": "record_of_rights",
+    "human_readable": "yes",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "visible",
+      "value": "डेमो नगर"
+    },
+    "tehsil": {
+      "status": "visible",
+      "value": "नमूना तहसील"
+    },
+    "district": {
+      "status": "visible",
+      "value": "नमूना ज़िला"
+    },
+    "year": {
+      "status": "visible",
+      "value": "2024-25"
+    },
+    "khewat": {
+      "status": "visible",
+      "value": "K-052"
+    },
+    "khatauni": {
+      "status": "ambiguous",
+      "candidates": [
+        "140",
+        "148"
+      ],
+      "note": "last digit smudged"
+    },
+    "khasra": {
+      "status": "visible",
+      "value": "77//3"
+    },
+    "area": {
+      "status": "visible",
+      "value": "5"
+    },
+    "unit": {
+      "status": "visible",
+      "value": "कनाल"
+    },
+    "owner": {
+      "status": "unreadable",
+      "handwritten": true,
+      "note": "scribble"
+    },
+    "share": {
+      "status": "visible",
+      "value": "1/1"
+    },
+    "landUse": {
+      "status": "visible",
+      "value": "चाही"
+    },
+    "remarks": {
+      "status": "absent"
+    }
+  },
+  "review": {
+    "first": {
+      "reviewer": "S1",
+      "date": "2026-12-16"
+    },
+    "second": {
+      "reviewer": "S2",
+      "date": "2026-12-16",
+      "fields": [
+        "khewat",
+        "khatauni",
+        "khasra"
+      ],
+      "agreed": true,
+      "disagreements": []
+    }
+  }
+}

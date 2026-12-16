@@ -1,0 +1,65 @@
+{
+  "kind": "record_of_rights",
+  "language": "Hindi (Devanagari)",
+  "summary": "Synthetic sample Jamabandi page.",
+  "synthetic": true,
+  "quality": {
+    "readable": true,
+    "note": ""
+  },
+  "fields": {
+    "village": {
+      "value": "डेमो नगर",
+      "confidence": 0.95
+    },
+    "tehsil": {
+      "value": "नमूना तहसील",
+      "confidence": 0.95
+    },
+    "district": {
+      "value": "नमूना ज़िला",
+      "confidence": 0.95
+    },
+    "year": {
+      "value": "2024-25",
+      "confidence": 0.95
+    },
+    "khewat": {
+      "value": "K-052",
+      "confidence": 0.95
+    },
+    "khatauni": {
+      "value": "148",
+      "confidence": 0.95
+    },
+    "khasra": {
+      "value": "77//3",
+      "confidence": 0.95
+    },
+    "area": {
+      "value": "5",
+      "confidence": 0.95
+    },
+    "unit": {
+      "value": "कनाल",
+      "confidence": 0.95
+    },
+    "owner": {
+      "value": "राम कुमार",
+      "confidence": 0.7
+    },
+    "share": {
+      "value": "1/1",
+      "confidence": 0.95
+    },
+    "landUse": {
+      "value": "चाही",
+      "confidence": 0.95
+    },
+    "remarks": {
+      "value": null,
+      "confidence": 0
+    }
+  },
+  "facts": {}
+}

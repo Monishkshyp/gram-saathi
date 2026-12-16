@@ -1,0 +1,57 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "SY-JB-0008",
+  "document": {
+    "is_land_record": false,
+    "kind": "death_certificate",
+    "human_readable": "yes",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "absent"
+    },
+    "tehsil": {
+      "status": "absent"
+    },
+    "district": {
+      "status": "absent"
+    },
+    "year": {
+      "status": "absent"
+    },
+    "khewat": {
+      "status": "absent"
+    },
+    "khatauni": {
+      "status": "absent"
+    },
+    "khasra": {
+      "status": "absent"
+    },
+    "area": {
+      "status": "absent"
+    },
+    "unit": {
+      "status": "absent"
+    },
+    "owner": {
+      "status": "absent"
+    },
+    "share": {
+      "status": "absent"
+    },
+    "landUse": {
+      "status": "absent"
+    },
+    "remarks": {
+      "status": "absent"
+    }
+  },
+  "review": {
+    "first": {
+      "reviewer": "S1",
+      "date": "2026-12-16"
+    }
+  }
+}

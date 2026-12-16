@@ -58,3 +58,17 @@ jobs:
           node --import tsx scripts/e2e/fake-server.mts > fake-server3.log 2>&1 &
           for i in $(seq 1 30); do grep -q '^ready' fake-server3.log && break; sleep 1; done
           node scripts/e2e/same-file.mjs
+          # Fresh server for case review sequencing, saved checkpoints, deep links and responsive gates.
+          pkill -f "scripts/e2e/fake-server.mts" || true; sleep 1
+          node --import tsx scripts/e2e/fake-server.mts > fake-server4.log 2>&1 &
+          for i in $(seq 1 30); do grep -q '^ready' fake-server4.log && break; sleep 1; done
+          node scripts/e2e/journey.mjs
+          # Full document upload through final checklist at desktop and phone sizes.
+          pkill -f "scripts/e2e/fake-server.mts" || true; sleep 1
+          node --import tsx scripts/e2e/fake-server.mts > fake-server5.log 2>&1 &
+          for i in $(seq 1 30); do grep -q '^ready' fake-server5.log && break; sleep 1; done
+          node scripts/e2e/full-journey.mjs
+          # Phone tabs, modal menus, dismissal, focus and locked navigation. Guest-only; no AI calls.
+          node scripts/e2e/mobile-navigation.mjs
+          # Browser chrome / keyboard can change the visible area without resizing the page.
+          node scripts/e2e/phone-viewport.mjs

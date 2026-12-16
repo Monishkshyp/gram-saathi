@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { api, ApiError, RETRY_DELAYS_MS } from "@/lib/api";
 import { emptyCase } from "./defaults";
 import { applyLand, caseFromRows, INPUT_MODULES, type CaseRow, type FamRow, type InputModule, type InputRow, type LandRow } from "@gram-saathi/domain/from-rows";
@@ -83,6 +84,8 @@ async function loadCase(id: string): Promise<Loaded> {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function CaseProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const route = useRouterState({ select: s => ({ path: s.location.pathname, search: s.location.search as Record<string, unknown> }) });
   const [mode, setMode] = useState<Mode>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
@@ -108,6 +111,13 @@ export function CaseProvider({ children }: { children: ReactNode }) {
   const caseRef = useRef<string | null>(null);
   modeRef.current = mode;
   caseRef.current = caseId;
+
+  // Pin the active case in the URL for reloads and shared links. No case data is put in browser storage.
+  // Selection remains controlled by the case picker; step Back/Next keep the selected case.
+  useEffect(() => {
+    if (mode !== "account" || !caseId || route.path !== "/app" || route.search.case === caseId) return;
+    void navigate({ to: "/app", search: { tab: route.search.tab ?? "overview", case: caseId } as never, replace: true });
+  }, [mode, caseId, route.path, route.search.case, navigate]);
 
   useEffect(() => {
     try {
@@ -156,7 +166,9 @@ export function CaseProvider({ children }: { children: ReactNode }) {
         const made = await api<{ id: string; name: string }>("POST", "/api/cases", { name: "My case", jurisdictionState: "HR" });
         list = [{ id: made.id, name: made.name }];
       }
-      const id = list[0]!.id;
+      // Only select a case already returned by this user's case list. A forged URL never loads another user's case.
+      const requested = new URLSearchParams(window.location.search).get("case");
+      const id = list.find(x => x.id === requested)?.id ?? list[0]!.id;
       adopt(await loadCase(id), id);
       setCases(list.map((x) => ({ id: x.id, name: x.name })));
       setUser({ name: me.profile?.full_name || me.email.split("@")[0] || "Friend", contact: me.email, method: "email" });

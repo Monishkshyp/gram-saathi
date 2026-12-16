@@ -5,59 +5,11 @@ import { useCase } from "@/lib/case/store";
 import { startEarth } from "./scene";
 import { smooth, createPhotoGround } from "./photoGround";
 import "./earth.css";
+import { HOME_COPY, HOME_SAMPLE, SHOWN_GLYPH } from "./copy";
 
 const IndiaMap = lazy(() => import("../IndiaMap").then((m) => ({ default: m.IndiaMap })));
 
-const T = {
-  en: {
-    where: "Where we work", sample: "Sample case", how: "How it works",
-    h1: "Your land papers, made clear.", tag: "ज़मीन के काग़ज़, अब आसान भाषा में।",
-    sub: "Photograph your Jamabandi. See what it says, who inherits, what is blocking the family, and which office to visit next. In Hindi or English, read aloud.",
-    start: "Start my family's case", see: "See how it works",
-    p1: "Never asks for Aadhaar, bank or OTP numbers", p2: "Guidance only. The tehsil decides.",
-    loading: "Loading Earth imagery", loadFail: "3D Earth unavailable. Showing still imagery.",
-    iH: "Built for India's land records.", iP: "Pick any of 36 states and union territories. Each uses its own words for the record, the office and the officer: Jamabandi in Haryana, Khatauni in Uttar Pradesh, 7/12 in Maharashtra.",
-    k1: "Researched in depth:", k1v: "Haryana", k2: "Tailored, in beta:", k2v: "Uttar Pradesh, Maharashtra, Karnataka, Telangana", k3: "Everywhere else:", k3v: "general guidance, clearly marked",
-    src: "Boundaries as shown by the Survey of India, via DataMeet.",
-    hH: "Starting in Haryana.", hP: "Jamabandi, intkal and the Patwari's office are mapped first and in depth. From here we go down to one village, one murabba, and one family's killa.",
-    sH: "One family's plot, checked.", sNote: "Sample case. Ramesh Kumar and family are not real people.",
-    steps: [["Read the paper", "A photo of the Jamabandi. Owner, khewat 112, khasra 45//12 and one killa of land are read out for the family to confirm."], ["Map the family", "Ramesh died in 2019. His wife Meera, sons Raju and Vikram, and daughter Sita each get an illustrative quarter."], ["Find what blocks them", "The record still shows Ramesh, and Sita lives in Delhi. Her consent is needed before the mutation can go ahead."], ["Know the next visit", "Sita's consent affidavit first, then the death certificate, family ID and record copy to the tehsil."]],
-    caseT: "Ramesh Kumar's land", shares: "Illustrative shares", bad: "Record still shows Ramesh (died 2019). Sita lives in Delhi: consent needed.", next: "Next:", nextV: "Sita's consent affidavit, then the tehsil with the death certificate, family ID and record copy.",
-    fieldNote: "Punjab drone photograph; sample overlay only, not a survey, partition or legal boundary.",
-    fH: "One case file for the land, the family and the house.", fP: "Land problems are rarely one form. They are papers in different places, heirs in different cities and offices nobody explains. Gram Saathi keeps it in one place and tells you the next step.",
-    feats: [["Read your papers", "Jamabandi, mutation, death certificate. Every value is shown for you to check before it is used."], ["Map the family", "Spouse, sons and daughters, heirs living away. An illustrative split shows that nobody is left out."], ["Find what blocks you", "A deceased owner still on record, a spelling that does not match, an area that differs. Each with its evidence."], ["Know the next visit", "Which office, what to carry, in what order. Patwari, tehsil, gram panchayat or simply online."], ["Check house schemes", "A first look at PMAY-G and nine other land and housing schemes, with the rule each answer comes from."], ["Saathi Mitra for helpers", "CSC operators and volunteers run many families' cases, record each family's consent and plan one trip per office."]],
-    rH: "What is real today.", rP: "No invented users or results. This is what the product does now, and where it stops.",
-    facts: [["36", "States and union territories to choose from. Haryana researched in depth, the rest marked beta."], ["10", "Land and housing schemes checked, five central and five from Haryana."], ["2", "Languages, Hindi and English, with every step read aloud."], ["0", "Aadhaar, bank or OTP numbers asked for, anywhere."]],
-    note: "Gram Saathi prepares and explains. It does not decide ownership, approve a scheme or replace the Patwari, the tehsil or a lawyer.",
-    cH: "Start with one photo.", cP: "No app to install. Works in any phone browser, or ask your village Saathi Mitra to sit with you.",
-    tryDemo: "Try the sample case", privacy: "Privacy", footLine: "Land, family and home papers, explained for rural India.",
-    credits: "Guidance, not a legal decision. Your Patwari and tehsil office decide. Earth imagery: NASA Visible Earth (Blue Marble Next Generation). Clouds after turban/webgl-earth. India and state boundaries: DataMeet, CC BY 4.0. Farmland: DP Singh Bhullar (Bhullargraphic), Punjab aerial photograph, CC BY-SA 4.0; colour-graded and resized. Sample parcel overlays are illustrative.",
-  },
-  hi: {
-    where: "हम कहाँ काम करते हैं", sample: "नमूना केस", how: "कैसे काम करता है",
-    h1: "ज़मीन के काग़ज़, अब साफ़-साफ़।", tag: "Your land papers, made clear.",
-    sub: "अपनी जमाबंदी की फ़ोटो लें। देखें उसमें क्या लिखा है, वारिस कौन है, परिवार को क्या रोक रहा है, और अगला किस दफ़्तर जाना है। हिंदी या अंग्रेज़ी में, बोलकर भी।",
-    start: "अपने परिवार का केस शुरू करें", see: "देखें कैसे काम करता है",
-    p1: "आधार, बैंक या OTP नंबर कभी नहीं माँगता", p2: "सिर्फ़ सलाह। फ़ैसला तहसील का।",
-    loading: "पृथ्वी की तस्वीरें लोड हो रही हैं", loadFail: "3D पृथ्वी उपलब्ध नहीं है। स्थिर तस्वीरें दिख रही हैं।",
-    iH: "भारत के ज़मीन रिकॉर्ड के लिए बना।", iP: "36 राज्य और केंद्र शासित प्रदेश चुन सकते हैं। हर जगह रिकॉर्ड, दफ़्तर और अधिकारी के अपने नाम हैं: हरियाणा में जमाबंदी, उत्तर प्रदेश में खतौनी, महाराष्ट्र में 7/12।",
-    k1: "गहराई से जाँचा गया:", k1v: "हरियाणा", k2: "ख़ास तैयारी, बीटा में:", k2v: "उत्तर प्रदेश, महाराष्ट्र, कर्नाटक, तेलंगाना", k3: "बाकी सब जगह:", k3v: "सामान्य मार्गदर्शन, साफ़ लिखा हुआ",
-    src: "सीमाएँ भारतीय सर्वेक्षण विभाग के अनुसार, DataMeet से।",
-    hH: "हरियाणा से शुरुआत।", hP: "जमाबंदी, इंतक़ाल और पटवारी दफ़्तर पहले और गहराई से समझे गए हैं। यहाँ से हम एक गाँव, एक मुरब्बा और एक परिवार के किल्ले तक जाते हैं।",
-    sH: "एक परिवार की ज़मीन, जाँची गई।", sNote: "नमूना केस। रमेश कुमार और परिवार असली लोग नहीं हैं।",
-    steps: [["काग़ज़ पढ़ें", "जमाबंदी की फ़ोटो। मालिक, खेवट 112, खसरा 45//12 और एक किल्ला ज़मीन परिवार को पढ़कर सुनाई जाती है ताकि वे पुष्टि करें।"], ["परिवार जोड़ें", "रमेश का 2019 में देहांत हुआ। पत्नी मीरा, बेटे राजू और विक्रम, और बेटी सीता को अनुमानित चौथाई-चौथाई हिस्सा।"], ["रुकावट पहचानें", "रिकॉर्ड में अब भी रमेश का नाम है, और सीता दिल्ली में रहती हैं। इंतक़ाल से पहले उनकी सहमति चाहिए।"], ["अगला दफ़्तर जानें", "पहले सीता का सहमति शपथ पत्र, फिर मृत्यु प्रमाण पत्र, परिवार पहचान पत्र और रिकॉर्ड की कॉपी लेकर तहसील।"]],
-    caseT: "रमेश कुमार की ज़मीन", shares: "अनुमानित हिस्से", bad: "रिकॉर्ड में अब भी रमेश (देहांत 2019)। सीता दिल्ली में: सहमति चाहिए।", next: "अगला:", nextV: "सीता का सहमति शपथ पत्र, फिर मृत्यु प्रमाण पत्र, परिवार पहचान पत्र और रिकॉर्ड कॉपी के साथ तहसील।",
-    fieldNote: "पंजाब की ड्रोन तस्वीर; नमूना रेखाएँ हैं, सर्वे या कानूनी सीमा नहीं।",
-    fH: "ज़मीन, परिवार और घर की एक फ़ाइल।", fP: "ज़मीन की दिक़्क़त कभी एक फ़ॉर्म की नहीं होती। काग़ज़ अलग-अलग जगह, वारिस अलग-अलग शहर, और दफ़्तर जिन्हें कोई नहीं समझाता। ग्राम साथी सब एक जगह रखता है और अगला क़दम बताता है।",
-    feats: [["काग़ज़ पढ़ें", "जमाबंदी, इंतक़ाल, मृत्यु प्रमाण पत्र। हर जानकारी इस्तेमाल से पहले आपको जाँचने के लिए दिखाई जाती है।"], ["परिवार जोड़ें", "पति/पत्नी, बेटे-बेटियाँ, बाहर रहने वाले वारिस। अनुमानित बँटवारा दिखाता है कि कोई छूटे नहीं।"], ["रुकावट पहचानें", "रिकॉर्ड में दिवंगत मालिक, नाम की अलग वर्तनी, अलग रकबा। हर बात के सबूत के साथ।"], ["अगला दफ़्तर जानें", "कौन-सा दफ़्तर, क्या ले जाना है, किस क्रम में। पटवारी, तहसील, ग्राम पंचायत या ऑनलाइन।"], ["आवास योजनाएँ जाँचें", "PMAY-G और नौ अन्य ज़मीन व आवास योजनाओं की पहली जाँच, हर जवाब के नियम के साथ।"], ["मदद करने वालों के लिए साथी मित्र", "CSC संचालक और स्वयंसेवक कई परिवारों के केस चलाते हैं, हर परिवार की सहमति दर्ज करते हैं और हर दफ़्तर का एक चक्कर तय करते हैं।"]],
-    rH: "आज क्या सच में बना है।", rP: "कोई बनावटी उपयोगकर्ता या नतीजे नहीं। यह है जो उत्पाद आज करता है, और कहाँ रुकता है।",
-    facts: [["36", "राज्य और केंद्र शासित प्रदेश। हरियाणा गहराई से, बाकी बीटा।"], ["10", "ज़मीन और आवास योजनाएँ, पाँच केंद्र की और पाँच हरियाणा की।"], ["2", "भाषाएँ, हिंदी और अंग्रेज़ी, हर क़दम बोलकर।"], ["0", "आधार, बैंक या OTP नंबर, कहीं नहीं माँगे जाते।"]],
-    note: "ग्राम साथी तैयारी कराता है और समझाता है। मालिकाना हक़ तय नहीं करता, योजना मंज़ूर नहीं करता, न पटवारी, तहसील या वकील की जगह लेता है।",
-    cH: "एक फ़ोटो से शुरुआत करें।", cP: "कोई ऐप नहीं डाउनलोड करना। किसी भी फ़ोन के ब्राउज़र में चलता है, या गाँव के साथी मित्र के साथ बैठें।",
-    tryDemo: "नमूना केस आज़माएँ", privacy: "गोपनीयता", footLine: "ज़मीन, परिवार और घर के काग़ज़, ग्रामीण भारत के लिए आसान भाषा में।",
-    credits: "यह सलाह है, क़ानूनी फ़ैसला नहीं। फ़ैसला पटवारी और तहसील का। पृथ्वी की तस्वीरें: NASA Visible Earth। बादल: turban/webgl-earth से। भारत और राज्यों की सीमाएँ: DataMeet, CC BY 4.0। खेतों की तस्वीर: डी. पी. सिंह भुल्लर, पंजाब, CC BY-SA 4.0; रंग व आकार बदले गए। नमूना सीमाएँ केवल समझाने के लिए हैं।",
-  },
-};
+const T = HOME_COPY;
 
 const ICONS = [
   "M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 4.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
@@ -138,14 +90,12 @@ export function EarthHome() {
           </picture>
           <svg viewBox="0 0 1200 675" aria-hidden="true">
             <path className="parcel-fill" d="M596 199 L844 199 L842 330 L595 334 Z" />
+            {/* Shares are fractions on paper, not strips of land: one tint for the whole parcel, no lines dividing it. */}
             <g className="parcel-shares">
-              <path fill="#173c31" d="M596 199 L658 199 L657 333 L595 334 Z" />
-              <path fill="#243f4d" d="M658 199 L720 199 L719 332 L657 333 Z" />
-              <path fill="#214e37" d="M720 199 L782 199 L781 331 L719 332 Z" />
-              <path fill="#304c49" d="M782 199 L844 199 L842 330 L781 331 Z" />
-              <path className="parcel-divisions" d="M658 199 L657 333 M720 199 L719 332 M782 199 L781 331" />
+              <path fill="#214e37" d="M596 199 L844 199 L842 330 L595 334 Z" />
             </g>
-            <path className="parcel-issue" d="M782 199 L844 199 L842 330 L781 331 Z" />
+            {/* The blocker is the record itself (a deceased owner still shown), so the whole parcel is marked, not one heir's "part". */}
+            <path className="parcel-issue" d="M596 199 L844 199 L842 330 L595 334 Z" />
             <path className="parcel-shadow" d="M596 199 L844 199 L842 330 L595 334 Z" pathLength={1} />
             <path className="parcel-outline" data-testid="sample-parcel-outline" d="M596 199 L844 199 L842 330 L595 334 Z" pathLength={1} />
             <path className="parcel-next" d="M596 199 L844 199 L842 330 L595 334 Z" />
@@ -209,8 +159,8 @@ export function EarthHome() {
             <div className="parcel-slot" ref={parcelSlot} aria-hidden="true" />
             <div className="case" ref={caseRef} aria-label={c.caseT}>
               <header data-s="0" className={`lit${active===0?" current":""}`}><div><b>{c.caseT}</b><span>Khewat 112 · Khasra 45//12 · 1 killa</span></div><span className="pill">{c.sample}</span></header>
-              <div data-s="1" className={`shares-block${active>=1?" lit":""}${active===1?" current":""}`}><h4>{c.shares}</h4>
-                {(hi ? ["मीरा", "राजू", "विक्रम", "सीता"] : ["Meera", "Raju", "Vikram", "Sita"]).map((n, i) => <div key={n} className={`share${i === 3 ? " flag" : ""}`}><span>{n}</span><i /><em>¼</em></div>)}
+              <div data-s="1" className={`shares-block${active>=1?" lit":""}${active===1?" current":""}`}><h4>{c.shares}</h4><p className="shares-note" data-testid="sample-shares-note">{c.sharesNote}</p>
+                {(hi ? ["मीरा", "राजू", "विक्रम", "सीता"] : ["Meera", "Raju", "Vikram", "Sita"]).map((n, i) => <div key={n} className={`share${i === 3 ? " flag" : ""}`}><span>{n}</span><i /><em>{SHOWN_GLYPH[HOME_SAMPLE.shown]}</em></div>)}
               </div>
               <div className={`row bad${active >= 2 ? " lit" : ""}${active===2?" current":""}`} data-s="2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[2]} /></svg><span>{c.bad}</span></div>
               <div className={`row next${active >= 3 ? " lit" : ""}${active===3?" current":""}`} data-s="3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={ICONS[3]} /></svg><span><b>{c.next}</b> {c.nextV}</span></div>
@@ -251,7 +201,7 @@ export function EarthHome() {
           <div className="footband"><div className="wrap">
             <footer className="foot">
               <div><a className="brand" href="#top">Gram Saathi <span className="hi">ग्राम साथी</span></a><p>{c.footLine}</p></div>
-              <nav aria-label="Footer"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a><a href="/privacy">{c.privacy}</a></nav>
+              <nav aria-label="Footer"><a href="#india">{c.where}</a><a href="#story">{c.sample}</a><a href="#how">{c.how}</a><a href="/about">{c.about}</a><a href="/privacy">{c.privacy}</a></nav>
               <small>{c.credits}{" "}
                 <a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_agricultural_fields_in_Punjab,_India.jpg">{hi ? "फ़ोटो का स्रोत" : "Photograph source"}</a>{" · "}
                 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.

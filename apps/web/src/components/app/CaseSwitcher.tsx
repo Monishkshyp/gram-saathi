@@ -21,7 +21,7 @@ export function CaseSwitcher() {
         {cases.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <button onClick={() => setAdding((a) => !a)} className="inline-flex h-9 items-center gap-1 rounded-full border border-border px-3 hover:border-primary"><Plus className="h-3.5 w-3.5" /> {lang === "hi" ? "नया केस" : "New case"}</button>
-      <button onClick={() => setConfirmDel(true)} aria-label="Delete this case" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-muted-foreground hover:border-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+      <button onClick={() => setConfirmDel(true)} aria-label="Delete this case" className="inline-flex h-9 items-center rounded-full border border-border px-3 text-muted-foreground hover:border-destructive hover:text-destructive"><Trash2 className="mr-1.5 h-3.5 w-3.5" />{lang === "hi" ? "केस हटाएँ" : "Delete case"}</button>
       {adding && (
         <form className="flex w-full flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { await createCase(name, st); setAdding(false); setName(""); }); }}>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} placeholder={lang === "hi" ? "केस का नाम" : "Case name (e.g. Father's plot)"} aria-label="Case name" className="h-9 min-w-[12rem] flex-1 rounded-full border border-input bg-background px-4" />

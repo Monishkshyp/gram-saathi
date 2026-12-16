@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { AskButton } from "./AskButton";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Briefcase, MessageSquarePlus, Mic, Send, Square, Volume2, VolumeX, X } from "lucide-react";
@@ -67,6 +68,7 @@ function Rich({ text }: { text: string }) {
 
 export function AskSaathi() {
   const { c, caseId, mode, ai, lang: uiLang } = useCase();
+  const inWorkspace = useRouterState({ select: state => state.location.pathname.startsWith("/app") });
   const [open, setOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [lang, setLang] = useState<Lang>("Auto");
@@ -198,7 +200,7 @@ export function AskSaathi() {
       <AskButton open={open} onOpen={() => setOpen(true)} />
 
       {open && (
-        <div className="fixed bottom-20 right-3 z-50 flex h-[min(780px,calc(100svh-6rem))] w-[min(560px,calc(100vw-1.5rem))] animate-rise flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft sm:bottom-24 sm:right-5">
+        <div data-testid="sahayak-window" className={cn("fixed bottom-20 right-3 z-50 flex h-[min(780px,calc(100svh-6rem))] w-[min(560px,calc(100vw-1.5rem))] animate-rise flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft sm:bottom-24 sm:right-5", inWorkspace && "workspace-sahayak")}>
           <div className="flex items-center justify-between bg-forest px-5 py-4 text-forest-foreground">
             <div>
               <p className="font-display text-xl">Sahayak</p>

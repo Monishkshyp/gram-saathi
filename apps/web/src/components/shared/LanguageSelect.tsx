@@ -1,11 +1,11 @@
 import { useCase } from "@/lib/case/store";
 import { LANGUAGES } from "@/lib/case/i18n";
 
-export function LanguageSelect() {
+export function LanguageSelect({ label }: { label?: string } = {}) {
   const { lang, setLang } = useCase();
   return (
     <label className="inline-flex items-center">
-      <span className="sr-only">Interface language</span>
+      <span className={label ? "workspace-setting-caption" : "sr-only"}>{label ?? "Interface language"}</span>
       <select
         value={lang}
         onChange={(event) => setLang(event.target.value as typeof lang)}

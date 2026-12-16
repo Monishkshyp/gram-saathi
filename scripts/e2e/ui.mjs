@@ -18,14 +18,14 @@ await page.getByRole('button', { name: /go to sign in/i }).click();
 await page.getByLabel(/^email/i).fill('ui@example.test'); await page.getByLabel(/password/i).fill('wrong password here'); await page.getByRole('button', { name: /^sign in/i }).click();
 await page.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await page.locator('[role=alert]').innerText()), 'wrong password shows a generic error');
 await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /^sign in/i }).click();
-await page.waitForSelector('text=/^Overview$/'); ok(true, 'signed in; workspace opens');
+await page.waitForSelector('[data-testid=land-journey]'); ok(true, 'signed in; workspace opens');
 const cookies = await ctx.cookies(); ok(cookies.find(c => c.name === 'gs_at')?.httpOnly === true, 'access cookie is HttpOnly');
 ok(!(await page.evaluate(() => document.cookie)).includes('gs_at'), 'document.cookie does not expose the session');
 const api = (m, u, b) => page.evaluate(async ([m, u, b]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); const r = await fetch(u, { method: m, headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(t) }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, data: await r.json().catch(() => null) }; }, [m, u, b]);
 const cases = (await api('GET', '/api/cases')).data.cases; ok(cases.length === 1, 'a default case was created on first sign-in'); const cid = cases[0].id;
 
 // --- Scan screen: AI blocked until consent; upload only after
-await page.getByRole('link', { name: /^scan/i }).first().click();
+await page.getByRole('link', { name: /^land documents/i }).first().click();
 await page.waitForSelector('text=/Before you use the AI/i'); ok(true, 'AI notice shown before first use; names the provider');
 ok(await page.getByRole('button', { name: /choose photo or pdf/i }).isDisabled(), 'upload/read disabled until consent');
 const noConsent = await api('POST', `/api/cases/${cid}/documents/00000000-0000-4000-8000-000000000000/extract`, {}); ok([403, 404].includes(noConsent.status), 'server also refuses extraction without consent', String(noConsent.status));
@@ -45,10 +45,15 @@ await page.setInputFiles('input[type=file]:not([capture])', png);
 await page.waitForSelector('[data-testid=scan-same-file]');
 ok(/same file before/i.test(await page.locator('[data-testid=scan-same-file]').innerText()) && /already checked and saved/i.test(await page.locator('[data-testid=scan-same-file]').innerText()), 'same file again: says it was added and saved before');
 ok((await (await fetch(base + '/__calls')).json()).filter(c => c.kind === 'scan').length === scansBefore, 'same file again: no new AI reading');
+ok(await page.getByRole('button', { name: 'Add 0 fields to my case', exact: true }).isDisabled(), 'same file again: cannot submit an empty selection and reject earlier confirmed fields');
 ok((await api('GET', `/api/cases/${cid}/documents`)).data.documents.length === 1, 'same file again: not stored twice');
 // "Read it again", the unconfirmed wording, waiting and failures are covered by scripts/e2e/same-file.mjs with fresh users,
 // so this script stays under the 4-readings-a-minute limit and its AI-call count stays exact.
 // manual edit persists
+if (await page.getByRole('button', { name: /show all fields/i }).count()) await page.getByRole('button', { name: /show all fields/i }).click();
+await page.getByLabel(/^tehsil/i).first().fill('Sample Tehsil');
+await page.getByLabel(/^district/i).first().fill('Sample District');
+await page.getByLabel(/^khewat/i).first().fill('K-014');
 // --- Family: add member (client uuid) and name it
 await page.getByRole('link', { name: /^family/i }).first().click();
 await page.getByRole('button', { name: /add member/i }).first().click();
@@ -60,18 +65,18 @@ const box = page.getByPlaceholder(/type your question/i); await box.fill('What i
 await page.waitForSelector('text=/Namaste\\./', { timeout: 10000 }); const first = await page.locator('text=/Mutation updates the land record\\./').count();
 ok(true, 'streamed reply appears'); await page.waitForSelector('text=/Mutation updates the land record\\./');
 await box.fill('And who files it?'); await page.keyboard.press('Enter'); await page.waitForSelector('text=/I remember 2 earlier turns/', { timeout: 10000 }); ok(true, 'second turn carries server-side conversation memory (2 earlier turns)');
-await page.goto(base + '/app?tab=overview'); await page.waitForSelector('text=/^Overview$/'); await page.getByRole('button', { name: /open sahayak/i }).click();
+await page.goto(base + '/app?tab=overview'); await page.waitForSelector('[data-testid=land-journey]'); await page.getByRole('button', { name: /open sahayak/i }).click();
 await page.waitForSelector('text=/And who files it\\?/', { timeout: 10000 }); ok(true, 'conversation survives a reload (loaded from the server)');
-const afterReloadLand = await page.evaluate(() => document.body.innerText.includes('Overview')); ok(afterReloadLand, 'case reloads from the server after refresh');
+const afterReloadLand = await page.evaluate(() => document.body.innerText.includes('Case overview')); ok(afterReloadLand, 'case reloads from the server after refresh');
 ok(!(await page.evaluate(() => JSON.stringify(Object.entries(localStorage)))).match(/Rohan|Demo Nagar|mutation/i), 'no case or chat data in browser storage');
 await page.getByRole('button', { name: 'Close' }).first().click(); await page.waitForTimeout(300); // close the Sahayak panel
 // a signed-in person who opens the sample link directly stays in the sample (the sign-in check finishing later must not switch them back)
 await page.goto(base + '/login?guest=1'); await page.waitForSelector('text=/Guest \\(sample data\\)/'); await page.waitForTimeout(2500);
 ok(await page.locator('text=/Guest \\(sample data\\)/').first().isVisible(), 'signed in + direct sample link: stays on the sample case');
-await page.goto(base + '/app?tab=overview'); await page.waitForSelector('text=/^Overview$/'); ok(!(await page.locator('text=/Guest \\(sample data\\)/').count()), 'reload returns to their own account (sign-in untouched)');
+await page.goto(base + '/app?tab=overview'); await page.waitForSelector('[data-testid=land-journey]'); ok(!(await page.locator('text=/Guest \\(sample data\\)/').count()), 'reload returns to their own account (sign-in untouched)');
 // --- Document Rescue: runs on-device, then hands the improved photo to the normal scan pipeline
 const realPng = fs.readFileSync('test-fixtures/synthetic/02_jamabandi_photo.png');
-await page.getByRole('link', { name: /^scan/i }).first().click();
+await page.getByRole('link', { name: /^land documents/i }).first().click();
 await page.getByRole('button', { name: /photo unclear/i }).click(); await page.waitForSelector('[role=dialog][aria-label="Document Rescue"]'); ok(true, 'Document Rescue opens from the Scan screen');
 const netBefore = []; page.on('request', r => { if (/\/api\//.test(r.url())) netBefore.push(r.url()); });
 await page.setInputFiles('[role=dialog] input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: realPng });
@@ -109,17 +114,17 @@ await page.getByRole('button', { name: /show all fields/i }).click(); ok(await r
 await page.waitForSelector('[data-testid=pdf-preview][data-status=error]', { timeout: 20000 }); await page.waitForTimeout(1500); ok(await page.getByRole('link', { name: /open it in a new tab/i }).isVisible(), 'unreadable PDF shows an error and an open-in-new-tab link (never a silent blank)');
 const csph = (await page.evaluate(async () => (await fetch('/api/health')).headers.get('content-security-policy'))) ?? ''; ok(/frame-src 'self' blob:/.test(csph) && /object-src blob:/.test(csph), 'CSP header allows only self/blob frames and blob objects');
 // --- Multi-case switching: separate records per case; deleting removes only the chosen one
-await page.getByRole('link', { name: /^(my next step|overview)/i }).first().click();
+await page.getByRole('link', { name: /^case overview/i }).first().click();
 await page.getByRole('button', { name: /new case/i }).click(); await page.getByLabel('Case name').fill('Second plot'); await page.getByLabel('State', { exact: true }).selectOption('UP'); await page.getByRole('button', { name: /^create$/i }).click();
 await page.waitForFunction(() => document.querySelector('#case-select')?.selectedOptions[0]?.textContent === 'Second plot'); ok(true, 'new case is created and becomes the active case');
 const list2 = (await api('GET', '/api/cases')).data.cases; ok(list2.length === 2, 'server now has two cases', String(list2.length));
 const cid2 = list2.find(c => c.name === 'Second plot').id;
 ok(((await api('GET', `/api/cases/${cid2}/documents`)).data.documents).length === 0 && ((await api('GET', `/api/cases/${cid2}/land`)).data.fields).length === 0, 'second case starts empty (no bleed from the first case)');
-await page.getByRole('link', { name: /^family/i }).first().click(); await page.waitForTimeout(500);
+await page.getByRole('link', { name: /^family details/i }).first().click(); await page.getByTestId('journey-gate').waitFor(); ok(true, 'empty second case keeps Family locked behind document review'); await page.getByRole('button', { name: /stay on this page/i }).click();
 const famVals = () => page.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).join('|') + document.body.innerText);
 ok(!(await famVals()).includes('Rohan Test'), "first case's family members are not shown under the second case");
-await page.locator('#case-select').selectOption(cid); await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i => i.value === 'Rohan Test')); ok(true, 'switching back restores the first case and its family');
-await page.getByRole('link', { name: /^scan/i }).first().click(); await page.waitForTimeout(500);
+await page.locator('#case-select').selectOption(cid); await page.getByRole('link', { name: /^family details/i }).first().click(); await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i => i.value === 'Rohan Test')); ok(true, 'switching back restores the first case and its family');
+await page.getByRole('link', { name: /^land documents/i }).first().click(); await page.waitForTimeout(500);
 ok(((await api('GET', `/api/cases/${cid}/land`)).data.fields).some(f => f.key === 'village'), 'first case keeps its confirmed land record');
 await page.locator('#case-select').selectOption(cid2); await page.waitForTimeout(300);
 await page.getByRole('button', { name: /^delete this case$/i }).click(); await page.getByRole('button', { name: /delete permanently/i }).click();
@@ -155,7 +160,7 @@ ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
   await page.getByRole('button', { name: /create account/i }).click(); await page.waitForSelector('text=/Check your email/i');
   const sig = (await links()).find(l => l.email === 'second@example.test' && l.type === 'signup');
   await page.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await page.waitForSelector('[data-testid=auth-verified]');
-  await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('text=/^Overview$/');
+  await page.getByRole('button', { name: /continue to my case/i }).click(); await page.waitForSelector('[data-testid=land-journey]');
   const bCases = (await api('GET', '/api/cases')).data.cases;
   ok(bCases.length === 1 && bCases[0].id !== cid, "user B gets their own empty case, not user A's", String(bCases.length));
   ok((await api('GET', `/api/cases/${cid}`)).status === 404 && (await api('GET', `/api/cases/${cid}/family`)).data.members.length === 0, "user B cannot open or list A's case (404 / empty)");
@@ -164,13 +169,13 @@ ok((await api('GET', '/api/me')).status === 401, 'logout revokes the session');
   ok(!/Rohan Test|Demo Nagar|Aarav Kumar|Test Person/.test(bText), "user B's screens show none of user A's data");
   await logout(); await page.goto(base + '/login');
   await page.getByLabel(/^email/i).fill('ui@example.test'); await page.getByLabel(/password/i).fill('correct horse battery'); await page.getByRole('button', { name: /^sign in/i }).click();
-  await page.waitForSelector('text=/^Overview$/');
+  await page.waitForSelector('[data-testid=land-journey]');
   const aCases = (await api('GET', '/api/cases')).data.cases; ok(aCases.length === 1 && aCases[0].id === cid, 'user A signs back in and finds their own case');
   ok((await api('GET', `/api/cases/${cid}/family`)).data.members.some(m => m.name === 'Rohan Test'), "user A's data is intact after B's session");
   // #36 stale write: a second tab changes the Money plan; the first tab's next save gets 409, reloads the server copy and says so
   await page.goto(base + '/app?tab=money'); await page.waitForSelector('text=/Construction stages/i');
   const cur = (await api('GET', `/api/cases/${cid}/inputs/money`)).data;
-  const other = await ctx.newPage(); await other.goto(base + '/app?tab=overview'); await other.waitForSelector('text=/^Overview$/');
+  const other = await ctx.newPage(); await other.goto(base + '/app?tab=overview'); await other.waitForSelector('[data-testid=land-journey]');
   const bump = await other.evaluate(async ([cid, v]) => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); return (await fetch(`/api/cases/${cid}/inputs/money`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-csrf-token': t }, body: JSON.stringify({ version: v, data: { stages: [{ label: 'From other tab', spend: 1000, month: 1 }] } }) })).status; }, [cid, cur.version]);
   ok(bump === 200, 'second tab saved a newer Money plan', String(bump)); await other.close();
   await page.getByRole('button', { name: /^add$/i }).first().click();
@@ -193,7 +198,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   const sig = (await links()).find(l => l.email === email && l.type === 'signup');
   await p2.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`);
   await p2.waitForSelector('[data-testid=auth-verified]'); ok(/Email verified/i.test(await p2.locator('h1').innerText()), 'verification link shows an explicit "Email verified" screen (not the homepage)');
-  await p2.getByRole('button', { name: /continue to my case/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'verification screen has a next action that opens the workspace');
+  await p2.getByRole('button', { name: /continue to my case/i }).click(); await p2.waitForSelector('[data-testid=land-journey]'); ok(true, 'verification screen has a next action that opens the workspace');
   await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
   await p2.goto(base + '/login'); await p2.getByRole('button', { name: /forgot password/i }).click();
   await p2.getByLabel(/^email/i).fill(email); await p2.getByRole('button', { name: /send reset link/i }).click(); await p2.waitForSelector('[role=status]');
@@ -209,7 +214,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await p2.evaluate(async () => { const t = (document.cookie.split('; ').find(c => c.startsWith('gs_csrf=')) || '').slice(8); await fetch('/api/auth/logout', { method: 'POST', headers: { 'x-csrf-token': t } }); });
   await p2.goto(base + '/login'); await p2.getByLabel(/^email/i).fill(email); await p2.getByLabel(/password/i).fill('first password 123'); await p2.getByRole('button', { name: /^sign in/i }).click();
   await p2.waitForSelector('[role=alert]'); ok(/incorrect/i.test(await p2.locator('[role=alert]').innerText()), 'old password no longer works after reset');
-  await p2.getByLabel(/password/i).fill('second password 456'); await p2.getByRole('button', { name: /^sign in/i }).click(); await p2.waitForSelector('text=/^Overview$/'); ok(true, 'login works with the NEW password');
+  await p2.getByLabel(/password/i).fill('second password 456'); await p2.getByRole('button', { name: /^sign in/i }).click(); await p2.waitForSelector('[data-testid=land-journey]'); ok(true, 'login works with the NEW password');
   const p3 = await c2.newPage(); await p3.goto(`${base}/api/auth/callback?token_hash=${rec.hash}&type=recovery`); await p3.waitForSelector('[data-testid=auth-invalid]'); ok(p3.url().endsWith('/auth/invalid'), 'reused/expired link shows a clear "did not work" screen');
   await c2.close();
 }
@@ -238,12 +243,12 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await p5.getByRole('button', { name: /create account/i }).click(); await p5.waitForSelector('text=/Check your email/i');
   const sig = (await links()).find(l => l.email === email && l.type === 'signup');
   await p5.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p5.waitForSelector('[data-testid=auth-verified]');
-  await p5.getByRole('button', { name: /continue to my case/i }).click(); await p5.waitForSelector('text=/^Overview$/');
+  await p5.getByRole('button', { name: /continue to my case/i }).click(); await p5.waitForSelector('[data-testid=land-journey]');
   // 1) reopening the app while the server is asleep: 503 twice, then it answers
   let meCalls = 0; await p5.route('**/api/me', r => { meCalls++; return meCalls <= 2 ? r.fulfill({ status: 503, contentType: 'text/html', body: '<html>starting</html>' }) : r.continue(); });
   await p5.goto(base + '/app'); await p5.waitForSelector('[data-testid=connection-waking]');
   ok(true, 'a "server is waking up" notice is shown while the server is asleep');
-  await p5.waitForSelector('text=/^Overview$/', { timeout: 20000 }); ok(meCalls >= 3 && !p5.url().includes('/login'), 'person is NOT sent to the login page; the app opens once the server answers', `me calls=${meCalls}`);
+  await p5.waitForSelector('[data-testid=land-journey]', { timeout: 20000 }); ok(meCalls >= 3 && !p5.url().includes('/login'), 'person is NOT sent to the login page; the app opens once the server answers', `me calls=${meCalls}`);
   await p5.waitForSelector('[data-testid=connection-waking]', { state: 'detached', timeout: 5000 }); ok(true, 'notice disappears when the connection is back');
   await p5.unroute('**/api/me');
   // 2) an edit made while the connection drops is kept and saved automatically
@@ -268,7 +273,7 @@ const calls = await (await fetch(base + '/__calls')).json(); ok(calls.filter(c =
   await p4.getByRole('button', { name: /create account/i }).click(); await p4.waitForSelector('text=/Check your email/i');
   const sig = (await links()).find(l => l.email === email && l.type === 'signup');
   await p4.goto(`${base}/api/auth/callback?token_hash=${sig.hash}&type=signup`); await p4.waitForSelector('[data-testid=auth-verified]');
-  await p4.getByRole('button', { name: /continue to my case/i }).click(); await p4.waitForSelector('text=/^Overview$/');
+  await p4.getByRole('button', { name: /continue to my case/i }).click(); await p4.waitForSelector('[data-testid=land-journey]');
   if (await p4.getByTestId('menu-toggle').isVisible()) await p4.getByTestId('menu-toggle').click();
   await p4.getByTestId('account-toggle').click(); await p4.getByTestId('delete-account-open').click(); await p4.waitForSelector('[data-testid=delete-account-form]');
   const del = p4.getByRole('button', { name: /delete my account permanently/i });

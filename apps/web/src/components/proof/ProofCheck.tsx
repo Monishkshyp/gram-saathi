@@ -87,8 +87,8 @@ export function ProofCheck() {
         </>)}
         <p className="mt-8 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-          {v === "demo" && L("Synthetic demo data. ", "नमूना (काल्पनिक) डेटा। ")}{L("This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are sent to an expert. Only the revenue office or a court decides.",
-            "यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ को भेजी जाती हैं। अंतिम फ़ैसला सिर्फ़ राजस्व कार्यालय या अदालत करती है।")}
+          {v === "demo" && L("Synthetic demo data. ", "नमूना (काल्पनिक) डेटा। ")}{L("This check covers intestate succession of a Hindu man under HSA 1956 (as amended 2005). Wills, women's property (s.15), other personal laws and deaths before 9 Sep 2005 on agricultural land are sent to an expert. Revenue officers decide mutations (the record entry); a dispute about ownership, the heirs or a will is decided by a civil court.",
+            "यह जाँच HSA 1956 (2005 संशोधन) के तहत बिना वसीयत के हिंदू पुरुष की विरासत पर है। वसीयत, महिला की संपत्ति (धारा 15), दूसरे निजी क़ानून और 9 सितंबर 2005 से पहले खेती की ज़मीन वाली मृत्यु विशेषज्ञ को भेजी जाती हैं। इंतक़ाल राजस्व अधिकारी दर्ज करते हैं (रिकॉर्ड की प्रविष्टि); मालिकाना हक़, वारिसों या वसीयत पर विवाद दीवानी अदालत तय करती है।")}
         </p>
       </main>
     </div>

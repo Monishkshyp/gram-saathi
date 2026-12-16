@@ -1,0 +1,127 @@
+{
+  "schema": "gs-eval-annotation/1",
+  "doc_id": "HR-JB-0000",
+  "document": {
+    "is_land_record": true,
+    "kind": "record_of_rights",
+    "human_readable": "yes",
+    "notes": ""
+  },
+  "fields": {
+    "village": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "tehsil": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "district": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "year": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "khewat": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "khatauni": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "khasra": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "area": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "unit": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "owner": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "share": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "landUse": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    },
+    "remarks": {
+      "status": "not_annotated",
+      "value": null,
+      "candidates": [],
+      "handwritten": false,
+      "note": ""
+    }
+  },
+  "owners": [
+    {
+      "name": "<each owner exactly as written, original script>",
+      "script": "Devanagari",
+      "status": "visible"
+    }
+  ],
+  "review": {
+    "first": {
+      "reviewer": "<initials or code>",
+      "date": "YYYY-MM-DD"
+    },
+    "second": {
+      "reviewer": "<a different person>",
+      "date": "YYYY-MM-DD",
+      "fields": [
+        "khewat",
+        "khatauni",
+        "khasra"
+      ],
+      "agreed": true,
+      "disagreements": []
+    }
+  }
+}
