@@ -1,14 +1,14 @@
 /**
  * Static facts shown on the About page (/about).
  *
- * Every status here was checked against release `staging @ 59029ff` on 16 Dec 2026; the evidence for
- * each line is recorded in docs/evidence/ABOUT_PAGE.md. When a different release is
- * deployed (for example after PRs #97-#99), re-check and update this file and RELEASE together.
+ * Every status here was checked against release `staging @ 73c06cc` (live from 16 Dec 2026, 03:20 UTC; it includes
+ * PRs #97-#99) on 16 Dec 2026; the evidence for each line is recorded in docs/evidence/ABOUT_PAGE.md. When a different
+ * release is deployed, re-check and update this file, RELEASE and the test counts in About.tsx together.
  */
 
 export const RELEASE = {
-  commit: "59029ff",
-  liveSince: "13 Dec 2026",
+  commit: "73c06cc",
+  liveSince: "16 Dec 2026",
   checked: "16 Dec 2026",
 } as const;
 
@@ -22,17 +22,19 @@ export const STATUS_LABEL: Record<Status, string> = {
   pend: "Pending",
 };
 
+const NOT_LIVE = "Not yet checked live since it was deployed on 16 Dec 2026.";
+
 export const FEATURES: { t: string; s: Status[]; d: string }[] = [
   { t: "Read a land record on the website", s: ["live", "test"], d: "Upload a photo or PDF; the AI proposes fields; nothing is saved until you confirm. Live-tested with invented papers on 29 Nov 2026 (earlier release)." },
-  { t: "Review, correct and keep corrections", s: ["live", "test"], d: "Field-by-field confirmation; record numbers with “/” always flagged. Same live tests, 29 Nov 2026." },
+  { t: "Review, correct and keep corrections", s: ["live", "test"], d: "Field-by-field confirmation on the website; record numbers with “/” always flagged. Same live tests, 29 Nov 2026 (earlier release)." },
   { t: "Family details and problems found", s: ["live", "test"], d: "Add family members; flags such as a deceased owner still on record, with plain next steps." },
   { t: "Record check for inheritance shares", s: ["live", "test"], d: "Replays a holding’s mutation chain with exact fractions. Covered by software tests; never says a record is legal or proven." },
-  { t: "WhatsApp: photo to next step", s: ["live", "team"], d: "The bot code is in release 59029ff. Tested on a real phone on 12 Dec 2026 (team-reported, Meta test number). The team reports the number answering on 16 Dec 2026: availability only, not a fresh full journey, and not independently checked." },
-  { t: "Delete a case or your whole account", s: ["live", "test"], d: "Account deletion was checked live on 29 Nov 2026: sign-in record, case, documents and stored file removed." },
+  { t: "Website share example, only when the facts support it", s: ["live", "test"], d: "Shows a conditional share example for one narrow stated case only; otherwise no numbers, with the reason. Checked on 12 invented cases and in a local browser walk-through. " + NOT_LIVE },
+  { t: "WhatsApp: photo to next step", s: ["live", "test", "pend"], d: "Every record number is put to you to check, one at a time; you can correct numbers, names, area, village and share by typing; the checklist shows what it is based on. Automated tests with invented readings. " + NOT_LIVE + " The team reported the number answering earlier on 16 Dec, before this release went live." },
+  { t: "WhatsApp: Haryana inheritance checklist", s: ["live", "test"], d: "Separates what Haryana’s published guide lists, what is useful to keep ready, and what to confirm with the office; type “sources” to see them. Wording is a design preview, not reviewed by a legal or revenue expert. " + NOT_LIVE },
+  { t: "Delete a case or your whole account", s: ["live", "test"], d: "Account deletion was checked live on 29 Nov 2026 (earlier release): sign-in record, case, documents and stored file removed." },
   { t: "Housing-scheme screening (PMAY-G)", s: ["live", "test"], d: "Also in the app: eligibility and a money plan from official notices, worked out by fixed rules, not AI." },
-  { t: "WhatsApp evaluation and better corrections", s: ["plan"], d: "Open pull request #97; not merged or deployed. Tested with mocks and invented examples only." },
-  { t: "Haryana inheritance checklist and share illustration", s: ["plan"], d: "Open pull request #98 (builds on #97); not merged or deployed." },
-  { t: "Website share calculator using the guarded rules", s: ["plan"], d: "Open pull request #99 (builds on #98): shows no share numbers unless the facts support them. Not merged or deployed." },
+  { t: "Real-document evaluation method", s: ["live", "plan"], d: "The tools to measure reading, correction and checklist quality are in the release and run on invented data. No real documents have been evaluated yet." },
 ];
 
 const NOT_RECHECKED = "Contents checked during our team’s research. Our automated checking environment could not connect to this website, so it did not recheck them; that is a limit of where it ran from, not a sign the source is invalid.";
@@ -67,9 +69,9 @@ export const SOURCES: { t: string; st: [Status, string]; url: string; lbl: strin
 
 export const LIMITS: [string, string][] = [
   ["AI can misread", "Record numbers, names and unclear or damaged pages can be read wrongly, even when the AI seems sure. Always compare with the paper."],
-  ["Shares depend on facts", "Inheritance shares are conditional: they are only as good as the family facts given and the assumptions stated with them."],
-  ["We don’t decide anything", "Gram Saathi does not certify ownership, validate wills or approve mutations. Those decisions belong to the revenue office and courts."],
-  ["Unfinished priorities", "A real-document evaluation, review by a practising expert, and a formal legal and privacy review have not been completed."],
+  ["Share examples are narrow and conditional", "Numbers appear only for one stated case (Haryana, a man who died on or after 9 Sep 2005, no will, his own land, a complete simple family). They depend on the facts given. No numbers does not mean anyone has no right to inherit."],
+  ["We don’t decide anything", "Revenue officers decide whether to record a mutation, and a mutation does not decide ownership. Disputes about ownership, heirs or a will go to a civil court. Gram Saathi does not certify ownership, validate wills or approve mutations."],
+  ["Unfinished priorities", "A real-document evaluation, review of the checklist by a qualified local expert, and a formal legal and privacy review have not been completed."],
 ];
 
 /** [statement as written on /privacy, what has actually checked it]. Restating the policy is not verification. */

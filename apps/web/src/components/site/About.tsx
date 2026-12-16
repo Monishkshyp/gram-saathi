@@ -68,7 +68,7 @@ export function About() {
               <ul className="truths">
                 <li><Tick />An AI reading is a draft. You review it.</li>
                 <li><Tick />Your confirmation is not a legal certificate.</li>
-                <li><Tick />Guidance only. The tehsil decides.</li>
+                <li><Tick />Guidance only. Revenue officers decide mutations.</li>
               </ul>
             </div>
 
@@ -151,7 +151,7 @@ export function About() {
             <div className="grid g3 pillars">
               <div className="card"><h3>Understandable information</h3><p>Plain Hindi and English explanations of what the paper says.</p></div>
               <div className="card"><h3>Organised papers</h3><p>The reading, your corrections and family details kept together in one case.</p></div>
-              <div className="card"><h3>Clearer questions</h3><p>Arrive at the office knowing what to ask and what to carry. The decision stays with the office.</p></div>
+              <div className="card"><h3>Clearer questions</h3><p>Arrive at the office knowing what to ask and what to carry. Revenue officers decide whether to record a mutation.</p></div>
             </div>
           </div>
         </section>
@@ -164,11 +164,11 @@ export function About() {
             <dl className="status-bar" aria-label="Release and evidence summary">
               <div><dt>Release checked</dt><dd><span className="mono">staging @ {RELEASE.commit}</span><small>Staging service, working prototype, not production. Live from {RELEASE.liveSince}.</small></dd></div>
               <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record listed {RELEASE.commit} as live for the one service that builds both, and the served web files matched a rebuild of it.</small></dd></div>
-              <div><dt>WhatsApp connection</dt><dd><Badge s="team" /><small>The bot code is in this release. The team reports the number answering on 16 Dec 2026. That confirms availability only, not a full photo-to-checklist journey, and was not independently checked.</small></dd></div>
+              <div><dt>WhatsApp connection</dt><dd><Badge s="team" /><small>The bot code is in this release. The team reported the number answering earlier on 16 Dec 2026, before this release went live. That confirms availability only, not a full photo-to-checklist journey, and was not independently checked.</small></dd></div>
               <div><dt>Evidence last checked</dt><dd>{RELEASE.checked} · <Badge s="pend">Partial</Badge><small>Release identity, links and local tests only. Feature-by-feature live re-check pending.</small></dd></div>
             </dl>
 
-            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> This About page was added afterwards and adds no features. Work in open pull requests #97, #98 and #99 (WhatsApp evaluation and corrections; a Haryana inheritance checklist and share illustration; guarded share calculations on the website) is not deployed and is not described as available.</span></p>
+            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> It went live on {RELEASE.liveSince} and includes the WhatsApp corrections, the Haryana inheritance checklist and the guarded website share example. Those new features passed automated tests before release but have not yet been checked live. This About page adds no features.</span></p>
             <ul className="legend" aria-label="Status labels">
               <li><Badge s="live" /> in release {RELEASE.commit}</li>
               <li><Badge s="test" /> with environment and date</li>
@@ -195,8 +195,8 @@ export function About() {
                 <article className="tier t1">
                   <header><Badge s="test" /><h3>Software tests</h3><p className="what">Show the application behaves as specified.</p></header>
                   <ul>
-                    <li><span className="big">305<small>passed, 0 failed</small></span><span className="meta">Local run, 15 Dec 2026, commit <span className="mono">59029ff</span>: 107 rules (shares, area units, succession checks, housing), 159 server, 39 web. 6 server tests skipped locally because they need a database; CI runs them.</span></li>
-                    <li>GitHub Actions CI passed<span className="meta">CI, with real Postgres and browser checks: <span className="mono">59029ff</span> (staging, 13 Dec) and <span className="mono">d5b2c2e</span> (main, 12 Dec).</span></li>
+                    <li><span className="big">464<small>passed, 0 failed</small></span><span className="meta">Local run, 16 Dec 2026, commit <span className="mono">73c06cc</span>: 164 rules (shares, area units, succession checks, housing), 257 server, 43 web. 6 server tests skipped locally because they need a database; CI runs them.</span></li>
+                    <li>GitHub Actions CI passed<span className="meta">CI, with real Postgres and browser checks: <span className="mono">73c06cc</span> (staging, 16 Dec).</span></li>
                   </ul>
                   <p className="not"><b>Does not show:</b> how accurately the AI reads real documents.</p>
                 </article>
@@ -205,6 +205,7 @@ export function About() {
                   <ul>
                     <li>Three end-to-end journeys on the live staging service<span className="meta">29 Nov 2026, real sign-in, storage and AI, invented papers. Included a photo-style image, an unreadable page (refused) and a planted instruction (ignored). Earlier release; commit not recorded in the evidence file.</span></li>
                     <li>WhatsApp bot on a real phone<span className="meta">12 Dec 2026, staging with a Meta test number, invented record. Team-reported; Hindi flow and delete reported checked after fixes; no recording.</span></li>
+                    <li>Corrections and checklist on invented readings<span className="meta">Before release <span className="mono">73c06cc</span>, automated: 39 of 39 checks pass when 5 invented readings are corrected by typing; 11 invented checklist scenarios pass; 12 invented family cases for the website share example. Not yet repeated live.</span></li>
                     <li>A known misreading<span className="meta">12 Dec 2026: the AI read <span className="mono">112//5/2</span> as <span className="mono">112/5/2</span> in 4 of 4 tries. That is why every record number with “/” is always shown for you to check.</span></li>
                   </ul>
                   <p className="not"><b>Does not show:</b> results on real records, which vary in handwriting, print and photo quality.</p>
@@ -213,7 +214,7 @@ export function About() {
                   <header><span className="badge b-none">Not yet done</span><h3>Real-document evaluation</h3><p className="what">Would measure extraction against reviewed real records.</p></header>
                   <ul>
                     <li><span className="big none">No results</span><span className="meta">No accuracy figure exists, and none is claimed.</span></li>
-                    <li>Evaluation method being built<span className="meta"><Badge s="plan" /> Draft, not merged or deployed. So far run on invented examples only.</span></li>
+                    <li>Evaluation method in the release<span className="meta">Tools to measure reading, correction and checklist quality. So far run on invented examples only.</span></li>
                     <li>What it needs<span className="meta">Permitted real Jamabandi photos, clear permission for AI processing, and two independent reviewers.</span></li>
                   </ul>
                   <p className="not"><b>Until then:</b> treat every reading as a draft to review.</p>

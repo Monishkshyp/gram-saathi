@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { About } from "./About";
-import { CONTACT_EMAIL, FEATURES, SOURCES } from "./about-data";
+import { CONTACT_EMAIL, FEATURES, RELEASE, SOURCES } from "./about-data";
 
 const html = renderToStaticMarkup(<About />);
 const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -18,8 +18,12 @@ describe("About page", () => {
     for (const a of anchors) expect(html).toContain(`id="${a}"`);
   });
 
-  it("never marks work from open pull requests as in the release", () => {
-    for (const f of FEATURES.filter(f => /pull request #9[789]/.test(f.d))) expect(f.s).toEqual(["plan"]);
+  it("describes release 73c06cc and does not call untested-live features live-checked", () => {
+    expect(RELEASE.commit).toBe("73c06cc");
+    expect(text).toContain("staging @ 73c06cc");
+    expect(text).not.toMatch(/59029ff|not merged or deployed/);
+    for (const f of FEATURES.filter(f => f.d.includes("Not yet checked live"))) expect(f.d).not.toMatch(/checked live on/);
+    expect(FEATURES.find(f => f.t === "Real-document evaluation method")?.s).toContain("plan");
   });
 
   it("keeps the evidence honest: no accuracy figure, release and check date shown", () => {
