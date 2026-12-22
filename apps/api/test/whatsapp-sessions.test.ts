@@ -103,7 +103,9 @@ test('24 hours after the last message the chat is gone: the reply says so, then 
   await b.text('c1', '1');
   assert.equal(b.sent[0], LOST_CHAT); assert.match(b.sent[1]!, /नमस्ते! मैं \*ग्राम साथी\* हूँ/);
   await b.hooks.sweep!();
-  assert.equal((await db.lite.query("select 1 from public.wa_sessions where updated_at < now() - interval '1 day'")).rows.length, 0, 'expired rows swept');
+  // Compare with the test clock, not the database's now(): the clock is fixed, so now() drifts past it as real days go by.
+  assert.equal((await db.lite.query('select 1 from public.wa_sessions where updated_at < $1', [new Date(clock - 24 * 3600_000).toISOString()])).rows.length, 0, 'expired rows swept');
+  assert.equal((await db.lite.query('select 1 from public.wa_sessions')).rows.length, 1, 'only the new chat is left');
   await b.app.close();
 });
 
