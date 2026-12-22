@@ -4,7 +4,7 @@
 
 Families often cannot tell whether their land papers are right, what to do after an owner dies, or whether they qualify for housing aid. Gram Saathi reads a photo of the land record, makes the person check every record number against the paper, flags problems in plain words, and says which office to visit and what to carry. It never decides who owns the land or who the heirs are.
 
-> **Status, 16 December 2026: working prototype, hackathon submission.** Team *All Is Well*. Built for the Agentic AI problem statements 1.2 (land records too unclear to sell, inherit or borrow against; main focus) and 1.1 (turning land into a home). It runs on a staging service and has been tested with invented documents only. No real family has used it, and no lawyer has reviewed its legal wording. See [What is checked and what is not](#what-is-checked-and-what-is-not).
+> **Status, 22 December 2026: working prototype.** Team *All Is Well*. Built for the GAVS Hackathon, Agentic AI problem statements 1.2 (land records too unclear to sell, inherit or borrow against; main focus) and 1.1 (turning land into a home); shortlisted among 64 teams for the online jury round (19–20 Dec 2026). It runs on a staging service. It was built and tested with invented documents, and on 19–20 Dec 2026 the team tried it with one real Haryana Jamabandi from a team member's family, used with the family's agreement: every field the AI read matched the paper. One record is a first real-world check, not an accuracy figure. No family outside the team has used it, and no lawyer has reviewed its legal wording. See [What is checked and what is not](#what-is-checked-and-what-is-not).
 
 **Try it:** [gram-saathi-staging.onrender.com](https://gram-saathi-staging.onrender.com). Choose **"Try the sample case"** to explore without an account. The free server sleeps when idle, so the first load can take up to a minute.
 
@@ -35,10 +35,16 @@ Families often cannot tell whether their land papers are right, what to do after
 **Who decides what:** revenue officers decide whether to record a mutation, which only updates the record. Disputes about ownership, heirs or a will are decided by a civil court. The app says this wherever it talks about inheritance. Sources are in [INHERITANCE_SOURCES.md](docs/evaluation/whatsapp/INHERITANCE_SOURCES.md).
 
 ## What is checked and what is not
+**Checked with one real record (team check, 19–20 Dec 2026, staging service):**
+- One real Haryana Jamabandi from a team member's family, used with the family's agreement.
+- On the website: AI reading and confirming every field, family details, record issues, the checklist, and the record check. On WhatsApp: the photo-to-checklist journey.
+- The team compared every field the AI read with the paper. All matched; none needed correcting.
+- The record is not in this repository, and no detail from it appears in these docs. One record cannot give an accuracy figure, and none is claimed.
+
 **Checked live on the staging service, with invented documents:**
 - Three complete web journeys, including a photo-style image, an unreadable page (refused) and a planted "ignore your instructions" line (ignored): [JOURNEYS.md](docs/evidence/JOURNEYS.md).
 - WhatsApp on a real phone, 12 Dec 2026: record numbers, two owners, Hindi flow, delete, and the same-file check.
-- WhatsApp on a real phone, 16 Dec 2026: a conversation continues after the server has slept.
+- WhatsApp on a real phone, 16 Dec 2026: a conversation continues after the server has slept; the full journey (photo, every record number, family, checklist, shares, delete) was recorded for the demo video.
 - Account deletion, and sign-out after token expiry, verified on the server.
 - 20-case Sahayak evaluation with real model calls: [sahayak-2026-11-29.json](docs/evaluation/sahayak-2026-11-29.json).
 
@@ -49,7 +55,7 @@ Families often cannot tell whether their land papers are right, what to do after
 - automated accessibility scans on every screen.
 
 **Not done, said plainly:**
-- **Accuracy on real documents is not measured.** All reading results so far are on synthetic papers. The real-document evaluation, with family consent, is set up and ready but has not been run: [evaluation/whatsapp/](docs/evaluation/whatsapp/README.md).
+- **Accuracy on real documents is not yet measured.** One real record has been tried, and it was read correctly (above), but an accuracy figure needs many reviewed records across image qualities. The real-document evaluation, with family consent, is set up and ready but has not been run: [evaluation/whatsapp/](docs/evaluation/whatsapp/README.md).
 - **No legal or privacy review.** The inheritance wording is a design preview from official sources, not approved by a lawyer ([issue #67](../../issues/67)).
 - **Narrow share coverage.** The share example covers one simple case. Women's property, deaths before 2005, ancestral land, wills and complex families get no numbers.
 - **Haryana only.** Only Haryana is covered in depth, and only PMAY-G among housing schemes.

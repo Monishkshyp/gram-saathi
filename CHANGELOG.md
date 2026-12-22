@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-22 — First real record (docs and About page only; no code changes)
+- The team tried one real Haryana Jamabandi from a team member's family, used with the family's agreement on staging (19–20 Dec 2026): website reading and confirming, family, issues, checklist and record check, and the WhatsApp journey. Every field the AI read matched the paper (team check). README, About page (WhatsApp statuses, real-documents evidence, evidence date 22 Dec 2026), evaluation status, demo Q&A and the About evidence log updated. Still no accuracy figure: one record cannot give one. Also recorded: the 16 Dec real-phone WhatsApp run (invented record) and the shortlist for the online jury round (19–20 Dec 2026).
+
 ## 2026-12-16 — Submission release (`staging` merged into `main`; PRs #97–#103)
 - About page at `/about` with feature statuses (#100), updated with the live web check of the share example (#103). Real-document evaluation consent note and checklist prepared (not yet run). README and docs refreshed for the submission; repository made public after a secret and personal-data scan of files and history.
 

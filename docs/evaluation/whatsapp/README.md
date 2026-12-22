@@ -6,7 +6,9 @@ This folder holds the evaluation setup for the three things the mentor asked us 
 2. **Letting the person check and correct** what was read.
 3. **Giving a next-step checklist** that fits what the person confirmed.
 
-**Status on 16 Dec 2026:** the tools, tests and documents are built and run on **synthetic** examples only. **No real document has been evaluated yet.** Nothing here supports a claim about real-world accuracy. What is needed next is listed in [What we need from you](#what-we-need-from-you).
+**Status on 16 Dec 2026:** the tools, tests and documents are built and run on **synthetic** examples only. **No real document has been evaluated yet.** Nothing here supports a claim about real-world accuracy.
+
+**Update, 22 Dec 2026:** on 19–20 Dec 2026 the team tried one real Haryana Jamabandi from a team member's family, used with the family's agreement, on the website and on WhatsApp (staging). Every field the AI read matched the paper when the team compared them. This was an informal team check, not a run of this evaluation: no annotation, no second reviewer, and the record is not in the dataset or the repository. It is a first real-world signal, not an accuracy figure. What is needed next is listed in [What we need from you](#what-we-need-from-you).
 
 | File | What it is |
 |---|---|
@@ -114,4 +116,4 @@ There is deliberately **no single headline accuracy number**. "All record number
 4. **The model in use.** Confirm the `OPENAI_MODEL` value set on Render, and its current price per million input and output tokens, with the date you checked.
 5. **One qualified local reviewer** for the checklist advice: a patwari, retired revenue official, or a lawyer who handles mutations in Haryana. They fill in CHECKLIST_REVIEW_PACK.md.
 
-Until then, the honest statement is: *"We have built and tested the evaluation; we have not yet measured accuracy on real documents."*
+Until then, the honest statement is: *"We have built and tested the evaluation and tried one real record, which was read correctly; we have not yet measured accuracy on real documents."*
