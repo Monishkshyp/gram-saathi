@@ -22,7 +22,7 @@ Evidence labels used below:
 | Not-present versus unreadable | The model returns null for both "not on the page" and "can't read it". The bot cannot tell them apart. The new ground truth can, so the evaluation measures both. | Code |
 | Limits | 8 readings per chat, a global daily scan limit (`AI_GLOBAL_SCAN_DAILY_LIMIT`, default 100), 20 messages a minute per sender, 10 MB per file, JPEG/PNG/WebP/PDF only. | `routes.ts` |
 
-**What is known about accuracy.** Only one thing, and it came from a live test (live, 12 Dec 2026): khasra `112//5/2` was read as `112/5/2` in 4 of 4 attempts, each at confidence 1.0, on synthetic documents. That is why model confidence is **not** used as an accuracy measure, and why every record number containing `/` is always flagged ⚠️. Whether the extra `//` rule changes the model's reading is **unverified**. Nothing else about reading accuracy has been measured on real documents.
+**What is known about accuracy.** Only one thing, and it came from a live test (live, 12 Dec 2026): khasra `112//5/2` was read as `112/5/2` in 4 of 4 attempts, each at confidence 1.0, on synthetic documents. That is why model confidence is **not** used as an accuracy measure, and why every record number containing `/` is always flagged ⚠️. Whether the extra `//` rule changes the model's reading is **unverified**. Nothing else about reading accuracy has been measured on real documents. (22 Dec 2026: the team has since tried one real Haryana Jamabandi from a team member's family, used with the family's agreement; every field matched the paper. One informal check, not a measurement.)
 
 ## 2. Checking and correcting
 
