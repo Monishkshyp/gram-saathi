@@ -28,6 +28,11 @@ Every no-numbers result showed "No numbers does not mean that anyone has no righ
 
 **WhatsApp, from the cloud environment:** only that the webhook is live (wrong verify token refused with 403, unsigned message refused with 401). No phone journey was run; signed test messages were not sent because the bot would reply to a real number.
 
+## Team checks after the submission (added 22 Dec 2026, same release)
+No code changed; the release is still the one above. These are **team-run** checks (status label *Team-confirmed*), not independent ones.
+- **WhatsApp on a real phone, 16 Dec 2026 (after 98fc3ed went live), invented record:** hi, English, consent, photo, read-back, every record number (khewat 1 of 3, khatauni 2 of 3, khasra 3 of 3), owner passed away, family list, no will, Haryana checklist, `shares` (a complication was answered, so no numbers, labelled a limit of the tool), `delete`. Screen recording used in the demo video.
+- **One real record, 19–20 Dec 2026: one real Haryana Jamabandi from a team member's family, used with the family's agreement, on the staging service. Website: AI reading and confirming every field, family details, record issues, checklist, record check. WhatsApp: the photo-to-checklist journey. Team-reported: every field the AI read matched the paper; none needed correcting. The Render request log shows WhatsApp webhook traffic on 20 Dec 2026 13:07–13:11 UTC and a case created on 19 Dec 2026 10:39 UTC (paths and times only; no content was read). The record is not stored in the repository, and no detail from it appears in these docs.
+
 ## Evidence behind the status labels
 | Claim on the page | How it was checked |
 |---|---|

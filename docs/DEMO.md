@@ -56,7 +56,7 @@ Updated 2026-11-29 with the live staging evidence; WhatsApp rows added 2026-12-1
 | WhatsApp inheritance checklist is from official Haryana sources | Sources, pages and check date in `INHERITANCE_SOURCES.md`; tests for every route | "Based on Haryana's published guide; not legally reviewed." Never "legally verified" or "complete" |
 | Share example | One narrow supported case under HSA ss. 8–10, exact fractions, withdrawn when facts change (`hsa-illustration.test.ts`, `shares.test.ts`, `whatsapp-inheritance.test.ts`) | "A conditional example, not an entitlement." Never "your share is…" |
 | WhatsApp chats survive a restart | Encrypted in the database for 24 h (`whatsapp-sessions.test.ts`); confirmed on a real phone after the server slept, 16 Dec | "Your chat continues if you come back later the same day." |
-| Reading accuracy on real documents | NOT measured: synthetic papers only; consent process ready | "Not measured yet; that is our next step, with family consent." |
+| Reading accuracy on real documents | NOT measured. One real record tried by the team (19–20 Dec 2026, family's agreement): every field read matched the paper. Consent process ready | "One real record so far, read correctly; a real accuracy figure needs many more, with family consent. That is our next step." |
 | Production-ready / launched | NO: staging only, no legal and privacy review (#67) | "Working prototype on a staging service" |
 
 ## 4. Cold-start / slow-network plan

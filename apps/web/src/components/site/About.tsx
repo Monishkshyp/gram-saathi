@@ -164,11 +164,11 @@ export function About() {
             <dl className="status-bar" aria-label="Release and evidence summary">
               <div><dt>Release checked</dt><dd><span className="mono">staging @ {RELEASE.commit}</span><small>Staging service, working prototype, not production. Live from {RELEASE.liveSince}.</small></dd></div>
               <div><dt>Web app and server</dt><dd>Both confirmed<small>The hosting deploy record listed {RELEASE.commit} as live for the one service that builds both, and the served web files matched a rebuild of it.</small></dd></div>
-              <div><dt>WhatsApp connection</dt><dd><Badge s="team" /><small>The bot code is in this release. The team reported the number answering earlier on 16 Dec 2026, before this release went live. That confirms availability only, not a full photo-to-checklist journey, and was not independently checked.</small></dd></div>
-              <div><dt>Evidence last checked</dt><dd>{RELEASE.checked} · <Badge s="pend">Partial</Badge><small>Release identity, links, local tests, and the website share example checked live. WhatsApp features not yet checked live.</small></dd></div>
+              <div><dt>WhatsApp connection</dt><dd><Badge s="team" /><small>The bot code is in this release. The team ran the full photo-to-checklist journey on a real phone after it went live: on 16 Dec 2026 with an invented record, and on 20 Dec 2026 with one real record from a team member’s family, used with their agreement. Not independently checked.</small></dd></div>
+              <div><dt>Evidence last checked</dt><dd>{RELEASE.checked} · <Badge s="pend">Partial</Badge><small>Release identity, links, local tests, and the website share example checked live. WhatsApp and one real record checked by the team.</small></dd></div>
             </dl>
 
-            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> It went live on {RELEASE.liveSince} and includes the WhatsApp corrections, the Haryana inheritance checklist, WhatsApp chats that survive a server restart, and the guarded website share example. All passed automated tests before release. The website share example has since been checked live; the WhatsApp features have not. This About page adds no features.</span></p>
+            <p className="callout warn" role="note" style={{ margin: "0 0 18px" }}><span><b>Statuses describe release {RELEASE.commit}.</b> It went live on {RELEASE.liveSince} and includes the WhatsApp corrections, the Haryana inheritance checklist, WhatsApp chats that survive a server restart, and the guarded website share example. All passed automated tests before release. The website share example has since been checked live, and the team has run the WhatsApp journey on a real phone and tried one real land record on the website and on WhatsApp. This About page adds no features.</span></p>
             <ul className="legend" aria-label="Status labels">
               <li><Badge s="live" /> in release {RELEASE.commit}</li>
               <li><Badge s="test" /> with environment and date</li>
@@ -189,7 +189,7 @@ export function About() {
             <div id="checked">
               <div className="head checked-head">
                 <div><p className="num">6 · What we have checked</p><h2>Three kinds of evidence. Not interchangeable.</h2></div>
-                <p>Passing software tests shows the app follows its rules. It does not tell you how accurately it reads real, messy papers; only a real-document evaluation can, and we haven’t done one yet.</p>
+                <p>Passing software tests shows the app follows its rules. It does not tell you how accurately it reads real, messy papers; only a real-document evaluation can, and we haven’t done one yet. So far the team has tried one real record.</p>
               </div>
               <div className="tiers">
                 <article className="tier t1">
@@ -212,9 +212,10 @@ export function About() {
                   <p className="not"><b>Does not show:</b> results on real records, which vary in handwriting, print and photo quality.</p>
                 </article>
                 <article className="tier t3">
-                  <header><span className="badge b-none">Not yet done</span><h3>Real-document evaluation</h3><p className="what">Would measure extraction against reviewed real records.</p></header>
+                  <header><Badge s="team" /><h3>Real documents</h3><p className="what">One real record tried by the team. A formal evaluation, which would measure reading against many reviewed real records, is not yet done.</p></header>
                   <ul>
-                    <li><span className="big none">No results</span><span className="meta">No accuracy figure exists, and none is claimed.</span></li>
+                    <li><span className="big">1<small>real record, every field matched</small></span><span className="meta">19–20 Dec 2026, team check on the staging service: one Haryana Jamabandi from a team member’s family, used with their agreement, on the website (reading and confirming, family, issues, checklist, record check) and on WhatsApp. The team compared every field the AI read with the paper; none needed correcting. The record is not published anywhere.</span></li>
+                    <li>No accuracy figure<span className="meta">No accuracy figure exists, and none is claimed: one record cannot give one.</span></li>
                     <li>Evaluation method in the release<span className="meta">Tools to measure reading, correction and checklist quality. So far run on invented examples only.</span></li>
                     <li>What it needs<span className="meta">Permitted real Jamabandi photos, clear permission for AI processing, and two independent reviewers.</span></li>
                   </ul>

@@ -28,7 +28,9 @@ describe("About page", () => {
 
   it("keeps the evidence honest: no accuracy figure, release and check date shown", () => {
     expect(text).toContain("No accuracy figure exists, and none is claimed");
-    expect(text).toMatch(/Evidence last checked 16 Dec 2026/);
+    expect(text).toMatch(/Evidence last checked 22 Dec 2026/);
+    expect(text).toContain("one real Haryana Jamabandi");
+    expect(text).toContain("One record is not an accuracy figure");
     expect(text).not.toMatch(/\d+(\.\d+)?\s?% (accura|correct)/i);
     expect(text).toContain("These are statements from our privacy page, not independent proof");
   });
